@@ -29,7 +29,7 @@ public final class CubatureRuleVersions {
         }
 
         public String label() {
-            return "v" + number + " · r" + revision;
+            return "v" + number;
         }
 
         public String stateLabel() {
@@ -51,18 +51,27 @@ public final class CubatureRuleVersions {
         }
     }
 
-    public record Detail(Entry rule, Version selected, List<Version> versions) {
+    public record Detail(
+            Entry rule,
+            Version selected,
+            List<Version> versions,
+            TechnicalApprovals.Report approval) {
+        public Detail(Entry rule, Version selected, List<Version> versions) {
+            this(rule, selected, versions, null);
+        }
+
         public Detail {
             versions = List.copyOf(versions);
         }
     }
 
     private static final String SELECT =
-            "SELECT v.*,CASE WHEN EXISTS (SELECT 1 FROM TON.REGOLA_CUBATURA_VERSIONI n WHERE"
-                + " n.regola_id=v.regola_id AND (n.numero_versione>v.numero_versione OR"
-                + " (n.numero_versione=v.numero_versione AND"
-                + " n.numero_revisione>v.numero_revisione))) THEN FALSE ELSE TRUE END AS corrente"
-                + " FROM TON.REGOLA_CUBATURA_VERSIONI v";
+            "SELECT v.*,r.nome AS nome_corrente,CASE WHEN EXISTS (SELECT 1 FROM"
+                + " TON.REGOLA_CUBATURA_VERSIONI n WHERE n.regola_id=v.regola_id AND"
+                + " (n.numero_versione>v.numero_versione OR (n.numero_versione=v.numero_versione"
+                + " AND n.numero_revisione>v.numero_revisione))) THEN FALSE ELSE TRUE END AS"
+                + " corrente FROM TON.REGOLA_CUBATURA_VERSIONI v JOIN TON.REGOLE_CUBATURA r ON"
+                + " r.regola_id=v.regola_id";
 
     public static List<Version> list(Connection c, long ruleId) throws SQLException {
         try (var q =
@@ -98,7 +107,7 @@ public final class CubatureRuleVersions {
         try (var q =
                 c.prepareStatement(
                         "SELECT COUNT(*) FROM TON.REGOLA_CUBATURA_VERSIONI WHERE regola_id=? AND"
-                            + " stato<>'BOZZA'")) {
+                                + " stato<>'BOZZA'")) {
             q.setLong(1, id);
             try (var r = q.executeQuery()) {
                 r.next();
@@ -108,16 +117,20 @@ public final class CubatureRuleVersions {
     }
 
     static void recordMetadata(Connection c, Entry rule) throws SQLException {
+        TechnicalApprovals.lock(c);
         var versions = list(c, rule.id());
         Version previous = versions.isEmpty() ? null : versions.getFirst();
-        boolean same = previous != null && previous.editable();
-        insert(
-                c,
-                rule,
-                same ? previous.number() : previous == null ? 1 : previous.number() + 1,
-                same ? previous.revision() + 1 : 1,
-                "BOZZA",
-                previous == null ? "" : previous.formulas());
+        long id =
+                previous != null && previous.editable()
+                        ? update(c, previous.id(), rule, previous.formulas(), false)
+                        : insert(
+                                c,
+                                rule,
+                                previous == null ? 1 : previous.number() + 1,
+                                1,
+                                "BOZZA",
+                                previous == null ? "" : previous.formulas());
+        new TechnicalHistory(c).captureDraft(TechnicalEntity.CALCULATION, id);
     }
 
     public static Detail save(
@@ -128,6 +141,7 @@ public final class CubatureRuleVersions {
             String source,
             boolean approve)
             throws SQLException {
+        TechnicalApprovals.lock(c);
         source = Objects.requireNonNullElse(source, "").replace("\r\n", "\n").replace('\r', '\n');
         if (source.length() > 16000)
             throw new IllegalArgumentException("Formule: massimo 16000 caratteri.");
@@ -142,19 +156,50 @@ public final class CubatureRuleVersions {
             Version current = load(c, selected.id());
             if (current.ruleId() != expected.id())
                 throw new IllegalArgumentException("La versione non appartiene alla regola.");
-            if (!current.editable())
-                throw new IllegalArgumentException(
-                        "Versione in sola lettura. Crea una nuova versione per modificarla.");
+            if (!current.editable()) {
+                if (approve
+                        || !Objects.equals(source, current.formulas())
+                        || !draft.code().equals(current.code())
+                        || !draft.description().equals(current.description())
+                        || draft.active() != current.active())
+                    throw new IllegalArgumentException(
+                            "Solo il nome è modificabile senza una nuova versione.");
+                CubatureRuleCatalogue.rename(c, expected, draft.name());
+                return detail(c, expected.id(), current.id());
+            }
             selected = current;
         }
-        Entry saved = CubatureRuleCatalogue.saveIdentity(c, expected, draft);
-        int number = selected == null ? 1 : selected.number(),
-                revision = selected == null ? 1 : selected.revision() + 1;
-        long id = insert(c, saved, number, revision, approve ? "APPROVATA" : "BOZZA", source);
-        return detail(c, saved.id(), id);
+        var identity =
+                expected == null || approve
+                        ? draft
+                        : new Draft(
+                                draft.code(),
+                                draft.name(),
+                                expected.description(),
+                                expected.active());
+        Entry saved = CubatureRuleCatalogue.saveIdentity(c, expected, identity);
+        var content =
+                new Entry(
+                        saved.id(),
+                        draft.code(),
+                        draft.name(),
+                        draft.description(),
+                        draft.active(),
+                        saved.revision(),
+                        saved.used());
+        long id =
+                selected == null
+                        ? insert(c, content, 1, 1, approve ? "APPROVATA" : "BOZZA", source)
+                        : update(c, selected.id(), content, source, approve);
+        var report =
+                approve ? new TechnicalApprovals(c).approve(TechnicalEntity.CALCULATION, id) : null;
+        if (!approve) new TechnicalHistory(c).captureDraft(TechnicalEntity.CALCULATION, id);
+        var detail = detail(c, saved.id(), id);
+        return new Detail(detail.rule(), detail.selected(), detail.versions(), report);
     }
 
     public static Detail copy(Connection c, Entry expected, Version source) throws SQLException {
+        TechnicalApprovals.lock(c);
         lock(c, expected);
         Version current = load(c, source.id());
         if (current.ruleId() != expected.id())
@@ -165,10 +210,27 @@ public final class CubatureRuleVersions {
                     "Esiste già una bozza. Aprila dalla scheda Versioni.");
         var metadata =
                 new Draft(
-                        expected.code(), current.name(), current.description(), expected.active());
+                        expected.code(),
+                        expected.name(),
+                        expected.description(),
+                        expected.active());
         Entry saved = CubatureRuleCatalogue.saveIdentity(c, expected, metadata);
         long id =
-                insert(c, saved, versions.getFirst().number() + 1, 1, "BOZZA", current.formulas());
+                insert(
+                        c,
+                        new Entry(
+                                saved.id(),
+                                saved.code(),
+                                saved.name(),
+                                current.description(),
+                                current.active(),
+                                saved.revision(),
+                                saved.used()),
+                        versions.getFirst().number() + 1,
+                        1,
+                        "BOZZA",
+                        current.formulas());
+        new TechnicalHistory(c).captureDraft(TechnicalEntity.CALCULATION, id);
         return detail(c, saved.id(), id);
     }
 
@@ -211,7 +273,7 @@ public final class CubatureRuleVersions {
                 if (values.isEmpty())
                     throw new IllegalArgumentException(
                             "Approva una versione con formule della regola di cubatura prima di"
-                                + " associarla.");
+                                    + " associarla.");
                 selected = values.getFirst();
             }
         }
@@ -219,6 +281,25 @@ public final class CubatureRuleVersions {
             throw new IllegalArgumentException(
                     "Seleziona una versione approvata della regola di cubatura.");
         return selected;
+    }
+
+    private static long update(Connection c, long id, Entry d, String formulas, boolean approve)
+            throws SQLException {
+        try (var q =
+                c.prepareStatement(
+                        "UPDATE TON.REGOLA_CUBATURA_VERSIONI SET"
+                                + " stato=?,codice=?,nome=?,descrizione=?,attivo=?,formule=? WHERE"
+                                + " calcolo_versione_id=? AND stato='BOZZA'")) {
+            q.setString(1, approve ? "APPROVATA" : "BOZZA");
+            q.setString(2, d.code());
+            q.setString(3, d.name());
+            q.setString(4, d.description());
+            q.setBoolean(5, d.active());
+            q.setString(6, formulas);
+            q.setLong(7, id);
+            if (q.executeUpdate() != 1) throw new CubatureRuleCatalogue.Conflict();
+        }
+        return id;
     }
 
     private static long insert(
@@ -259,7 +340,7 @@ public final class CubatureRuleVersions {
                                 r.getInt("numero_revisione"),
                                 r.getString("stato"),
                                 r.getString("codice"),
-                                r.getString("nome"),
+                                r.getString("nome_corrente"),
                                 r.getString("descrizione"),
                                 r.getBoolean("attivo"),
                                 r.getString("formule"),

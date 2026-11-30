@@ -60,7 +60,33 @@ class FiringProgramServiceTest {
     }
 
     @Test
-    void everySaveRetainsOrderedStepsAndNewApprovalKeepsTheProgramAlreadyAssignedToAFurnace() {
+    void approvedProgramNameRemainsEditableWithoutCreatingAnotherVersion() {
+        var first =
+                service.save(
+                                null,
+                                null,
+                                draft(
+                                        "Nome originale"
+                                                + "X".repeat(200 - "Nome originale".length()),
+                                        90),
+                                true)
+                        .join();
+        var renamed =
+                service.save(first.entry(), first.selected(), draft("Nome aggiornato", 90), false)
+                        .join();
+        assertEquals(first.selected().id(), renamed.selected().id());
+        assertEquals(1, renamed.versions().size());
+        assertEquals(
+                "Nome aggiornato",
+                service.load(first.entry().id(), first.selected().id()).join().selected().name());
+        var history = service.history(first.entry().id()).join();
+        assertEquals(1, history.size());
+        assertNull(history.getFirst().revision());
+        assertTrue(history.getFirst().data().contains("Nome originale"));
+    }
+
+    @Test
+    void draftSavesKeepOneStateAndApprovalPreservesTheProgramAlreadyAssignedToAFurnace() {
         var first = service.save(null, null, draft("Originale", 90), false).join();
         var edited =
                 service.save(first.entry(), first.selected(), draft("Modificata", 120), false)
@@ -68,9 +94,11 @@ class FiringProgramServiceTest {
         var approved =
                 service.save(edited.entry(), edited.selected(), draft("Approvata", 120), true)
                         .join();
-        assertEquals(3, approved.versions().size());
+        assertEquals(1, approved.versions().size());
+        assertEquals(first.selected().id(), approved.selected().id());
+        assertEquals(first.selected().savedAt(), approved.selected().savedAt());
         assertEquals(1, approved.selected().number());
-        assertEquals(3, approved.selected().revision());
+        assertEquals(1, approved.selected().revision());
         assertFalse(approved.selected().editable());
         assertThrows(
                 CompletionException.class,
@@ -110,11 +138,11 @@ class FiringProgramServiceTest {
                                 new Step(new BigDecimal("1500"), 120, 60)));
         var second = service.save(copied.entry(), copied.selected(), reordered, true).join();
         var original = service.load(second.entry().id(), first.selected().id()).join().selected();
-        assertEquals("Originale", original.name());
-        assertEquals(90, original.steps().get(1).holdMinutes());
+        assertEquals("Seconda versione", original.name());
+        assertEquals(120, original.steps().get(1).holdMinutes());
         assertEquals(500, original.steps().getFirst().temperature().intValue());
         assertFalse(original.editable());
-        assertEquals(5, second.versions().size());
+        assertEquals(2, second.versions().size());
         assertEquals(900, second.selected().steps().getFirst().temperature().intValue());
         db.withConnection(
                 c -> {
@@ -162,7 +190,7 @@ class FiringProgramServiceTest {
                         .toList();
         assertEquals(1, outcomes.stream().filter(Boolean::booleanValue).count());
         var detail = service.load(first.entry().id(), null).join();
-        assertEquals(2, detail.versions().size());
-        assertEquals("Base", detail.versions().getLast().name());
+        assertEquals(1, detail.versions().size());
+        assertTrue(List.of("Operatore A", "Operatore B").contains(detail.selected().name()));
     }
 }

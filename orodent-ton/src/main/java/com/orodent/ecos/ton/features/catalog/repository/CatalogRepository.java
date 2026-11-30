@@ -218,6 +218,8 @@ public final class CatalogRepository {
 
     public void delete(Entry expected) throws SQLException {
         CatalogKind kind = expected.kind();
+        if (kind == CatalogKind.ARTICLES)
+            com.orodent.ecos.database.TechnicalArticles.deleteUnused(connection, expected.id());
         try (var query =
                 connection.prepareStatement(
                         "DELETE FROM " + kind.historyTable() + " WHERE " + kind.key() + "=?")) {

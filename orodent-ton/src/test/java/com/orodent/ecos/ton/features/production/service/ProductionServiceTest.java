@@ -64,6 +64,57 @@ class ProductionServiceTest {
     }
 
     @Test
+    void approvingAModelActivatesProductAndArticleRevisionsWhileConfirmedPlansKeepTheirSnapshot() {
+        var prepared =
+                fixture.service
+                        .save(null, fixture.workspace(), fixture.request(false), true)
+                        .join();
+        var models = new DiskModelService(db, workers);
+        var draft = models.copy(fixture.model.revision()).join().revision();
+        var old = draft.data();
+        var changed =
+                new com.orodent.ecos.ton.features.diskmodels.model.DiskModels.Draft(
+                        old.code(),
+                        old.pressure().add(BigDecimal.ONE),
+                        old.top(),
+                        old.bottom(),
+                        old.notes(),
+                        old.layers(),
+                        old.ranges(),
+                        old.diameters());
+        var approved = models.save(draft, changed, true).join();
+        assertEquals(7, approved.approval().revisions().size());
+        var productChange =
+                approved.approval().revisions().stream()
+                        .filter(e -> e.type() == com.orodent.ecos.database.TechnicalEntity.PRODUCT)
+                        .findFirst()
+                        .orElseThrow();
+        var catalog = new CatalogService(db, workers);
+        var product =
+                (Product) catalog.load(CatalogKind.PRODUCTS, fixture.product.id()).join().entry();
+        assertEquals(productChange.entityId(), product.defaultSpecification());
+        var specification =
+                new SpecificationService(db, workers)
+                        .page(product, 0, "", "")
+                        .join()
+                        .rows()
+                        .getFirst();
+        assertEquals(1, specification.number());
+        assertEquals(2, specification.functionalRevision());
+        assertEquals(approved.revision().id(), specification.modelId());
+        for (long article : fixture.articles.values()) {
+            var history = catalog.technicalHistory(CatalogKind.ARTICLES, article).join();
+            assertEquals(productChange.origin(), history.getFirst().origin());
+            assertNull(history.getFirst().version());
+        }
+        assertEquals(prepared, fixture.service.load(prepared.id()).join());
+        assertTrue(
+                fixture.workspace().articles().stream()
+                        .filter(a -> a.id() == fixture.articles.get(14))
+                        .allMatch(a -> a.modelId() == approved.revision().id()));
+    }
+
+    @Test
     void resolvesReferenceAndDosesByArticleDiameterAndRejectsAnUnconfiguredFormat() {
         var models = new DiskModelService(db, workers);
         var source = fixture.model.revision();
@@ -78,6 +129,9 @@ class ProductionServiceTest {
                                 new com.orodent.ecos.ton.features.equipment.model.Equipment.Draft(
                                         "S96", "Stampo 96", new BigDecimal("96"), "", true))
                         .join();
+        equipment
+                .approveDiameter(equipment.mouldDetails(mould.id()).join().versions().getFirst())
+                .join();
         var d = source.data();
         var group =
                 new com.orodent.ecos.ton.features.diskmodels.model.DiskModels.DiameterGroup(
@@ -257,7 +311,7 @@ class ProductionServiceTest {
                         true)
                 .join();
         var next = specifications.page(product, 0, "", "").join().rows().getFirst();
-        specifications.prefer(product, next).join();
+        assertTrue(next.preferred());
         assertTrue(
                 fixture.workspace().articles().stream()
                         .allMatch(a -> a.specificationId() == next.id()));
@@ -302,7 +356,10 @@ class ProductionServiceTest {
         var version = specifications.page(product, 0, "", "").join().rows().getFirst();
         var selected = (Product) specifications.prefer(product, version).join().entry();
         assertFalse(selected.specificationConflict());
-        assertEquals(version.id(), selected.defaultSpecification());
+        assertNotEquals(version.id(), selected.defaultSpecification());
+        assertEquals(
+                version.number() + 1,
+                specifications.page(selected, 0, "", "").join().rows().getFirst().number());
         assertTrue(fixture.workspace().articles().getFirst().available());
     }
 
@@ -361,7 +418,7 @@ class ProductionServiceTest {
                     try (var q =
                             c.prepareStatement(
                                     "UPDATE TON.PIANI_PRODUZIONE SET contenuto_piano=? WHERE"
-                                        + " piano_id=?")) {
+                                            + " piano_id=?")) {
                         q.setString(1, snapshot);
                         q.setLong(2, prepared.id());
                         q.executeUpdate();

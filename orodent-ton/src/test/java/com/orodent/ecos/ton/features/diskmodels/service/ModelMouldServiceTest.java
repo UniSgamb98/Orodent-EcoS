@@ -38,13 +38,19 @@ class ModelMouldServiceTest {
         workers = Executors.newFixedThreadPool(2);
         service = new DiskModelService(db, workers);
         equipment = new EquipmentService(db, workers);
-        for (String[] item : new String[][] {{"S99", "99"}, {"S992", "99.2"}, {"S988", "98.8"}})
+        for (String[] item : new String[][] {{"S99", "99"}, {"S992", "99.2"}, {"S988", "98.8"}}) {
+            var mould =
+                    equipment
+                            .save(
+                                    Equipment.Kind.MOULDS,
+                                    null,
+                                    new Equipment.Draft(item[0], item[0], n(item[1]), "", true))
+                            .join();
             equipment
-                    .save(
-                            Equipment.Kind.MOULDS,
-                            null,
-                            new Equipment.Draft(item[0], item[0], n(item[1]), "", true))
+                    .approveDiameter(
+                            equipment.mouldDetails(mould.id()).join().versions().getFirst())
                     .join();
+        }
     }
 
     @AfterEach
@@ -82,32 +88,93 @@ class ModelMouldServiceTest {
     }
 
     @Test
-    void preservesManualAdmissionAndVersionSnapshotsWhenTheEquipmentIsEdited() {
-        var draft = draft("MODEL", ref("S99"), List.of(ref("S992")));
-        var approved = service.create(draft, true).join().revision();
-        assertEquals(draft, service.load(approved.id()).join().revision().data());
-        assertEquals(1, approved.data().moulds().admitted().size());
-        assertFalse(approved.data().moulds().all().stream().anyMatch(m -> m.code().equals("S988")));
+    void metadataIsFreeButDiameterApprovalRevisesModelsAndPreservesOldSnapshots() {
+        var data = draft("MODEL", ref("S99"), List.of(ref("S992")));
+        var approved = service.create(data, true).join().revision();
+        assertEquals(data, service.load(approved.id()).join().revision().data());
         var copy = service.copy(approved).join().revision();
-        assertEquals(draft, copy.data());
-        var old = equipment.load(Equipment.Kind.MOULDS, draft.moulds().reference().id()).join();
+        var old = equipment.load(Equipment.Kind.MOULDS, data.moulds().reference().id()).join();
+        var renamed =
+                equipment
+                        .save(
+                                Equipment.Kind.MOULDS,
+                                old,
+                                new Equipment.Draft(
+                                        old.code(),
+                                        "Nome corretto",
+                                        old.dimension(),
+                                        "Note interne",
+                                        true))
+                        .join();
+        var saved = service.save(copy, copy.data(), false).join().revision();
+        assertEquals(data, saved.data());
+        assertThrows(
+                CompletionException.class,
+                () ->
+                        equipment
+                                .save(
+                                        Equipment.Kind.MOULDS,
+                                        renamed,
+                                        new Equipment.Draft(
+                                                renamed.code(),
+                                                renamed.name(),
+                                                n("99.123"),
+                                                "",
+                                                true))
+                                .join());
+        var diameter = equipment.newDiameter(old.id(), n("99.123")).join();
+        assertEquals(0, n("99").compareTo(ref("S99").diameter()));
+        assertThrows(CompletionException.class, () -> equipment.approveDiameter(diameter).join());
+        assertTrue(equipment.mouldDetails(old.id()).join().versions().getFirst().editable());
+        assertEquals(data, service.load(approved.id()).join().revision().data());
+        service.delete(saved).join();
+        var report = equipment.approveDiameter(diameter).join();
+        assertEquals(1, report.revisions().size());
+        var revised = service.load(report.revisions().getFirst().entityId()).join().revision();
+        assertEquals(1, revised.number());
+        assertEquals(2, revised.revision());
+        assertEquals(0, n("99.123").compareTo(revised.data().diameter()));
+        assertEquals(diameter.id(), revised.data().moulds().reference().diameterVersionId());
+        assertEquals(data, service.load(approved.id()).join().revision().data());
+        assertEquals(1, service.catalogue("MODEL", Filter.ALL).join().total());
+        assertEquals(List.of(ref("S992")), revised.data().moulds().admitted());
+        var next = service.copy(revised).join().revision();
+        assertEquals(2, next.number());
+        assertEquals(1, next.revision());
+        assertEquals(
+                data.moulds().reference().diameterVersionId(),
+                approved.data().moulds().reference().diameterVersionId());
+    }
+
+    @Test
+    void unapprovedDiametersAreUnavailableToNewModels() {
+        var mould =
+                equipment
+                        .save(
+                                Equipment.Kind.MOULDS,
+                                null,
+                                new Equipment.Draft("NEW", "Nuovo", n("102"), "", true))
+                        .join();
+        assertTrue(service.moulds().join().stream().noneMatch(m -> m.id() == mould.id()));
+        assertThrows(
+                CompletionException.class,
+                () ->
+                        service.create(
+                                        draft(
+                                                "PENDING",
+                                                new Mould(
+                                                        mould.id(),
+                                                        mould.revision(),
+                                                        mould.code(),
+                                                        mould.name(),
+                                                        mould.dimension()),
+                                                List.of()),
+                                        true)
+                                .join());
         equipment
-                .save(
-                        Equipment.Kind.MOULDS,
-                        old,
-                        new Equipment.Draft(old.code(), "Nuova misura", n("99.123"), "", true))
+                .approveDiameter(equipment.mouldDetails(mould.id()).join().versions().getFirst())
                 .join();
-        assertEquals(draft, service.load(approved.id()).join().revision().data());
-        var stale =
-                assertThrows(
-                        CompletionException.class,
-                        () -> service.save(copy, copy.data(), true).join());
-        assertTrue(stale.getCause().getMessage().contains("dati dello stampo aggiornati"));
-        var changed = draft("MODEL", ref("S99"), List.of(ref("S992")));
-        var next = service.save(copy, changed, true).join().revision();
-        assertEquals(0, n("99.123").compareTo(next.data().diameter()));
-        assertEquals(0, n("25").compareTo(next.data().grams()));
-        assertEquals(draft, service.load(approved.id()).join().revision().data());
+        assertEquals(0, n("102").compareTo(ref("NEW").diameter()));
     }
 
     @Test

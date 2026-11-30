@@ -253,7 +253,7 @@ public final class DiskModelsController implements FeatureController {
         page.loading();
         read(
                 "versions",
-                () -> service.allVersions(original.revision().data().code()),
+                () -> service.history(original.revision().data().code()),
                 page::show,
                 page::error);
     }
@@ -266,8 +266,8 @@ public final class DiskModelsController implements FeatureController {
     }
 
     private void openVersion() {
-        Version next = view.editor().history().table().getSelectionModel().getSelectedItem();
-        if (next != null && canLeave()) load(next.id(), Sheet.PARAMETERS);
+        var next = view.editor().history().table().getSelectionModel().getSelectedItem();
+        if (next != null && canLeave()) load(next.entityId(), Sheet.PARAMETERS);
     }
 
     private void openUsage() {
@@ -343,6 +343,13 @@ public final class DiskModelsController implements FeatureController {
                                 } else {
                                     render(detail, sheet);
                                     view.editor().feedback(success, false);
+                                    if (detail.approval() != null)
+                                        com.orodent.ecos.ton.features.technical.view
+                                                .TechnicalApprovalReport.show(
+                                                view.getScene() == null
+                                                        ? null
+                                                        : view.getScene().getWindow(),
+                                                detail.approval());
                                 }
                             });
                 });

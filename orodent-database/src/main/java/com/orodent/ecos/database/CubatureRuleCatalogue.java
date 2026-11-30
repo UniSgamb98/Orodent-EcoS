@@ -41,14 +41,14 @@ public final class CubatureRuleCatalogue {
         public Conflict() {
             super(
                     "La regola è stata modificata da un altro operatore. Ricarica i dati prima di"
-                        + " riprovare.");
+                            + " riprovare.");
         }
     }
 
     private static final String SELECT =
             "SELECT r.*,CASE WHEN EXISTS (SELECT 1 FROM TON.CONFIGURAZIONI_PRODOTTO c WHERE"
-                + " c.versione_calcolo=r.codice) THEN TRUE ELSE FALSE END AS usata FROM"
-                + " TON.REGOLE_CUBATURA r";
+                    + " c.versione_calcolo=r.codice) THEN TRUE ELSE FALSE END AS usata FROM"
+                    + " TON.REGOLE_CUBATURA r";
 
     public static List<Entry> list(Connection c, String filter, boolean archived)
             throws SQLException {
@@ -89,9 +89,46 @@ public final class CubatureRuleCatalogue {
     }
 
     public static Entry save(Connection c, Entry expected, Draft draft) throws SQLException {
-        Entry saved = saveIdentity(c, expected, draft);
-        CubatureRuleVersions.recordMetadata(c, saved);
-        return saved;
+        TechnicalApprovals.lock(c);
+        if (expected == null) {
+            Entry saved = saveIdentity(c, null, draft);
+            CubatureRuleVersions.recordMetadata(c, saved);
+            return saved;
+        }
+        if (expected.code().equals(draft.code())
+                && expected.description().equals(draft.description())
+                && expected.active() == draft.active()) return rename(c, expected, draft.name());
+        var versions = CubatureRuleVersions.list(c, expected.id());
+        if (versions.isEmpty()) {
+            Entry saved = saveIdentity(c, expected, draft);
+            CubatureRuleVersions.recordMetadata(c, saved);
+            return saved;
+        }
+        var latest = versions.getFirst();
+        if (latest.editable())
+            return CubatureRuleVersions.save(c, expected, latest, draft, latest.formulas(), false)
+                    .rule();
+        var copied = CubatureRuleVersions.copy(c, expected, latest);
+        return CubatureRuleVersions.save(
+                        c, copied.rule(), copied.selected(), draft, latest.formulas(), false)
+                .rule();
+    }
+
+    public static Entry rename(Connection c, Entry expected, String name) throws SQLException {
+        TechnicalApprovals.lock(c);
+        var validated = new Draft(expected.code(), name, "", true);
+        try (var q =
+                c.prepareStatement(
+                        "UPDATE TON.REGOLE_CUBATURA SET nome=?,"
+                            + "versione_modifica=versione_modifica+1,aggiornato_il=CURRENT_TIMESTAMP"
+                            + " WHERE regola_id=? AND codice=? AND versione_modifica=?")) {
+            q.setString(1, validated.name());
+            q.setLong(2, expected.id());
+            q.setString(3, expected.code());
+            q.setInt(4, expected.revision());
+            if (q.executeUpdate() != 1) throw new Conflict();
+        }
+        return load(c, expected.id());
     }
 
     static Entry saveIdentity(Connection c, Entry expected, Draft draft) throws SQLException {
@@ -101,7 +138,7 @@ public final class CubatureRuleCatalogue {
                 try (var q =
                         c.prepareStatement(
                                 "INSERT INTO TON.REGOLE_CUBATURA(codice,nome,descrizione,attivo)"
-                                    + " VALUES (?,?,?,?)",
+                                        + " VALUES (?,?,?,?)",
                                 Statement.RETURN_GENERATED_KEYS)) {
                     fields(q, draft);
                     q.executeUpdate();

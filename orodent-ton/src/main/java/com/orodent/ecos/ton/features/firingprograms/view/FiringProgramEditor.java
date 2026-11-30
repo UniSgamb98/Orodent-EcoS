@@ -7,7 +7,6 @@ import com.orodent.ecos.ton.features.technical.view.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 final class FiringProgramEditor extends TechnicalDetailView {
@@ -21,12 +20,7 @@ final class FiringProgramEditor extends TechnicalDetailView {
             approve = TechnicalUi.button("Salva e approva", ID + "-approve", true),
             copy = TechnicalUi.button("Crea nuova versione", ID + "-copy", true);
     final FiringCyclePane content = new FiringCyclePane();
-    final TechnicalRecordsView<Snapshot> versions =
-            new TechnicalRecordsView<>(
-                    ID + "-versions",
-                    "Versioni del programma",
-                    "Ogni salvataggio conserva il ciclo e le sue durate. Doppio clic per consultare"
-                            + " una revisione.");
+    final TechnicalHistoryView versions = new TechnicalHistoryView(ID + "-versions");
     private final VBox general;
     private final Label state = TechnicalUi.label("", "muted-label");
 
@@ -48,15 +42,7 @@ final class FiringProgramEditor extends TechnicalDetailView {
                         active);
         addSheet("Dati generali", general, true);
         addSheet("Ciclo di sinterizzazione", content);
-        addSheet("Versioni", versions, true);
-        TechnicalUi.column(versions.table(), "Versione", 100, v -> "v" + v.number());
-        TechnicalUi.column(versions.table(), "Revisione", 100, v -> "r" + v.revision());
-        TechnicalUi.column(versions.table(), "Stato", 160, Snapshot::stateLabel);
-        TechnicalUi.column(
-                versions.table(),
-                "Salvata il",
-                180,
-                v -> v.savedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+        addSheet("Storico", versions, true);
         status(true, state);
         actions(cancel, save, approve, copy);
     }
@@ -68,11 +54,14 @@ final class FiringProgramEditor extends TechnicalDetailView {
         name.setText(v == null ? "" : v.name());
         description.setText(v == null ? "" : v.notes());
         active.setSelected(v == null || v.active());
-        general.setDisable(!editable);
+        general.setDisable(false);
+        description.setDisable(!editable);
+        active.setDisable(!editable);
         code.setDisable(detail != null);
         content.show(v == null ? List.of() : v.steps(), v == null);
         content.editable(editable);
-        TechnicalUi.visible(save, editable);
+        TechnicalUi.visible(save, true);
+        save.setText(editable ? "Salva bozza" : "Salva nome");
         TechnicalUi.visible(approve, editable);
         TechnicalUi.visible(copy, !editable);
         copy.setDisable(detail != null && detail.entry().latest().editable());
@@ -83,13 +72,15 @@ final class FiringProgramEditor extends TechnicalDetailView {
                         : v.label()
                                 + " · "
                                 + v.stateLabel()
-                                + (editable ? " · modificabile" : " · sola lettura"));
+                                + (editable
+                                        ? " · modificabile"
+                                        : " · dati tecnici in sola lettura · nome modificabile"));
         headerTitle.set(
                 v == null
                         ? "Nuovo programma"
                         : detail.entry().code() + " · " + v.name() + " · " + v.label());
         if (detail == null) versions.reset(false);
-        else versions.show(detail.versions());
+        else versions.reset(true);
         feedback("", false);
     }
 

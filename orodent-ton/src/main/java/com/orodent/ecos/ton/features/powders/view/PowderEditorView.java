@@ -3,17 +3,16 @@ package com.orodent.ecos.ton.features.powders.view;
 import com.orodent.ecos.database.SupplierCatalogue.Entry;
 import com.orodent.ecos.ton.features.powders.model.PowderModel.*;
 import com.orodent.ecos.ton.features.technical.view.TechnicalDetailView;
+import com.orodent.ecos.ton.features.technical.view.TechnicalHistoryView;
 import com.orodent.ecos.ton.features.technical.view.TechnicalRecordsView;
 import com.orodent.ecos.ton.features.technical.view.TechnicalUi;
 
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,18 +40,13 @@ public final class PowderEditorView extends TechnicalDetailView {
     private final ComboBox<String> yttria = new ComboBox<>();
     private final TextArea notes = new TextArea();
     private final OxidesEditor oxides = new OxidesEditor();
-    private final TechnicalRecordsView<Revision> history =
-            new TechnicalRecordsView<>(
-                    "ton-powder-versions",
-                    "Versioni della scheda polvere",
-                    "Le versioni approvate conservano le caratteristiche e i riferimenti delle"
-                        + " ricette precedenti.");
+    private final TechnicalHistoryView history = new TechnicalHistoryView("ton-powder-versions");
     private final TechnicalRecordsView<Usage> usages =
             new TechnicalRecordsView<>(
                     "ton-powder-usages",
                     "Prodotti che utilizzano questa polvere",
                     "Prodotti collegati alla polvere tramite le loro composizioni, comprese quelle"
-                        + " storiche.");
+                            + " storiche.");
     private final Tab usagesSheet;
     private final VBox technical;
     private boolean updating;
@@ -95,7 +89,7 @@ public final class PowderEditorView extends TechnicalDetailView {
                         form("Colore *", color),
                         hint(
                                 "Ordine: fornitore, colore (bianche, gialle, rosa, grigie), classe"
-                                    + " Y e codice."),
+                                        + " Y e codice."),
                         active);
         identity.getStyleClass().add("ton-powder-tab");
         technical =
@@ -114,29 +108,6 @@ public final class PowderEditorView extends TechnicalDetailView {
         technical.getStyleClass().add("ton-powder-tab");
         oxides.getStyleClass().add("ton-powder-tab");
         history.table().setId("ton-powder-history");
-        history.table()
-                .getColumns()
-                .setAll(
-                        List.of(
-                                historyColumn("Versione", r -> "v" + r.number()),
-                                historyColumn("Stato", r -> r.state().label()),
-                                historyColumn(
-                                        "Creata",
-                                        r ->
-                                                r.createdAt()
-                                                        .format(
-                                                                DateTimeFormatter.ofPattern(
-                                                                        "dd/MM/yyyy HH:mm"))),
-                                historyColumn(
-                                        "Approvata",
-                                        r ->
-                                                r.approvedAt() == null
-                                                        ? "—"
-                                                        : r.approvedAt()
-                                                                .format(
-                                                                        DateTimeFormatter.ofPattern(
-                                                                                "dd/MM/yyyy"
-                                                                                    + " HH:mm")))));
         TechnicalUi.column(usages.table(), "Prodotto", 160, Usage::productCode);
         TechnicalUi.column(usages.table(), "Descrizione", 180, Usage::productName);
         TechnicalUi.column(
@@ -154,7 +125,7 @@ public final class PowderEditorView extends TechnicalDetailView {
         addSheet("Dati tecnici", technical, true);
         addSheet("Ossidi", oxides, true);
         usagesSheet = addSheet("Utilizzi", usages, true);
-        addSheet("Versioni", history, true);
+        addSheet("Storico", history, true);
         status(true, status);
         addStatusAction(newVersion);
         actions(cancel, save, identitySave, approve, retire);
@@ -195,7 +166,7 @@ public final class PowderEditorView extends TechnicalDetailView {
             technical.setDisable(locked);
             oxides.show(data.oxides(), locked);
             if (detail == null) history.reset(false);
-            else history.show(detail.revisions());
+            else history.reset(true);
             usages.reset(detail != null);
             state(locked, detail, revision);
             feedback.setText("");
@@ -293,7 +264,7 @@ public final class PowderEditorView extends TechnicalDetailView {
         }
     }
 
-    public TechnicalRecordsView<Revision> versions() {
+    public TechnicalHistoryView versions() {
         return history;
     }
 
@@ -378,12 +349,5 @@ public final class PowderEditorView extends TechnicalDetailView {
 
     private static Button button(String title, String id, String style) {
         return PowderListView.button(title, id, style);
-    }
-
-    private static TableColumn<Revision, String> historyColumn(
-            String title, java.util.function.Function<Revision, String> value) {
-        TableColumn<Revision, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(value.apply(cell.getValue())));
-        return column;
     }
 }

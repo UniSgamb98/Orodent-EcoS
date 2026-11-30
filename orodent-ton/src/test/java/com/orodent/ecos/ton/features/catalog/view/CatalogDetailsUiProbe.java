@@ -98,6 +98,12 @@ public final class CatalogDetailsUiProbe {
                                 new com.orodent.ecos.ton.features.equipment.model.Equipment.Draft(
                                         "S98", "Stampo 98", new BigDecimal("98"), "", true))
                         .join();
+        var equipment =
+                new com.orodent.ecos.ton.features.equipment.service.EquipmentService(db, workers);
+        equipment
+                .approveDiameter(
+                        equipment.mouldDetails(mouldEntry.id()).join().versions().getFirst())
+                .join();
         var mould =
                 new com.orodent.ecos.ton.features.diskmodels.model.DiskModels.Mould(
                         mouldEntry.id(),
@@ -320,7 +326,7 @@ public final class CatalogDetailsUiProbe {
                         layout();
                         assertTrue(((TextField) node("ton-oxide-percent-0")).isDisabled());
                         screenshot("target/powder-shared-palette.png");
-                        selectSheet("ton-powder-tabs", "Versioni");
+                        selectSheet("ton-powder-tabs", "Storico");
                         assertRecords(
                                 "ton-powder-versions", "ton-powder-history", "ton-powder-tabs");
                         assertNull(node("ton-powder-open-version"));
@@ -337,7 +343,7 @@ public final class CatalogDetailsUiProbe {
                                             .equals("Dati tecnici"));
             fx(
                     () -> {
-                        selectSheet("ton-powder-tabs", "Versioni");
+                        selectSheet("ton-powder-tabs", "Storico");
                         screenshot("target/powder-shared-versions.png");
                         // Refreshing the version list must leave local identity edits intact.
                         ((TextField) node("ton-powder-name")).setText("Nome locale non salvato");
@@ -403,7 +409,7 @@ public final class CatalogDetailsUiProbe {
                         assertNull(node("ton-line-material"));
                         assertRefreshOnRight("line");
                         screenshot("target/line-shared-palette.png");
-                        selectSheet("ton-line-tabs", "Revisioni");
+                        selectSheet("ton-line-tabs", "Storico");
                         return null;
                     });
             await(
@@ -491,7 +497,7 @@ public final class CatalogDetailsUiProbe {
                                         "Anagrafica",
                                         "Articoli",
                                         "Specifiche di produzione",
-                                        "Revisioni"),
+                                        "Storico"),
                                 ((TabPane) node("ton-product-tabs"))
                                         .getTabs().stream().map(Tab::getText).toList());
                         selectSheet("ton-product-tabs", "Specifiche di produzione");
@@ -545,7 +551,7 @@ public final class CatalogDetailsUiProbe {
                         assertRefreshOnRight("article");
                         assertParentBesideStatus("article");
                         assertEquals(
-                                List.of("Anagrafica", "Revisioni"),
+                                List.of("Anagrafica", "Storico"),
                                 ((TabPane) node("ton-article-tabs"))
                                         .getTabs().stream().map(Tab::getText).toList());
                         assertNull(node("ton-article-spec-version"));

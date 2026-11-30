@@ -1,0 +1,83 @@
+package com.orodent.ecos.misurazioni.jobs.service;
+
+import java.sql.*;
+import java.util.*;
+
+/** Reconstruct older schemas only in isolated migration-test databases. */
+final class TechnicalHistoryFixtures {
+    static void beforeV35(Connection c) throws SQLException {
+        beforeV36(c);
+        try (var q = c.createStatement()) {
+            q.executeUpdate(
+                    "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO DROP CONSTRAINT fk_ton_cfg_marcatura");
+            q.executeUpdate(
+                    "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO DROP COLUMN marcatura_versione_id");
+            q.executeUpdate("DELETE FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version=35");
+        }
+    }
+
+    static void beforeV36(Connection c) throws SQLException {
+        try (var q = c.createStatement()) {
+            for (String table :
+                    List.of(
+                            "CORRENTI_TECNICHE",
+                            "STORICO_TECNICO",
+                            "ARTICOLO_STATI",
+                            "SERIALIZZAZIONE_TECNICA",
+                            "OPERAZIONI_TECNICHE")) q.executeUpdate("DROP TABLE TON." + table);
+            for (String table :
+                    List.of(
+                            "MODELLO_DIAMETRI",
+                            "MODELLO_DIAM_STAMPI",
+                            "MODELLO_STAMPO_RIF",
+                            "MODELLO_STAMPI_AMMESSI")) {
+                var keys = new ArrayList<String>();
+                try (var r = c.getMetaData().getImportedKeys(null, "TON", table)) {
+                    while (r.next())
+                        if ("STAMPO_VERSIONE_ID".equals(r.getString("FKCOLUMN_NAME")))
+                            keys.add(r.getString("FK_NAME"));
+                }
+                for (String key : keys)
+                    q.executeUpdate(
+                            "ALTER TABLE TON."
+                                    + table
+                                    + " DROP CONSTRAINT \""
+                                    + key.replace("\"", "\"\"")
+                                    + "\"");
+                q.executeUpdate("ALTER TABLE TON." + table + " DROP COLUMN stampo_versione_id");
+            }
+            q.executeUpdate("DROP TABLE TON.STAMPO_VERSIONI");
+            q.executeUpdate("ALTER TABLE TON.MODELLI_MARCATURA DROP COLUMN nome");
+            q.executeUpdate("ALTER TABLE TON.PROGRAMMI_FAMIGLIE DROP COLUMN nome");
+            for (String[] item :
+                    new String[][] {
+                        {
+                            "COMPOSIZIONI",
+                            "uq_ton_comp_versione",
+                            "ck_ton_comp_rev_tecnica",
+                            "prodotto_id"
+                        },
+                        {"MODELLI_DISCO", "uq_ton_md_versione", "ck_ton_md_rev_tecnica", "codice"},
+                        {
+                            "CONFIGURAZIONI_PRODOTTO",
+                            "uq_ton_cfg_pro_ver",
+                            "ck_ton_cfg_pro_rev_tecnica",
+                            "prodotto_id"
+                        }
+                    }) {
+                q.executeUpdate("ALTER TABLE TON." + item[0] + " DROP CONSTRAINT " + item[1]);
+                q.executeUpdate("ALTER TABLE TON." + item[0] + " DROP CONSTRAINT " + item[2]);
+                q.executeUpdate("ALTER TABLE TON." + item[0] + " DROP COLUMN numero_revisione");
+                q.executeUpdate(
+                        "ALTER TABLE TON."
+                                + item[0]
+                                + " ADD CONSTRAINT "
+                                + item[1]
+                                + " UNIQUE("
+                                + item[3]
+                                + ",numero_versione)");
+            }
+            q.executeUpdate("DELETE FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version=36");
+        }
+    }
+}

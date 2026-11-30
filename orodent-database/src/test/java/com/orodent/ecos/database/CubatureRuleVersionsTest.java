@@ -39,7 +39,56 @@ class CubatureRuleVersionsTest {
     }
 
     @Test
-    void everySaveIsRetainedAndNewApprovalsNeverReplacePinnedResults() {
+    void aSharedNameChangePreservesTheApprovedRuleAndOtherIdentityFields() {
+        var original =
+                db.withTransaction(
+                        c ->
+                                CubatureRuleVersions.save(
+                                        c,
+                                        null,
+                                        null,
+                                        new Draft(
+                                                "RULE",
+                                                "Nome originale",
+                                                "Descrizione tecnica",
+                                                false),
+                                        "D = x",
+                                        true));
+        var renamed =
+                db.withTransaction(
+                        c ->
+                                CubatureRuleVersions.save(
+                                        c,
+                                        original.rule(),
+                                        original.selected(),
+                                        new Draft(
+                                                "RULE",
+                                                "Nome corretto",
+                                                "Descrizione tecnica",
+                                                false),
+                                        "D = x",
+                                        false));
+        assertEquals(original.selected().id(), renamed.selected().id());
+        assertEquals(1, renamed.versions().size());
+        assertEquals("Nome corretto", renamed.selected().name());
+        assertFalse(renamed.rule().active());
+        assertEquals("Descrizione tecnica", renamed.rule().description());
+        db.withConnection(
+                c -> {
+                    var history =
+                            new TechnicalHistory(c)
+                                    .list(
+                                            TechnicalEntity.CALCULATION,
+                                            Long.toString(original.rule().id()));
+                    assertEquals(1, history.size());
+                    assertNull(history.getFirst().revision());
+                    assertTrue(history.getFirst().data().contains("Nome originale"));
+                    return null;
+                });
+    }
+
+    @Test
+    void draftSavesKeepOneStateAndNewApprovalsNeverReplacePinnedResults() {
         Draft metadata = new Draft("CALC", "Prima", "Descrizione originale", true);
         Detail first =
                 db.withTransaction(
@@ -57,8 +106,10 @@ class CubatureRuleVersionsTest {
                                         "D + Hmedia = a1\na1 * P = finale",
                                         true));
         assertEquals(1, approved.selected().number());
-        assertEquals(2, approved.selected().revision());
-        assertEquals(2, approved.versions().size());
+        assertEquals(1, approved.selected().revision());
+        assertEquals(1, approved.versions().size());
+        assertEquals(first.selected().id(), approved.selected().id());
+        assertEquals(first.selected().createdAt(), approved.selected().createdAt());
         assertFalse(approved.selected().editable());
         assertThrows(
                 IllegalArgumentException.class,
@@ -123,11 +174,11 @@ class CubatureRuleVersionsTest {
         db.withConnection(
                 c -> {
                     Version old = CubatureRuleVersions.load(c, approved.selected().id());
-                    assertEquals("Prima", old.name());
+                    assertEquals("Seconda", old.name());
                     assertEquals("Descrizione originale", old.description());
                     assertEquals("D + Hmedia = a1\na1 * P = finale", old.formulas());
                     assertEquals(
-                            "D + Hmedia = a1",
+                            "D + Hmedia = a1\na1 * P = finale",
                             CubatureRuleVersions.load(c, first.selected().id()).formulas());
                     assertEquals(
                             approved.selected().id(),
@@ -140,11 +191,11 @@ class CubatureRuleVersionsTest {
                             var r =
                                     q.executeQuery(
                                             "SELECT calcolo_versione_id FROM"
-                                                + " TON.CONFIGURAZIONI_PRODOTTO")) {
+                                                    + " TON.CONFIGURAZIONI_PRODOTTO")) {
                         assertTrue(r.next());
                         assertEquals(old.id(), r.getLong(1));
                     }
-                    assertEquals(4, CubatureRuleVersions.list(c, approved.rule().id()).size());
+                    assertEquals(2, CubatureRuleVersions.list(c, approved.rule().id()).size());
                     return null;
                 });
     }
@@ -198,7 +249,7 @@ class CubatureRuleVersionsTest {
                     try (var q = c.createStatement()) {
                         q.executeUpdate(
                                 "INSERT INTO TON.REGOLE_CUBATURA(codice,nome,versione_modifica)"
-                                    + " VALUES ('OLD','Nome esistente',4)");
+                                        + " VALUES ('OLD','Nome esistente',4)");
                         q.executeUpdate(
                                 "INSERT INTO"
                                     + " TON.CONFIGURAZIONI_PRODOTTO(prodotto_id,numero_versione,composizione_id,modello_id,versione_calcolo,versione_modifica)"
@@ -235,7 +286,7 @@ class CubatureRuleVersionsTest {
             q.executeUpdate("INSERT INTO TON.LINEE(codice,nome) VALUES ('L','Linea')");
             q.executeUpdate(
                     "INSERT INTO TON.PRODOTTI(codice,descrizione,linea_id,colore_commerciale)"
-                        + " VALUES ('P','Prodotto',1,'A0')");
+                            + " VALUES ('P','Prodotto',1,'A0')");
             q.executeUpdate(
                     "INSERT INTO TON.COMPOSIZIONI(prodotto_id,numero_versione) VALUES (1,1)");
             q.executeUpdate(

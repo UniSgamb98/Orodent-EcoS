@@ -1,7 +1,7 @@
 package com.orodent.ecos.ton.features.powders.service;
 
 import com.orodent.ecos.core.ConnectionProvider;
-import com.orodent.ecos.database.SupplierCatalogue;
+import com.orodent.ecos.database.*;
 import com.orodent.ecos.ton.features.powders.model.PowderModel.*;
 import com.orodent.ecos.ton.features.powders.repository.PowderRepository;
 
@@ -72,6 +72,7 @@ public final class PowderService {
                                     c.setTransactionIsolation(
                                             java.sql.Connection.TRANSACTION_REPEATABLE_READ);
                                     c.setReadOnly(true);
+                                    TechnicalApprovals.readLock(c);
                                     return new PowderRepository(c).load(id);
                                 }),
                 workers);
@@ -87,10 +88,12 @@ public final class PowderService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repository = new PowderRepository(c);
                                     long id = repository.insertPowder(identity);
-                                    repository.insertRevision(id, 1, technical, approve);
-                                    return repository.load(id);
+                                    long revision =
+                                            repository.insertRevision(id, 1, technical, approve);
+                                    return registered(c, repository, id, revision, approve);
                                 }));
     }
 
@@ -111,10 +114,16 @@ public final class PowderService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repository = new PowderRepository(c);
                                     repository.claim(expected.powder(), identity);
                                     repository.updateDraft(revision, technical, approve);
-                                    return repository.load(expected.powder().id());
+                                    return registered(
+                                            c,
+                                            repository,
+                                            expected.powder().id(),
+                                            revision.id(),
+                                            approve);
                                 }));
     }
 
@@ -124,6 +133,7 @@ public final class PowderService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repository = new PowderRepository(c);
                                     repository.claim(expected.powder(), identity);
                                     return repository.load(expected.powder().id());
@@ -139,6 +149,7 @@ public final class PowderService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repository = new PowderRepository(c);
                                     repository.claim(
                                             expected.powder(), expected.powder().identity());
@@ -155,12 +166,14 @@ public final class PowderService {
                                                             .max()
                                                             .orElse(0),
                                                     1);
-                                    repository.insertRevision(
-                                            current.powder().id(),
-                                            number,
-                                            actualSource.technical(),
-                                            false);
-                                    return repository.load(current.powder().id());
+                                    long id =
+                                            repository.insertRevision(
+                                                    current.powder().id(),
+                                                    number,
+                                                    actualSource.technical(),
+                                                    false);
+                                    return registered(
+                                            c, repository, current.powder().id(), id, false);
                                 }));
     }
 
@@ -172,12 +185,40 @@ public final class PowderService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repository = new PowderRepository(c);
                                     repository.claim(
                                             expected.powder(), expected.powder().identity());
                                     repository.retire(revision);
+                                    new TechnicalHistory(c)
+                                            .retire(TechnicalEntity.POWDER, revision.id());
                                     return repository.load(expected.powder().id());
                                 }));
+    }
+
+    public CompletableFuture<java.util.List<TechnicalHistory.Entry>> history(long powder) {
+        return CompletableFuture.supplyAsync(
+                () ->
+                        connections.withConnection(
+                                c ->
+                                        new TechnicalHistory(c)
+                                                .list(
+                                                        TechnicalEntity.POWDER,
+                                                        Long.toString(powder))),
+                workers);
+    }
+
+    private static Detail registered(
+            java.sql.Connection c,
+            PowderRepository repository,
+            long powder,
+            long id,
+            boolean approve)
+            throws SQLException {
+        var report = approve ? new TechnicalApprovals(c).approve(TechnicalEntity.POWDER, id) : null;
+        if (!approve) new TechnicalHistory(c).captureDraft(TechnicalEntity.POWDER, id);
+        var detail = repository.load(powder);
+        return new Detail(detail.powder(), detail.revisions(), detail.suppliers(), report);
     }
 
     private CompletableFuture<Detail> command(Supplier<Detail> work) {

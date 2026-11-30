@@ -26,7 +26,7 @@ public final class MarkingTemplatesView extends StackPane {
             save = editor.save,
             approve = editor.approve,
             copy = editor.copy;
-    public final TechnicalRecordsView<Snapshot> versions = editor.versions;
+    public final TechnicalHistoryView versions = editor.versions;
     public final MarkingContentPane content = editor.content;
     public final TechnicalRecordsView<Usage> usages = editor.usages;
     private final StringProperty subpage = new SimpleStringProperty("");

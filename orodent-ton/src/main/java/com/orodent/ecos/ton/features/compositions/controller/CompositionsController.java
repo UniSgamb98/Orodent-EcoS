@@ -27,9 +27,7 @@ public final class CompositionsController implements FeatureController {
     private final SimpleBooleanProperty saving = new SimpleBooleanProperty();
     private final Map<String, CompletableFuture<?>> reads = new HashMap<>();
     private final List<Runnable> cleanups = new ArrayList<>();
-    private final PauseTransition listDelay = delay(),
-            productDelay = delay(),
-            modelDelay = delay();
+    private final PauseTransition listDelay = delay(), productDelay = delay(), modelDelay = delay();
     private Detail original;
     private List<String> baseline = List.of();
     private int modelsOffset;
@@ -381,11 +379,7 @@ public final class CompositionsController implements FeatureController {
         if (original == null || saving.get()) return;
         var page = view.editor().history();
         page.loading();
-        read(
-                "versions",
-                () -> service.allVersions(original.product().id()),
-                page::show,
-                page::error);
+        read("versions", () -> service.history(original.product().id()), page::show, page::error);
     }
 
     private void loadUsages() {
@@ -397,7 +391,7 @@ public final class CompositionsController implements FeatureController {
 
     private void openVersion() {
         var selected = view.editor().history().table().getSelectionModel().getSelectedItem();
-        if (selected != null && canLeave()) load(selected.id(), Sheet.DATA);
+        if (selected != null && canLeave()) load(selected.entityId(), Sheet.DATA);
     }
 
     private void openUsage() {
@@ -419,8 +413,8 @@ public final class CompositionsController implements FeatureController {
                 if (!confirm(
                         "Approva composizione",
                         "La ricetta e le revisioni delle polveri diventeranno di sola lettura. Le"
-                            + " specifiche già approvate non verranno aggiornate automaticamente."))
-                    return;
+                                + " specifiche correnti riceveranno una nuova revisione"
+                                + " automaticamente.")) return;
             }
             write(
                     () ->
@@ -480,6 +474,13 @@ public final class CompositionsController implements FeatureController {
                                 } else {
                                     render(detail, sheet);
                                     view.editor().feedback(success, false);
+                                    if (detail.approval() != null)
+                                        com.orodent.ecos.ton.features.technical.view
+                                                .TechnicalApprovalReport.show(
+                                                view.getScene() == null
+                                                        ? null
+                                                        : view.getScene().getWindow(),
+                                                detail.approval());
                                 }
                             });
                 });

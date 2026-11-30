@@ -140,7 +140,7 @@ class EquipmentServiceTest {
                                         .join());
         assertTrue(duplicate.getCause().getMessage().contains("già utilizzato"));
         var second =
-                service.save(Kind.MOULDS, first, draft("S99", "Nuovo nome", "99.5", true)).join();
+                service.save(Kind.MOULDS, first, draft("S99", "Nuovo nome", "99", true)).join();
         var stale =
                 assertThrows(
                         CompletionException.class,

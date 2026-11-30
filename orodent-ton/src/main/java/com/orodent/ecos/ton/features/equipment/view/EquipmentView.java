@@ -20,6 +20,9 @@ public final class EquipmentView extends StackPane {
     public final TextField code, name, dimension;
     public final TextArea notes = new TextArea();
     public final CheckBox active = new CheckBox("Anagrafica attiva");
+    public final MouldDiameterPane mouldDiameter;
+    public final TechnicalHistoryView mouldHistory;
+    private final VBox dimensionField;
     private final VBox editor;
     private final Label feedback = TechnicalUi.label("", "muted-label"),
             status = TechnicalUi.label("", "muted-label");
@@ -58,6 +61,14 @@ public final class EquipmentView extends StackPane {
         code = TechnicalUi.input(kind.id() + "-code", "Codice identificativo");
         name = TechnicalUi.input(kind.id() + "-name", "Nome del macchinario o dell’attrezzatura");
         dimension = TechnicalUi.input(kind.id() + "-dimension", "Misura in millimetri");
+        dimensionField =
+                TechnicalUi.field(
+                        kind == Kind.MOULDS
+                                ? "Diametro iniziale · mm (bozza)"
+                                : kind.dimension() + " *",
+                        dimension);
+        mouldDiameter = kind == Kind.MOULDS ? new MouldDiameterPane() : null;
+        mouldHistory = kind == Kind.MOULDS ? new TechnicalHistoryView("ton-moulds-history") : null;
         notes.setId(kind.id() + "-notes");
         notes.setPrefRowCount(4);
         notes.setWrapText(true);
@@ -76,8 +87,7 @@ public final class EquipmentView extends StackPane {
         fields.add(TechnicalUi.field("Codice *", code), 0, 0);
         fields.add(TechnicalUi.field("Nome *", name), 1, 0);
         int row = 1;
-        if (kind.measure() != null)
-            fields.add(TechnicalUi.field(kind.dimension() + " *", dimension), 0, row++);
+        if (kind.measure() != null) fields.add(dimensionField, 0, row++);
         fields.add(TechnicalUi.field("Note", notes), 0, row++, 2, 1);
         fields.add(active, 0, row, 2, 1);
         VBox card =
@@ -87,7 +97,23 @@ public final class EquipmentView extends StackPane {
         status.getStyleClass().add("ton-editor-status");
         FlowPane actions = new FlowPane(10, 8, cancel, save);
         actions.getStyleClass().add("ton-editor-actions");
-        editor = new VBox(12, toolbar, status, card, actions, feedback);
+        javafx.scene.Node body = card;
+        if (kind == Kind.MOULDS) {
+            var tabs = new TabPane();
+            tabs.setId("ton-moulds-tabs");
+            tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+            var scroll = new ScrollPane(card);
+            scroll.setFitToWidth(true);
+            scroll.setMinSize(0, 0);
+            tabs.getTabs()
+                    .setAll(
+                            new Tab("Anagrafica", scroll),
+                            new Tab("Diametro", mouldDiameter),
+                            new Tab("Storico", mouldHistory));
+            VBox.setVgrow(tabs, Priority.ALWAYS);
+            body = tabs;
+        }
+        editor = new VBox(12, toolbar, status, body, actions, feedback);
         editor.setId(kind.id() + "-editor");
         editor.setMinSize(0, 0);
         editor.getStyleClass().add("ton-technical-detail");
@@ -114,19 +140,27 @@ public final class EquipmentView extends StackPane {
     }
 
     public void showEntry(Entry entry) {
+        showEntry(entry, false);
+    }
+
+    public void showEntry(Entry entry, boolean preserveDiameter) {
         editing = true;
         code.setText(entry == null ? "" : entry.code());
         name.setText(entry == null ? "" : entry.name());
         dimension.setText(entry == null ? "" : TechnicalUi.number(entry.dimension()));
+        if (kind == Kind.MOULDS) {
+            visible(dimensionField, entry == null);
+            if (!preserveDiameter) {
+                mouldDiameter.reset();
+                mouldHistory.reset(entry != null);
+            }
+        }
         notes.setText(entry == null ? "" : entry.notes());
         active.setSelected(entry == null || entry.active());
         status.setText(
                 entry == null
                         ? "Nuova anagrafica · non ancora salvata."
-                        : "Revisione "
-                                + entry.revision()
-                                + " · "
-                                + (entry.active() ? "Attivo" : "Archiviato"));
+                        : (entry.active() ? "Anagrafica attiva" : "Anagrafica archiviata"));
         reload.setDisable(entry == null);
         feedback("", false);
         visible(listing, false);
@@ -175,5 +209,6 @@ public final class EquipmentView extends StackPane {
 
     public void dispose() {
         listing.dispose();
+        if (mouldHistory != null) mouldHistory.dispose();
     }
 }

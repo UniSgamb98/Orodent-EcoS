@@ -32,6 +32,11 @@ public final class DocumentTemplatesView extends BorderPane {
     public final Button approve = button("Salva e approva", "ton-document-approve", true);
     public final Button newVersion = button("Nuova versione", "ton-document-new-version", false);
     public final Button delete = button("Elimina bozza", "ton-document-delete", false);
+    public final Button historyButton = button("Storico", "ton-document-history", false);
+    public final com.orodent.ecos.ton.features.technical.view.TechnicalHistoryView history =
+            new com.orodent.ecos.ton.features.technical.view.TechnicalHistoryView(
+                    "ton-document-history");
+    private Dialog<Void> historyDialog;
     public final Button reload = button("Ricarica versione", "ton-document-reload", false);
     public final TextField code = input("ton-document-code", "Es. PRESSATURA");
     public final ComboBox<Template> versions = new ComboBox<>();
@@ -77,7 +82,16 @@ public final class DocumentTemplatesView extends BorderPane {
         codeGroup.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         versionGroup.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         actions.getChildren()
-                .addAll(save, approve, newVersion, reload, delete, codeGroup, versionGroup, state);
+                .addAll(
+                        save,
+                        approve,
+                        newVersion,
+                        reload,
+                        delete,
+                        codeGroup,
+                        versionGroup,
+                        historyButton,
+                        state);
         actions.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         actions.setId("ton-document-editor-actions");
         var navigation = new HBox(back);
@@ -138,6 +152,7 @@ public final class DocumentTemplatesView extends BorderPane {
         back.setDisable(busy);
         code.setDisable(busy || selected != null);
         versions.setDisable(busy || selected == null || !ready);
+        historyButton.setDisable(busy || selected == null || !ready);
         save.setDisable(busy || !ready || !draft);
         approve.setDisable(busy || !ready || !draft);
         newVersion.setDisable(busy || !ready || draft);
@@ -164,7 +179,29 @@ public final class DocumentTemplatesView extends BorderPane {
         if (error) feedback.getStyleClass().add("ton-error-feedback");
     }
 
+    public void showHistory() {
+        closeHistory();
+        historyDialog = new Dialog<>();
+        historyDialog.setTitle("Storico del modello documento");
+        if (getScene() != null) historyDialog.initOwner(getScene().getWindow());
+        historyDialog.getDialogPane().setContent(history);
+        historyDialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        historyDialog.getDialogPane().setPrefSize(900, 500);
+        historyDialog.setResizable(true);
+        historyDialog.show();
+    }
+
+    public void closeHistory() {
+        if (historyDialog != null) {
+            historyDialog.close();
+            historyDialog.getDialogPane().setContent(null);
+            historyDialog = null;
+        }
+    }
+
     public void dispose() {
+        closeHistory();
+        history.dispose();
         closeEditor();
         listing.dispose();
         setCenter(null);

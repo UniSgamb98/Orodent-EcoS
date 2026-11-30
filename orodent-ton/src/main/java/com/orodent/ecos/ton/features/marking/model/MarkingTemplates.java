@@ -67,7 +67,16 @@ public final class MarkingTemplates {
     }
 
     public record Detail(
-            Entry entry, Snapshot selected, List<Snapshot> versions, List<Version> rules) {
+            Entry entry,
+            Snapshot selected,
+            List<Snapshot> versions,
+            List<Version> rules,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(
+                Entry entry, Snapshot selected, List<Snapshot> versions, List<Version> rules) {
+            this(entry, selected, versions, rules, null);
+        }
+
         public Detail {
             versions = List.copyOf(versions);
             rules = List.copyOf(rules);

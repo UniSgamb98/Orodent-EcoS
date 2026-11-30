@@ -145,7 +145,7 @@ public final class PowdersController implements FeatureController {
                                     editor.versions().table().getSelectionModel().getSelectedItem();
                             if (next != null && original != null && canLeave()) {
                                 editor.showTechnical();
-                                load(original.powder().id(), next.id());
+                                load(original.powder().id(), next.entityId());
                             }
                         });
         editor.versions().refresh().setOnAction(e -> reloadVersions());
@@ -172,8 +172,8 @@ public final class PowdersController implements FeatureController {
         view.editor().versions().loading();
         readAuxiliary(
                 "versions",
-                () -> service.load(original.powder().id()),
-                d -> view.editor().versions().show(d.revisions()),
+                () -> service.history(original.powder().id()),
+                d -> view.editor().versions().show(d),
                 view.editor().versions()::error);
     }
 
@@ -327,6 +327,7 @@ public final class PowdersController implements FeatureController {
         fingerprint = view.editor().fingerprint();
         view.showEditor();
         if (view.editor().showingUsages()) reloadUsages();
+        reloadVersions();
     }
 
     private void save(boolean approve) {
@@ -395,6 +396,13 @@ public final class PowdersController implements FeatureController {
                                 }
                                 render(detail, version);
                                 view.editor().feedback(success, false);
+                                if (detail.approval() != null)
+                                    com.orodent.ecos.ton.features.technical.view
+                                            .TechnicalApprovalReport.show(
+                                            view.getScene() == null
+                                                    ? null
+                                                    : view.getScene().getWindow(),
+                                            detail.approval());
                             });
                 });
     }

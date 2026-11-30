@@ -7,7 +7,6 @@ import com.orodent.ecos.ton.features.technical.view.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 final class CubatureRuleEditor extends TechnicalDetailView {
@@ -21,12 +20,7 @@ final class CubatureRuleEditor extends TechnicalDetailView {
             approve = TechnicalUi.button("Salva e approva", ID + "-approve", true),
             copy = TechnicalUi.button("Crea nuova versione", ID + "-copy", true);
     final CubatureFormulaPane formulas = new CubatureFormulaPane();
-    final TechnicalRecordsView<Version> versions =
-            new TechnicalRecordsView<>(
-                    ID + "-versions",
-                    "Versioni della regola",
-                    "Ogni salvataggio conserva la revisione precedente. Doppio clic per"
-                        + " consultarla.");
+    final TechnicalHistoryView versions = new TechnicalHistoryView(ID + "-versions");
     private final VBox general;
     private final Label state = TechnicalUi.label("", "muted-label");
 
@@ -46,15 +40,7 @@ final class CubatureRuleEditor extends TechnicalDetailView {
                         active);
         addSheet("Dati generali", general, true);
         addSheet("Formule", formulas, true);
-        addSheet("Versioni", versions, true);
-        TechnicalUi.column(versions.table(), "Versione", 100, v -> "v" + v.number());
-        TechnicalUi.column(versions.table(), "Revisione", 100, v -> "r" + v.revision());
-        TechnicalUi.column(versions.table(), "Stato", 200, Version::stateLabel);
-        TechnicalUi.column(
-                versions.table(),
-                "Salvata il",
-                200,
-                v -> v.createdAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+        addSheet("Storico", versions, true);
         status(true, state);
         actions(cancel, save, approve, copy);
     }
@@ -67,14 +53,17 @@ final class CubatureRuleEditor extends TechnicalDetailView {
         description.setText(selected == null ? "" : selected.description());
         active.setSelected(selected == null || selected.active());
         formulas.source.setText(selected == null ? "" : selected.formulas());
-        general.setDisable(!editable);
+        general.setDisable(false);
+        description.setDisable(!editable);
+        active.setDisable(!editable);
         code.setDisable(
                 detail != null
                         && (detail.rule().used()
                                 || detail.versions().stream()
                                         .anyMatch(v -> !v.state().equals("BOZZA"))));
         formulas.editable(editable);
-        TechnicalUi.visible(save, editable);
+        TechnicalUi.visible(save, true);
+        save.setText(editable ? "Salva bozza" : "Salva nome");
         TechnicalUi.visible(approve, editable);
         TechnicalUi.visible(copy, !editable);
         copy.setDisable(detail != null && detail.versions().stream().anyMatch(Version::editable));
@@ -85,7 +74,9 @@ final class CubatureRuleEditor extends TechnicalDetailView {
                         : selected.label()
                                 + " · "
                                 + selected.stateLabel()
-                                + (editable ? " · modificabile" : " · sola lettura")
+                                + (editable
+                                        ? " · modificabile"
+                                        : " · dati tecnici in sola lettura · nome modificabile")
                                 + (selected.state().equals("STORICA")
                                         ? ". Crea una nuova versione per definire le formule."
                                         : ""));
@@ -94,7 +85,7 @@ final class CubatureRuleEditor extends TechnicalDetailView {
                         ? "Nuova regola"
                         : selected.code() + " · " + selected.name() + " · " + selected.label());
         if (detail == null) versions.reset(false);
-        else versions.show(detail.versions());
+        else versions.reset(true);
         feedback("", false);
     }
 

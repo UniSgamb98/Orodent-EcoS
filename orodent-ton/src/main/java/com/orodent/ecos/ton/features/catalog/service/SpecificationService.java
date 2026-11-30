@@ -3,6 +3,7 @@ package com.orodent.ecos.ton.features.catalog.service;
 import static com.orodent.ecos.ton.features.catalog.model.CatalogModels.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
+import com.orodent.ecos.database.*;
 import com.orodent.ecos.ton.features.catalog.model.CatalogKind;
 import com.orodent.ecos.ton.features.catalog.model.CatalogModels.*;
 import com.orodent.ecos.ton.features.catalog.repository.*;
@@ -77,22 +78,29 @@ public final class SpecificationService {
                                     if (version != null && current.revision() != version.revision())
                                         throw new Conflict();
                                     repo.update(current, resolved, approve, line, product);
-                                    if (approve
-                                            && product.defaultSpecification() == null
-                                            && !product.specificationConflict()) {
-                                        repo.preferred(product, current.id());
-                                        product =
-                                                (Product)
-                                                        new CatalogRepository(c)
-                                                                .load(
-                                                                        CatalogKind.PRODUCTS,
-                                                                        product.id());
-                                        history.record(product, "MODIFICA");
-                                    }
-                                    return CatalogService.detail(
-                                            c,
-                                            new CatalogRepository(c)
-                                                    .load(CatalogKind.PRODUCTS, product.id()));
+                                    var report =
+                                            approve
+                                                    ? new TechnicalApprovals(c)
+                                                            .approve(
+                                                                    TechnicalEntity.PRODUCT,
+                                                                    current.id())
+                                                    : null;
+                                    if (!approve)
+                                        new TechnicalHistory(c)
+                                                .captureDraft(
+                                                        TechnicalEntity.PRODUCT, current.id());
+                                    var detail =
+                                            CatalogService.detail(
+                                                    c,
+                                                    new CatalogRepository(c)
+                                                            .load(
+                                                                    CatalogKind.PRODUCTS,
+                                                                    product.id()));
+                                    return new Detail(
+                                            detail.entry(),
+                                            detail.deletable(),
+                                            detail.previousLines(),
+                                            report);
                                 }));
     }
 
@@ -121,7 +129,9 @@ public final class SpecificationService {
                                                     current.calculationVersionId(),
                                                     current.labelTemplateId(),
                                                     current.markingVersionId());
-                                    repo.insert(product, draft);
+                                    long id = repo.insert(product, draft);
+                                    new TechnicalHistory(c)
+                                            .captureDraft(TechnicalEntity.PRODUCT, id);
                                     return CatalogService.detail(
                                             c,
                                             new CatalogRepository(c)
@@ -164,22 +174,41 @@ public final class SpecificationService {
                                                     current.labelTemplateId(),
                                                     current.markingVersionId()),
                                             true);
-                                    if (!Objects.equals(
-                                            product.defaultSpecification(), current.id())) {
-                                        new CatalogHistoryRepository(c).verifyCurrent(product);
-                                        repo.preferred(product, current.id());
-                                        product =
-                                                (Product)
-                                                        new CatalogRepository(c)
-                                                                .load(
-                                                                        CatalogKind.PRODUCTS,
-                                                                        product.id());
-                                        new CatalogHistoryRepository(c).record(product, "MODIFICA");
-                                    }
-                                    return CatalogService.detail(
-                                            c,
-                                            new CatalogRepository(c)
-                                                    .load(CatalogKind.PRODUCTS, product.id()));
+                                    if (Objects.equals(
+                                            product.defaultSpecification(), current.id()))
+                                        return CatalogService.detail(c, product);
+                                    var draft =
+                                            new SpecificationDraft(
+                                                    current.compositionId(),
+                                                    current.modelId(),
+                                                    current.calculation(),
+                                                    current.notes(),
+                                                    current.calculationVersionId(),
+                                                    current.labelTemplateId(),
+                                                    current.markingVersionId());
+                                    long id = repo.insert(product, draft);
+                                    var line =
+                                            (Line)
+                                                    new CatalogRepository(c)
+                                                            .load(
+                                                                    CatalogKind.LINES,
+                                                                    product.line().id());
+                                    repo.update(repo.load(id), draft, true, line, product);
+                                    var report =
+                                            new TechnicalApprovals(c)
+                                                    .approve(TechnicalEntity.PRODUCT, id);
+                                    var detail =
+                                            CatalogService.detail(
+                                                    c,
+                                                    new CatalogRepository(c)
+                                                            .load(
+                                                                    CatalogKind.PRODUCTS,
+                                                                    product.id()));
+                                    return new Detail(
+                                            detail.entry(),
+                                            detail.deletable(),
+                                            detail.previousLines(),
+                                            report);
                                 }));
     }
 
@@ -200,6 +229,8 @@ public final class SpecificationService {
                                     if (current.revision() != selected.revision())
                                         throw new Conflict();
                                     repo.retire(current);
+                                    new TechnicalHistory(c)
+                                            .retire(TechnicalEntity.PRODUCT, current.id());
                                     if (Objects.equals(
                                             product.defaultSpecification(), selected.id())) {
                                         new CatalogHistoryRepository(c).verifyCurrent(product);
@@ -225,6 +256,7 @@ public final class SpecificationService {
 
     private static Product lock(Connection c, Product expected, boolean requireAvailable)
             throws SQLException {
+        TechnicalApprovals.lock(c);
         var repo = new CatalogRepository(c);
         CatalogService.lockParents(repo, expected, draft(expected));
         repo.lock(CatalogKind.PRODUCTS, expected.id());

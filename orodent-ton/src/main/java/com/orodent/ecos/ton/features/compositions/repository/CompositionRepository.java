@@ -43,10 +43,12 @@ public final class CompositionRepository {
                         + " JOIN TON.LINEE l ON l.linea_id=p.linea_id";
         String where =
                 " WHERE c.numero_versione=(SELECT MAX(x.numero_versione) FROM TON.COMPOSIZIONI x"
-                    + " WHERE x.prodotto_id=c.prodotto_id) AND (UPPER(p.codice) LIKE ? ESCAPE '\\'"
-                    + " OR UPPER(p.descrizione) LIKE ? ESCAPE '\\' OR UPPER(l.codice) LIKE ? ESCAPE"
-                    + " '\\' OR UPPER(l.nome) LIKE ? ESCAPE '\\' OR UPPER(p.colore_commerciale)"
-                    + " LIKE ? ESCAPE '\\')";
+                    + " WHERE x.prodotto_id=c.prodotto_id) AND c.numero_revisione=(SELECT"
+                    + " MAX(x.numero_revisione) FROM TON.COMPOSIZIONI x WHERE"
+                    + " x.prodotto_id=c.prodotto_id AND x.numero_versione=c.numero_versione) AND"
+                    + " (UPPER(p.codice) LIKE ? ESCAPE '\\' OR UPPER(p.descrizione) LIKE ? ESCAPE"
+                    + " '\\' OR UPPER(l.codice) LIKE ? ESCAPE '\\' OR UPPER(l.nome) LIKE ? ESCAPE"
+                    + " '\\' OR UPPER(p.colore_commerciale) LIKE ? ESCAPE '\\')";
         if (!archived) where += " AND p.attivo=TRUE AND l.attivo=TRUE";
         if (filter != Filter.ALL)
             where +=
@@ -149,7 +151,8 @@ public final class CompositionRepository {
                         State.valueOf(r.getString("stato")),
                         r.getInt("versione_modifica"),
                         r.getTimestamp("aggiornato_il").toLocalDateTime(),
-                        new Draft(r.getLong("prodotto_id"), r.getString("note"), layers(id)));
+                        new Draft(r.getLong("prodotto_id"), r.getString("note"), layers(id)),
+                        r.getInt("numero_revisione"));
             }
         }
     }
@@ -387,9 +390,10 @@ public final class CompositionRepository {
         var rows = new ArrayList<Version>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT composizione_id,numero_versione,stato,aggiornato_il FROM"
-                            + " TON.COMPOSIZIONI WHERE prodotto_id=? ORDER BY numero_versione DESC"
-                            + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")) {
+                        "SELECT"
+                            + " composizione_id,numero_versione,stato,aggiornato_il,numero_revisione"
+                            + " FROM TON.COMPOSIZIONI WHERE prodotto_id=? ORDER BY numero_versione"
+                            + " DESC,numero_revisione DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")) {
             q.setLong(1, product);
             q.setInt(2, offset);
             q.setInt(3, limit);
@@ -400,7 +404,8 @@ public final class CompositionRepository {
                                     r.getLong(1),
                                     r.getInt(2),
                                     State.valueOf(r.getString(3)),
-                                    r.getTimestamp(4).toLocalDateTime()));
+                                    r.getTimestamp(4).toLocalDateTime(),
+                                    r.getInt(5)));
             }
         }
         return new Page<>(rows, total, offset, limit);
@@ -454,7 +459,10 @@ public final class CompositionRepository {
                         + numbers.size()
                         + "))";
         String where =
-                " WHERE m.stato='APPROVATA' AND m.codice LIKE ? ESCAPE '\\'"
+                " WHERE m.stato='APPROVATA' AND m.numero_revisione=(SELECT MAX(x.numero_revisione)"
+                    + " FROM TON.MODELLI_DISCO x WHERE x.codice=m.codice AND"
+                    + " x.numero_versione=m.numero_versione AND x.stato='APPROVATA') AND m.codice"
+                    + " LIKE ? ESCAPE '\\'"
                         + (matching ? (consecutive ? " AND " + match : " AND 1=0") : "");
         long total;
         try (var q =

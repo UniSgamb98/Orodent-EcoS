@@ -348,7 +348,15 @@ public final class CatalogModels {
         }
     }
 
-    public record Detail(Entry entry, boolean deletable, List<Choice> previousLines) {
+    public record Detail(
+            Entry entry,
+            boolean deletable,
+            List<Choice> previousLines,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(Entry entry, boolean deletable, List<Choice> previousLines) {
+            this(entry, deletable, previousLines, null);
+        }
+
         public Detail {
             previousLines = List.copyOf(previousLines);
         }
@@ -393,7 +401,53 @@ public final class CatalogModels {
             Long labelTemplateId,
             String labelTemplateLabel,
             Long markingVersionId,
-            String markingLabel) {
+            String markingLabel,
+            int functionalRevision) {
+        public Specification(
+                long id,
+                long productId,
+                int number,
+                int revision,
+                String state,
+                long compositionId,
+                String compositionLabel,
+                long modelId,
+                String modelLabel,
+                String calculation,
+                String notes,
+                LocalDateTime approvedAt,
+                Integer lineRevision,
+                Integer productRevision,
+                boolean preferred,
+                Long calculationVersionId,
+                Long labelTemplateId,
+                String labelTemplateLabel,
+                Long markingVersionId,
+                String markingLabel) {
+            this(
+                    id,
+                    productId,
+                    number,
+                    revision,
+                    state,
+                    compositionId,
+                    compositionLabel,
+                    modelId,
+                    modelLabel,
+                    calculation,
+                    notes,
+                    approvedAt,
+                    lineRevision,
+                    productRevision,
+                    preferred,
+                    calculationVersionId,
+                    labelTemplateId,
+                    labelTemplateLabel,
+                    markingVersionId,
+                    markingLabel,
+                    1);
+        }
+
         public Specification(
                 long id,
                 long productId,
@@ -521,6 +575,8 @@ public final class CatalogModels {
         public String toString() {
             return "v"
                     + number
+                    + " · r"
+                    + functionalRevision
                     + " · "
                     + switch (state) {
                         case "APPROVATA" -> "Approvata";

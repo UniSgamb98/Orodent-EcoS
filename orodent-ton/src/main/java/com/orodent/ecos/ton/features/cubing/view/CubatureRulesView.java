@@ -26,7 +26,7 @@ public final class CubatureRulesView extends StackPane {
             save = editor.save,
             approve = editor.approve,
             copy = editor.copy;
-    public final TechnicalRecordsView<Version> versions = editor.versions;
+    public final TechnicalHistoryView versions = editor.versions;
     public final CubatureFormulaPane formulas = editor.formulas;
     private final StringProperty subpage = new SimpleStringProperty("");
     private boolean editing;

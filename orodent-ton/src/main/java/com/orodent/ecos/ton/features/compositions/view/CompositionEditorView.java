@@ -10,7 +10,6 @@ import com.orodent.ecos.ton.features.technical.view.*;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class CompositionEditorView extends TechnicalDetailView {
@@ -20,7 +19,7 @@ public final class CompositionEditorView extends TechnicalDetailView {
         SUMMARY("Riepilogo"),
         MODELS("Modelli"),
         USAGES("Utilizzi"),
-        VERSIONS("Versioni");
+        VERSIONS("Storico");
         private final String title;
 
         Sheet(String title) {
@@ -55,14 +54,10 @@ public final class CompositionEditorView extends TechnicalDetailView {
                     "ton-composition-usages",
                     "Prodotti che utilizzano questa composizione",
                     "Le specifiche dei prodotti conservano questa versione precisa della"
-                        + " composizione. Approvare una nuova ricetta non aggiorna quelle"
-                        + " esistenti.");
-    private final TechnicalRecordsView<Version> history =
-            new TechnicalRecordsView<>(
-                    "ton-composition-versions",
-                    "Versioni della composizione",
-                    "Ogni versione conserva ricetta, note e riferimenti precisi alle schede delle"
-                        + " polveri.");
+                            + " composizione. All’approvazione vengono aggiornate le specifiche"
+                            + " correnti con una nuova revisione.");
+    private final TechnicalHistoryView history =
+            new TechnicalHistoryView("ton-composition-versions");
     private final Button
             cancel = TechnicalUi.button("Annulla modifiche", "ton-composition-cancel", false),
             save = TechnicalUi.button("Salva bozza", "ton-composition-save", true),
@@ -160,13 +155,6 @@ public final class CompositionEditorView extends TechnicalDetailView {
         TechnicalUi.column(
                 usages.table(), "Modello", 150, u -> u.modelCode() + " · v" + u.modelVersion());
         tab(Sheet.USAGES, usages);
-        TechnicalUi.column(history.table(), "Versione", 100, v -> "v" + v.number());
-        TechnicalUi.column(history.table(), "Stato", 130, v -> v.state().toString());
-        TechnicalUi.column(
-                history.table(),
-                "Aggiornata il",
-                180,
-                v -> v.updated().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         tab(Sheet.VERSIONS, history);
         tabs.getSelectionModel()
                 .selectedItemProperty()
@@ -352,7 +340,7 @@ public final class CompositionEditorView extends TechnicalDetailView {
         return usages;
     }
 
-    public TechnicalRecordsView<Version> history() {
+    public TechnicalHistoryView history() {
         return history;
     }
 

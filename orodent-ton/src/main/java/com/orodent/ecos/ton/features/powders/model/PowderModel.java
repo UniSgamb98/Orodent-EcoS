@@ -204,7 +204,15 @@ public final class PowderModel {
             int compositions) {}
 
     public record Detail(
-            Powder powder, List<Revision> revisions, List<SupplierCatalogue.Entry> suppliers) {
+            Powder powder,
+            List<Revision> revisions,
+            List<SupplierCatalogue.Entry> suppliers,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(
+                Powder powder, List<Revision> revisions, List<SupplierCatalogue.Entry> suppliers) {
+            this(powder, revisions, suppliers, null);
+        }
+
         public Detail(Powder powder, List<Revision> revisions) {
             this(powder, revisions, List.of());
         }

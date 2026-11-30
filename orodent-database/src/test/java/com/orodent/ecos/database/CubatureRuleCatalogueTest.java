@@ -54,7 +54,7 @@ class CubatureRuleCatalogueTest {
             q.executeUpdate("INSERT INTO TON.LINEE(codice,nome) VALUES ('L','Linea')");
             q.executeUpdate(
                     "INSERT INTO TON.PRODOTTI(codice,descrizione,linea_id,colore_commerciale)"
-                        + " VALUES ('P','Prodotto',1,'A0')");
+                            + " VALUES ('P','Prodotto',1,'A0')");
             q.executeUpdate(
                     "INSERT INTO TON.COMPOSIZIONI(prodotto_id,numero_versione) VALUES (1,1)");
             q.executeUpdate(
@@ -86,8 +86,8 @@ class CubatureRuleCatalogueTest {
                             var r =
                                     q.executeQuery(
                                             "SELECT versione_calcolo,versione_modifica FROM"
-                                                + " TON.CONFIGURAZIONI_PRODOTTO ORDER BY"
-                                                + " numero_versione")) {
+                                                    + " TON.CONFIGURAZIONI_PRODOTTO ORDER BY"
+                                                    + " numero_versione")) {
                         assertTrue(r.next());
                         assertEquals("metodo-1", r.getString(1));
                         assertEquals(1, r.getInt(2));
@@ -151,12 +151,34 @@ class CubatureRuleCatalogueTest {
                                                         changed.name(),
                                                         changed.description(),
                                                         true))));
+        var staged =
+                db.withTransaction(
+                        c ->
+                                CubatureRuleCatalogue.save(
+                                        c,
+                                        changed,
+                                        new Draft(
+                                                "R1",
+                                                changed.name(),
+                                                changed.description(),
+                                                false)));
         db.withTransaction(
-                c ->
-                        CubatureRuleCatalogue.save(
-                                c,
-                                changed,
-                                new Draft("R1", changed.name(), changed.description(), false)));
+                c -> {
+                    CubatureRuleCatalogue.requireActive(c, "R1");
+                    var draft = CubatureRuleVersions.detail(c, staged.id(), null);
+                    CubatureRuleVersions.save(
+                            c,
+                            draft.rule(),
+                            draft.selected(),
+                            new Draft(
+                                    "R1",
+                                    draft.rule().name(),
+                                    draft.selected().description(),
+                                    false),
+                            "D = x",
+                            true);
+                    return null;
+                });
         assertThrows(
                 IllegalArgumentException.class,
                 () ->

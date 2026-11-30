@@ -8,7 +8,6 @@ import com.orodent.ecos.ton.features.technical.view.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 final class MarkingTemplateEditor extends TechnicalDetailView {
@@ -22,12 +21,7 @@ final class MarkingTemplateEditor extends TechnicalDetailView {
             approve = TechnicalUi.button("Salva e approva", ID + "-approve", true),
             copy = TechnicalUi.button("Crea nuova versione", ID + "-copy", true);
     final MarkingContentPane content = new MarkingContentPane();
-    final TechnicalRecordsView<Snapshot> versions =
-            new TechnicalRecordsView<>(
-                    ID + "-versions",
-                    "Versioni della marcatura",
-                    "Ogni salvataggio conserva testo, campi e formati. Doppio clic per consultare"
-                            + " una revisione.");
+    final TechnicalHistoryView versions = new TechnicalHistoryView(ID + "-versions");
     final TechnicalRecordsView<Usage> usages =
             new TechnicalRecordsView<>(
                     ID + "-usages",
@@ -65,15 +59,7 @@ final class MarkingTemplateEditor extends TechnicalDetailView {
                 "Stato",
                 180,
                 u -> u.state() + (u.preferred() ? " · predefinita" : ""));
-        addSheet("Versioni", versions, true);
-        TechnicalUi.column(versions.table(), "Versione", 100, v -> "v" + v.number());
-        TechnicalUi.column(versions.table(), "Revisione", 100, v -> "r" + v.revision());
-        TechnicalUi.column(versions.table(), "Stato", 160, Snapshot::stateLabel);
-        TechnicalUi.column(
-                versions.table(),
-                "Salvata il",
-                180,
-                v -> v.savedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+        addSheet("Storico", versions, true);
         status(true, state);
         actions(cancel, save, approve, copy);
     }
@@ -85,11 +71,14 @@ final class MarkingTemplateEditor extends TechnicalDetailView {
         name.setText(v == null ? "" : v.name());
         description.setText(v == null ? "" : v.description());
         active.setSelected(v == null || v.active());
-        general.setDisable(!editable);
+        general.setDisable(false);
+        description.setDisable(!editable);
+        active.setDisable(!editable);
         code.setDisable(detail != null);
         content.show(v, rules);
         content.editable(editable);
-        TechnicalUi.visible(save, editable);
+        TechnicalUi.visible(save, true);
+        save.setText(editable ? "Salva bozza" : "Salva nome");
         TechnicalUi.visible(approve, editable);
         TechnicalUi.visible(copy, !editable);
         copy.setDisable(detail != null && detail.entry().latest().editable());
@@ -100,14 +89,16 @@ final class MarkingTemplateEditor extends TechnicalDetailView {
                         : v.label()
                                 + " · "
                                 + v.stateLabel()
-                                + (editable ? " · modificabile" : " · sola lettura"));
+                                + (editable
+                                        ? " · modificabile"
+                                        : " · dati tecnici in sola lettura · nome modificabile"));
         headerTitle.set(
                 v == null
                         ? "Nuovo modello"
                         : detail.entry().code() + " · " + v.name() + " · " + v.label());
         usages.reset(detail != null);
         if (detail == null) versions.reset(false);
-        else versions.show(detail.versions());
+        else versions.reset(true);
         feedback("", false);
     }
 

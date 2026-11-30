@@ -17,8 +17,8 @@ public final class SpecificationRepository {
 
     private static final String SELECT =
             """
-SELECT c.*,p.numero_versione AS composition_version,m.codice AS model_code,m.numero_versione AS model_version,
-       a.configurazione_predefinita_id AS preferred_id, et.codice AS et_code,et.numero_versione AS et_version,et.nome AS et_name, mv.nome AS marking_name,mm.codice AS marking_code,mv.numero_versione AS marking_version,mv.numero_revisione AS marking_revision
+SELECT c.*,p.numero_versione AS composition_version,p.numero_revisione AS composition_revision,m.codice AS model_code,m.numero_versione AS model_version,m.numero_revisione AS model_revision,
+       a.configurazione_predefinita_id AS preferred_id, et.codice AS et_code,et.numero_versione AS et_version,et.nome AS et_name, CASE WHEN TRIM(mm.nome)='' THEN mv.nome ELSE mm.nome END AS marking_name,mm.codice AS marking_code,mv.numero_versione AS marking_version,mv.numero_revisione AS marking_revision
 FROM TON.CONFIGURAZIONI_PRODOTTO c JOIN TON.COMPOSIZIONI p ON p.composizione_id=c.composizione_id
 JOIN TON.MODELLI_DISCO m ON m.modello_id=c.modello_id JOIN TON.PRODOTTI a ON a.prodotto_id=c.prodotto_id
 LEFT JOIN TON.MODELLI_DOCUMENTO et ON et.modello_documento_id=c.etichetta_modello_id
@@ -43,8 +43,9 @@ LEFT JOIN TON.MODELLI_MARCATURA mm ON mm.modello_id=mv.modello_id
         try (var query =
                 connection.prepareStatement(
                         SELECT
-                                + " WHERE c.prodotto_id=? ORDER BY c.numero_versione DESC OFFSET ?"
-                                + " ROWS FETCH NEXT ? ROWS ONLY")) {
+                                + " WHERE c.prodotto_id=? ORDER BY c.numero_versione"
+                                + " DESC,c.numero_revisione DESC OFFSET ? ROWS FETCH NEXT ? ROWS"
+                                + " ONLY")) {
             query.setLong(1, product.id());
             query.setInt(2, offset);
             query.setInt(3, limit);
@@ -59,25 +60,33 @@ LEFT JOIN TON.MODELLI_MARCATURA mm ON mm.modello_id=mv.modello_id
         var compositions = new ArrayList<TechnicalChoice>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT c.composizione_id,c.numero_versione FROM TON.COMPOSIZIONI c WHERE"
-                                + " c.prodotto_id=? AND c.stato='APPROVATA' AND"
-                                + " TRIM(CHAR(c.numero_versione)) LIKE ? ORDER BY c.numero_versione"
-                                + " DESC FETCH NEXT 50 ROWS ONLY")) {
+                        "SELECT c.composizione_id,c.numero_versione,c.numero_revisione FROM"
+                            + " TON.COMPOSIZIONI c WHERE c.prodotto_id=? AND c.stato='APPROVATA'"
+                            + " AND c.numero_revisione=(SELECT MAX(x.numero_revisione) FROM"
+                            + " TON.COMPOSIZIONI x WHERE x.prodotto_id=c.prodotto_id AND"
+                            + " x.numero_versione=c.numero_versione AND x.stato='APPROVATA') AND"
+                            + " TRIM(CHAR(c.numero_versione)) LIKE ? ORDER BY c.numero_versione"
+                            + " DESC FETCH NEXT 50 ROWS ONLY")) {
             q.setLong(1, product.id());
             q.setString(2, "%" + text(compositionSearch) + "%");
             try (var r = q.executeQuery()) {
                 while (r.next())
                     compositions.add(
                             new TechnicalChoice(
-                                    r.getLong(1), product.code() + " · v" + r.getInt(2)));
+                                    r.getLong(1),
+                                    product.code() + " · v" + r.getInt(2) + " · r" + r.getInt(3)));
             }
         }
         var models = new ArrayList<TechnicalChoice>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT modello_id,codice,numero_versione FROM TON.MODELLI_DISCO WHERE"
-                                + " stato='APPROVATA' AND UPPER(codice) LIKE ? ESCAPE '\\' ORDER BY"
-                                + " codice,numero_versione DESC FETCH NEXT 50 ROWS ONLY")) {
+                        "SELECT m.modello_id,m.codice,m.numero_versione,m.numero_revisione FROM"
+                            + " TON.MODELLI_DISCO m WHERE m.stato='APPROVATA' AND"
+                            + " m.numero_revisione=(SELECT MAX(x.numero_revisione) FROM"
+                            + " TON.MODELLI_DISCO x WHERE x.codice=m.codice AND"
+                            + " x.numero_versione=m.numero_versione AND x.stato='APPROVATA') AND"
+                            + " UPPER(m.codice) LIKE ? ESCAPE '\\' ORDER BY"
+                            + " m.codice,m.numero_versione DESC FETCH NEXT 50 ROWS ONLY")) {
             q.setString(
                     1,
                     "%"
@@ -91,7 +100,8 @@ LEFT JOIN TON.MODELLI_MARCATURA mm ON mm.modello_id=mv.modello_id
                 while (r.next())
                     models.add(
                             new TechnicalChoice(
-                                    r.getLong(1), r.getString(2) + " · v" + r.getInt(3)));
+                                    r.getLong(1),
+                                    r.getString(2) + " · v" + r.getInt(3) + " · r" + r.getInt(4)));
             }
         }
         return new SpecificationPage(
@@ -281,6 +291,17 @@ WHERE configurazione_id=? AND prodotto_id=? AND versione_modifica=? AND stato='B
             }
         }
         if (!approving) return;
+        com.orodent.ecos.database.TechnicalApprovals.requireCurrentReference(
+                connection,
+                com.orodent.ecos.database.TechnicalEntity.COMPOSITION,
+                draft.compositionId());
+        com.orodent.ecos.database.TechnicalApprovals.requireCurrentReference(
+                connection, com.orodent.ecos.database.TechnicalEntity.DISK_MODEL, draft.modelId());
+        if (draft.markingVersionId() != null)
+            com.orodent.ecos.database.TechnicalApprovals.requireCurrentReference(
+                    connection,
+                    com.orodent.ecos.database.TechnicalEntity.MARKING,
+                    draft.markingVersionId());
         var model =
                 new com.orodent.ecos.ton.features.diskmodels.repository.DiskModelRepository(
                                 connection)
@@ -372,10 +393,15 @@ WHERE configurazione_id=? AND prodotto_id=? AND versione_modifica=? AND stato='B
                 var rs =
                         q.executeQuery(
                                 "SELECT"
-                                    + " v.marcatura_versione_id,m.codice,v.numero_versione,v.numero_revisione,v.nome"
-                                    + " FROM TON.MARCATURA_VERSIONI v JOIN TON.MODELLI_MARCATURA m"
-                                    + " ON m.modello_id=v.modello_id WHERE v.stato='APPROVATA' AND"
-                                    + " v.attivo=TRUE ORDER BY m.codice,v.numero_versione"
+                                    + " v.marcatura_versione_id,m.codice,v.numero_versione,v.numero_revisione,CASE"
+                                    + " WHEN TRIM(m.nome)='' THEN v.nome ELSE m.nome END FROM"
+                                    + " TON.MARCATURA_VERSIONI v JOIN TON.MODELLI_MARCATURA m ON"
+                                    + " m.modello_id=v.modello_id WHERE v.stato='APPROVATA' AND"
+                                    + " v.attivo=TRUE AND v.numero_revisione=(SELECT"
+                                    + " MAX(n.numero_revisione) FROM TON.MARCATURA_VERSIONI n WHERE"
+                                    + " n.modello_id=v.modello_id AND"
+                                    + " n.numero_versione=v.numero_versione AND"
+                                    + " n.stato='APPROVATA') ORDER BY m.codice,v.numero_versione"
                                     + " DESC,v.numero_revisione DESC")) {
             while (rs.next())
                 result.add(
@@ -440,9 +466,16 @@ WHERE configurazione_id=? AND prodotto_id=? AND versione_modifica=? AND stato='B
                 r.getInt("versione_modifica"),
                 r.getString("stato"),
                 r.getLong("composizione_id"),
-                "Composizione v" + r.getInt("composition_version"),
+                "Composizione v"
+                        + r.getInt("composition_version")
+                        + " · r"
+                        + r.getInt("composition_revision"),
                 r.getLong("modello_id"),
-                r.getString("model_code") + " · v" + r.getInt("model_version"),
+                r.getString("model_code")
+                        + " · v"
+                        + r.getInt("model_version")
+                        + " · r"
+                        + r.getInt("model_revision"),
                 r.getString("versione_calcolo"),
                 r.getString("note"),
                 date == null ? null : date.toLocalDateTime(),
@@ -467,6 +500,7 @@ WHERE configurazione_id=? AND prodotto_id=? AND versione_modifica=? AND stato='B
                                 + " · r"
                                 + r.getInt("marking_revision")
                                 + " · "
-                                + r.getString("marking_name"));
+                                + r.getString("marking_name"),
+                r.getInt("numero_revisione"));
     }
 }

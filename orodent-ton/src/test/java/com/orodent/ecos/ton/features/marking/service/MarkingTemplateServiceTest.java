@@ -68,6 +68,38 @@ class MarkingTemplateServiceTest {
     }
 
     @Test
+    void approvedFamilyNameIsEditableWithoutChangingTheTechnicalSnapshot() {
+        var data = draft("{codice_articolo}", 2);
+        var approved = service.save(null, null, data, true).join();
+        var renamed =
+                new Draft(
+                        data.code(),
+                        "Nome aggiornato",
+                        data.description(),
+                        data.active(),
+                        data.text(),
+                        data.ruleId(),
+                        data.decimals(),
+                        data.separator());
+        var result = service.save(approved.entry(), approved.selected(), renamed, false).join();
+        assertEquals(approved.selected().id(), result.selected().id());
+        assertEquals(1, result.versions().size());
+        assertEquals(
+                "Nome aggiornato",
+                service.load(result.entry().id(), approved.selected().id())
+                        .join()
+                        .selected()
+                        .name());
+        assertEquals(1, service.history(result.entry().id()).join().size());
+        assertTrue(
+                service.history(result.entry().id())
+                        .join()
+                        .getFirst()
+                        .data()
+                        .contains("Dorso standard"));
+    }
+
+    @Test
     void preservesDraftSavesApprovedTextDecimalsAndTheExactRuleVersion() {
         var first =
                 service.save(null, null, draft("{codice_articolo} R {fattore}", 2), false).join();
@@ -78,7 +110,10 @@ class MarkingTemplateServiceTest {
                                 draft("{codice_articolo} LOT {lotto} R {fattore}", 3),
                                 true)
                         .join();
-        assertEquals(2, approved.versions().size());
+        assertEquals(1, approved.versions().size());
+        assertEquals(first.selected().id(), approved.selected().id());
+        assertEquals(first.selected().savedAt(), approved.selected().savedAt());
+        assertEquals(1, approved.selected().revision());
         assertFalse(approved.selected().editable());
         assertThrows(
                 CompletionException.class,
@@ -98,26 +133,36 @@ class MarkingTemplateServiceTest {
                 service.save(copy.entry(), copy.selected(), draft("NUOVO {fattore}", 5), true)
                         .join();
         var old = service.load(second.entry().id(), first.selected().id()).join();
-        assertEquals("{codice_articolo} R {fattore}", old.selected().text());
-        assertEquals(2, old.selected().decimals().get("fattore"));
+        assertEquals("{codice_articolo} LOT {lotto} R {fattore}", old.selected().text());
+        assertEquals(3, old.selected().decimals().get("fattore"));
         assertFalse(old.selected().editable());
         var oldApproved = service.load(second.entry().id(), approved.selected().id()).join();
         assertEquals(3, oldApproved.selected().decimals().get("fattore"));
         var newRule =
                 db.withTransaction(c -> CubatureRuleVersions.copy(c, rule.rule(), rule.selected()));
-        db.withTransaction(
-                c ->
-                        CubatureRuleVersions.save(
-                                c,
-                                newRule.rule(),
-                                newRule.selected(),
-                                new CubatureRuleCatalogue.Draft("CALC", "Calcolo nuovo", "", true),
-                                "D * Hmedia = fattore",
-                                true));
+        var ruleApproval =
+                db.withTransaction(
+                        c ->
+                                CubatureRuleVersions.save(
+                                        c,
+                                        newRule.rule(),
+                                        newRule.selected(),
+                                        new CubatureRuleCatalogue.Draft(
+                                                "CALC", "Calcolo nuovo", "", true),
+                                        "D * Hmedia = fattore",
+                                        true));
+        var revised = service.load(second.entry().id(), null).join().selected();
+        assertEquals(ruleApproval.selected().id(), revised.ruleId());
+        assertEquals(2, revised.number());
+        assertEquals(2, revised.revision());
+        assertEquals(1, ruleApproval.approval().revisions().size());
         assertEquals(
                 rule.selected().id(),
-                service.load(second.entry().id(), null).join().selected().ruleId());
-        assertEquals(4, second.versions().size());
+                service.load(second.entry().id(), second.selected().id())
+                        .join()
+                        .selected()
+                        .ruleId());
+        assertEquals(2, second.versions().size());
         assertEquals(1, service.list("standard", false).join().size());
     }
 

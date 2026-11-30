@@ -23,7 +23,7 @@ public final class SpecificationsView extends VBox {
     private final Button save = CatalogUi.button("Salva bozza", "ton-product-spec-save", true),
             approve = CatalogUi.button("Salva e approva", "ton-product-spec-approve", true),
             copy = CatalogUi.button("Crea nuova versione", "ton-product-spec-copy", false),
-            prefer = CatalogUi.button("Imposta predefinita", "ton-product-spec-prefer", false),
+            prefer = CatalogUi.button("Usa come nuova versione", "ton-product-spec-prefer", false),
             retire = CatalogUi.button("Ritira versione", "ton-product-spec-retire", false),
             previous = CatalogUi.button("←", "ton-product-spec-previous", false),
             next = CatalogUi.button("→", "ton-product-spec-next", false),
@@ -255,7 +255,7 @@ public final class SpecificationsView extends VBox {
                                     + selected.number()
                                     + " visualizzata non è predefinita. Le nuove produzioni usano"
                                     + " la specifica predefinita del prodotto. Per usare questa"
-                                    + " versione premi «Imposta predefinita» prima di creare un"
+                                    + " versione premi «Usa come nuova versione» prima di creare un"
                                     + " nuovo piano. I piani già salvati conservano la specifica"
                                     + " originale."
                             : "");

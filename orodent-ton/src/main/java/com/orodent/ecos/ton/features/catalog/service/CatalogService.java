@@ -53,6 +53,23 @@ public final class CatalogService {
                                 c -> detail(c, new CatalogRepository(c).load(kind, id))));
     }
 
+    public CompletableFuture<List<com.orodent.ecos.database.TechnicalHistory.Entry>>
+            technicalHistory(CatalogKind kind, long id) {
+        if (kind == CatalogKind.LINES) throw invalid("La linea dispone dello storico anagrafico.");
+        return read(
+                () ->
+                        connections.withConnection(
+                                c ->
+                                        new com.orodent.ecos.database.TechnicalHistory(c)
+                                                .list(
+                                                        kind == CatalogKind.PRODUCTS
+                                                                ? com.orodent.ecos.database
+                                                                        .TechnicalEntity.PRODUCT
+                                                                : com.orodent.ecos.database
+                                                                        .TechnicalEntity.ARTICLE,
+                                                        Long.toString(id))));
+    }
+
     public CompletableFuture<HistoryPage> allHistory(CatalogKind kind, long id) {
         return read(
                 () ->
@@ -84,6 +101,7 @@ public final class CatalogService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
                                     var repo = new CatalogRepository(c);
                                     lockParents(repo, null, draft);
                                     validateParents(repo, null, draft);
@@ -103,6 +121,7 @@ public final class CatalogService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
                                     var repo = new CatalogRepository(c);
                                     lockParents(repo, expected, draft);
                                     repo.lock(expected.kind(), expected.id());
@@ -127,6 +146,7 @@ public final class CatalogService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
                                     var repo = new CatalogRepository(c);
                                     Draft draft = draft(expected);
                                     lockParents(repo, expected, draft);
@@ -149,6 +169,7 @@ public final class CatalogService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
                                     var repo = new CatalogRepository(c);
                                     lockParents(repo, expected, draft(expected));
                                     repo.lock(expected.kind(), expected.id());
@@ -272,7 +293,7 @@ public final class CatalogService {
                 && a.product().id() != d.productId())
             throw invalid(
                     "Il prodotto di appartenenza di un articolo salvato non può essere cambiato."
-                        + " Crea un nuovo articolo nel prodotto corretto.");
+                            + " Crea un nuovo articolo nel prodotto corretto.");
         if (!current.used()) return;
         if (current instanceof Line l
                 && draft instanceof LineDraft d

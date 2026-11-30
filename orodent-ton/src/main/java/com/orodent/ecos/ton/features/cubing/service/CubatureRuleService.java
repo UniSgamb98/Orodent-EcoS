@@ -40,6 +40,20 @@ public final class CubatureRuleService {
                 workers);
     }
 
+    public CompletableFuture<List<com.orodent.ecos.database.TechnicalHistory.Entry>> history(
+            long family) {
+        return CompletableFuture.supplyAsync(
+                () ->
+                        db.withConnection(
+                                c ->
+                                        new com.orodent.ecos.database.TechnicalHistory(c)
+                                                .list(
+                                                        com.orodent.ecos.database.TechnicalEntity
+                                                                .CALCULATION,
+                                                        Long.toString(family))),
+                workers);
+    }
+
     public CompletableFuture<Detail> copy(Entry original, Version source) {
         return CompletableFuture.supplyAsync(
                 () -> db.withTransaction(c -> CubatureRuleVersions.copy(c, original, source)),

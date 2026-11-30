@@ -185,6 +185,11 @@ public final class DatabaseSchema {
                     35,
                     "Production specification marking snapshot",
                     "/database/migrations/V35__production_specification_marking.sql");
+    private static final SchemaMigration TECHNICAL_HISTORY =
+            new SchemaMigration(
+                    36,
+                    "Technical history, functional revisions and mould diameter versions",
+                    "/database/migrations/V36__technical_history_and_revisions.sql");
     private static final List<SchemaMigration> MIGRATIONS =
             List.of(
                     BASELINE,
@@ -221,7 +226,8 @@ public final class DatabaseSchema {
                     FIRING_LOAD_PROGRAM,
                     DISC_MEASUREMENTS,
                     LABELS,
-                    SPECIFICATION_MARKING);
+                    SPECIFICATION_MARKING,
+                    TECHNICAL_HISTORY);
     static final String INCOMPATIBLE_SCHEMA = "XEC01";
     private static final List<Column> CUSTOMERS =
             List.of(
@@ -326,6 +332,8 @@ public final class DatabaseSchema {
                                 AvailabilityWarehouseMigration.apply(connection);
                             if (migration.version() == CONFIRMED_OUTPUT.version())
                                 ProducedDiscs.upgradePrepared(connection);
+                            if (migration.version() == TECHNICAL_HISTORY.version())
+                                TechnicalHistoryMigration.apply(connection);
                             recordMigration(connection, "ECOS", migration);
                         }
                     }
@@ -401,6 +409,7 @@ public final class DatabaseSchema {
             if (version >= TON_PRODUCT_SPECIFICATIONS.version())
                 ProductSpecificationSchema.verify(connection);
             if (version >= SUPPLIERS.version()) SupplierSchema.verify(connection);
+            if (version >= TECHNICAL_HISTORY.version()) TechnicalHistorySchema.verify(connection);
             if (version >= AVAILABILITY.version()) AvailabilitySchema.verify(connection);
             if (version >= CRM_AUDIT.version()) CrmAuditMigration.verify(connection);
             if (version >= AVAILABILITY_WAREHOUSES.version())

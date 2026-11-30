@@ -4,6 +4,9 @@ import static com.orodent.ecos.ton.features.marking.model.MarkingTemplates.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
 import com.orodent.ecos.database.CubatureRuleVersions.Version;
+import com.orodent.ecos.database.TechnicalApprovals;
+import com.orodent.ecos.database.TechnicalEntity;
+import com.orodent.ecos.database.TechnicalHistory;
 import com.orodent.ecos.ton.features.marking.repository.MarkingTemplateRepository;
 
 import java.util.List;
@@ -48,9 +51,33 @@ public final class MarkingTemplateService {
         return CompletableFuture.supplyAsync(
                 () ->
                         db.withTransaction(
-                                c ->
-                                        new MarkingTemplateRepository(c)
-                                                .save(expected, selected, draft, approve)),
+                                c -> {
+                                    TechnicalApprovals.lock(c);
+                                    var detail =
+                                            new MarkingTemplateRepository(c)
+                                                    .save(expected, selected, draft, approve);
+                                    if (expected != null
+                                            && selected != null
+                                            && !selected.editable()) return detail;
+                                    var report =
+                                            approve
+                                                    ? new TechnicalApprovals(c)
+                                                            .approve(
+                                                                    TechnicalEntity.MARKING,
+                                                                    detail.selected().id())
+                                                    : null;
+                                    if (!approve)
+                                        new TechnicalHistory(c)
+                                                .captureDraft(
+                                                        TechnicalEntity.MARKING,
+                                                        detail.selected().id());
+                                    return new Detail(
+                                            detail.entry(),
+                                            detail.selected(),
+                                            detail.versions(),
+                                            detail.rules(),
+                                            report);
+                                }),
                 workers);
     }
 
@@ -58,7 +85,28 @@ public final class MarkingTemplateService {
         return CompletableFuture.supplyAsync(
                 () ->
                         db.withTransaction(
-                                c -> new MarkingTemplateRepository(c).copy(expected, source)),
+                                c -> {
+                                    TechnicalApprovals.lock(c);
+                                    var detail =
+                                            new MarkingTemplateRepository(c).copy(expected, source);
+                                    new TechnicalHistory(c)
+                                            .captureDraft(
+                                                    TechnicalEntity.MARKING,
+                                                    detail.selected().id());
+                                    return detail;
+                                }),
+                workers);
+    }
+
+    public CompletableFuture<List<TechnicalHistory.Entry>> history(long family) {
+        return CompletableFuture.supplyAsync(
+                () ->
+                        db.withConnection(
+                                c ->
+                                        new TechnicalHistory(c)
+                                                .list(
+                                                        TechnicalEntity.MARKING,
+                                                        Long.toString(family))),
                 workers);
     }
 }

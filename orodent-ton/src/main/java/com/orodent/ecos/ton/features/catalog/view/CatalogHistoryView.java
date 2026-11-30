@@ -1,45 +1,104 @@
 package com.orodent.ecos.ton.features.catalog.view;
 
+import com.google.gson.*;
+import com.orodent.ecos.database.TechnicalHistory;
 import com.orodent.ecos.ton.features.catalog.model.CatalogKind;
 import com.orodent.ecos.ton.features.catalog.model.CatalogModels.*;
-import com.orodent.ecos.ton.features.technical.view.TechnicalRecordsView;
-import com.orodent.ecos.ton.features.technical.view.TechnicalUi;
+import com.orodent.ecos.ton.features.technical.view.*;
 
 import javafx.scene.control.*;
+import javafx.scene.layout.VBox;
 
-/** Catalogue revisions use the shared sheet while retaining their read-only audit snapshots. */
-public final class CatalogHistoryView extends TechnicalRecordsView<Audit> {
+import java.util.*;
+
+/** Technical history for products/articles; ordinary audit remains available for lines. */
+public final class CatalogHistoryView extends VBox {
     private final String base;
+    private final TechnicalHistoryView technical;
+    private final TechnicalRecordsView<Audit> anagraphic;
     private Dialog<Void> snapshot;
 
     public CatalogHistoryView(String base, CatalogKind kind) {
-        super(
-                base + "-history",
-                "Revisioni "
-                        + switch (kind) {
-                            case LINES -> "della linea";
-                            case PRODUCTS -> "del prodotto";
-                            case ARTICLES -> "dell'articolo";
-                        },
-                "Ogni revisione conserva i dati dell’anagrafica al momento del salvataggio, in sola"
-                        + " lettura.");
         this.base = base;
-        TechnicalUi.column(table(), "Revisione", 120, a -> "Rev. " + a.number());
-        TechnicalUi.column(table(), "Data", 180, a -> a.recordedAt().format(CatalogUi.DATE));
-        TechnicalUi.column(table(), "Operazione", 150, Audit::sourceLabel);
-        onOpen(this::openSnapshot);
+        setMinSize(0, 0);
+        if (kind == CatalogKind.LINES) {
+            technical = null;
+            anagraphic =
+                    new TechnicalRecordsView<>(
+                            base + "-history",
+                            "Storico",
+                            "Anagrafica della linea conservata in sola lettura.");
+            TechnicalHistoryView.columns(
+                    anagraphic.table(),
+                    a -> null,
+                    Audit::number,
+                    Audit::sourceLabel,
+                    Audit::recordedAt);
+            anagraphic.onOpen(
+                    () -> {
+                        var audit = anagraphic.table().getSelectionModel().getSelectedItem();
+                        if (audit != null)
+                            open(
+                                    "Revisione " + audit.number() + " · " + audit.snapshot().code(),
+                                    snapshotText(audit));
+                    });
+            getChildren().add(anagraphic);
+            VBox.setVgrow(anagraphic, javafx.scene.layout.Priority.ALWAYS);
+        } else {
+            anagraphic = null;
+            technical = new TechnicalHistoryView(base + "-history");
+            technical.onOpen(this::openTechnical);
+            getChildren().add(technical);
+            VBox.setVgrow(technical, javafx.scene.layout.Priority.ALWAYS);
+        }
     }
 
-    private void openSnapshot() {
-        var audit = table().getSelectionModel().getSelectedItem();
-        if (audit == null) return;
-        var values = TechnicalUi.label(snapshotText(audit), "muted-label");
+    private void openTechnical() {
+        var entry = technical.table().getSelectionModel().getSelectedItem();
+        if (entry == null) return;
+        var text =
+                new StringBuilder(entry.description())
+                        .append("\n")
+                        .append(entry.version() == null ? "" : "v" + entry.version() + " · ")
+                        .append(entry.revision() == null ? "" : "r" + entry.revision())
+                        .append("\nOrigine: ")
+                        .append(entry.origin())
+                        .append("\nStato: ")
+                        .append(entry.state());
+        var data = JsonParser.parseString(entry.data()).getAsJsonObject();
+        var metadata = data.has("anagrafica") ? data.getAsJsonObject("anagrafica") : null;
+        if (metadata == null) text.append("\nAnagrafica storica non disponibile per questo stato.");
+        else {
+            String[][] fields = {
+                {"CODICE", "Codice"},
+                {"DESCRIZIONE", "Descrizione"},
+                {"PRODOTTO_CODICE", "Prodotto"},
+                {"LINEA_CODICE", "Linea"},
+                {"COLORE_COMMERCIALE", "Colore"},
+                {"DIAMETRO_MM", "Diametro · mm"},
+                {"ALTEZZA_MM", "Altezza · mm"},
+                {"GTIN", "GTIN"},
+                {"NOTE", "Note"}
+            };
+            for (var field : fields)
+                if (metadata.has(field[0]) && !metadata.get(field[0]).isJsonNull())
+                    text.append("\n")
+                            .append(field[1])
+                            .append(": ")
+                            .append(metadata.get(field[0]).getAsString());
+        }
+        open("Storico · " + entry.description(), text.toString());
+    }
+
+    private void open(String title, String text) {
+        if (snapshot != null) snapshot.close();
+        var values = TechnicalUi.label(text, "muted-label");
         values.setId(base + "-history-snapshot");
         var content = TechnicalUi.scroll(values);
         content.setPrefViewportWidth(620);
         content.setPrefViewportHeight(420);
         snapshot = new Dialog<>();
-        snapshot.setTitle("Revisione " + audit.number() + " · " + audit.snapshot().code());
+        snapshot.setTitle(title);
         if (getScene() != null) snapshot.initOwner(getScene().getWindow());
         snapshot.getDialogPane().setContent(content);
         snapshot.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
@@ -100,17 +159,40 @@ public final class CatalogHistoryView extends TechnicalRecordsView<Audit> {
         return text.toString();
     }
 
+    public Button refresh() {
+        return technical == null ? anagraphic.refresh() : technical.refresh();
+    }
+
     public void reset() {
         reset(false);
     }
 
-    public void show(HistoryPage page) {
-        show(page.rows());
+    public void reset(boolean saved) {
+        if (technical == null) anagraphic.reset(saved);
+        else technical.reset(saved);
     }
 
-    @Override
+    public void loading() {
+        if (technical == null) anagraphic.loading();
+        else technical.loading();
+    }
+
+    public void error(String message) {
+        if (technical == null) anagraphic.error(message);
+        else technical.error(message);
+    }
+
+    public void show(HistoryPage page) {
+        anagraphic.show(page.rows());
+    }
+
+    public void showTechnical(List<TechnicalHistory.Entry> rows) {
+        technical.show(rows);
+    }
+
     public void dispose() {
         if (snapshot != null) snapshot.close();
-        super.dispose();
+        if (technical == null) anagraphic.dispose();
+        else technical.dispose();
     }
 }

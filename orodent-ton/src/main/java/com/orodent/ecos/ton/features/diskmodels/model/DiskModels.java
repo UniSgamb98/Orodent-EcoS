@@ -37,7 +37,19 @@ public final class DiskModels {
     }
 
     /** Equipment metadata frozen with a particular model version. */
-    public record Mould(long id, int revision, String code, String name, BigDecimal diameter) {
+    public record Mould(
+            long id,
+            int revision,
+            String code,
+            String name,
+            BigDecimal diameter,
+            Long diameterVersionId,
+            Integer diameterVersion) {
+        /** Old frozen snapshots retain their original diameter without an invented version. */
+        public Mould(long id, int revision, String code, String name, BigDecimal diameter) {
+            this(id, revision, code, name, diameter, null, null);
+        }
+
         public Mould {
             if (id <= 0 || revision <= 0) throw invalid("Seleziona uno stampo registrato.");
             code = text(code);
@@ -45,11 +57,21 @@ public final class DiskModels {
             if (code.isEmpty() || code.length() > 50 || name.isEmpty() || name.length() > 100)
                 throw invalid("Anagrafica dello stampo non valida.");
             diameter = decimal(diameter, 10, 3, false, "Diametro stampo");
+            if ((diameterVersionId == null) != (diameterVersion == null)
+                    || (diameterVersionId != null
+                            && (diameterVersionId <= 0 || diameterVersion <= 0)))
+                throw invalid("Versione del diametro non valida.");
         }
 
         @Override
         public String toString() {
-            return code + " · " + name + " · Ø " + diameter.toPlainString() + " mm · r" + revision;
+            return code
+                    + " · "
+                    + name
+                    + " · Ø "
+                    + diameter.toPlainString()
+                    + " mm"
+                    + (diameterVersion == null ? "" : " · v" + diameterVersion);
         }
     }
 
@@ -258,16 +280,33 @@ public final class DiskModels {
             LocalDateTime created,
             LocalDateTime updated,
             LocalDateTime approved,
-            Draft data) {
+            Draft data,
+            int revision) {
+        public Revision(
+                long id,
+                int number,
+                State state,
+                int editVersion,
+                LocalDateTime created,
+                LocalDateTime updated,
+                LocalDateTime approved,
+                Draft data) {
+            this(id, number, state, editVersion, created, updated, approved, data, 1);
+        }
+
         public boolean frozen() {
             return state != State.BOZZA;
         }
     }
 
-    public record Version(long id, int number, State state, LocalDateTime updated) {
+    public record Version(long id, int number, State state, LocalDateTime updated, int revision) {
+        public Version(long id, int number, State state, LocalDateTime updated) {
+            this(id, number, state, updated, 1);
+        }
+
         @Override
         public String toString() {
-            return "v" + number + " · " + state;
+            return "v" + number + " · r" + revision + " · " + state;
         }
     }
 
@@ -325,7 +364,15 @@ public final class DiskModels {
         }
     }
 
-    public record Detail(Revision revision, Page<Version> versions, boolean deletable) {}
+    public record Detail(
+            Revision revision,
+            Page<Version> versions,
+            boolean deletable,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(Revision revision, Page<Version> versions, boolean deletable) {
+            this(revision, versions, deletable, null);
+        }
+    }
 
     public static final class Conflict extends RuntimeException {
         public Conflict() {

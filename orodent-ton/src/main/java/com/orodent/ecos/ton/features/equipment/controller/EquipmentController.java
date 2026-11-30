@@ -32,6 +32,45 @@ public final class EquipmentController implements FeatureController {
     public EquipmentController(EquipmentView view, EquipmentService service) {
         this.view = view;
         this.service = service;
+        if (view.kind == Kind.MOULDS) {
+            view.mouldDiameter.create.setOnAction(e -> diameterCommand(0));
+            view.mouldDiameter.save.setOnAction(e -> diameterCommand(1));
+            view.mouldDiameter.approve.setOnAction(e -> diameterCommand(2));
+            view.mouldHistory
+                    .refresh()
+                    .setOnAction(
+                            e -> {
+                                if (canLeave()) loadDiameter();
+                            });
+            view.mouldHistory.onOpen(
+                    () -> {
+                        var entry = view.mouldHistory.table().getSelectionModel().getSelectedItem();
+                        if (entry == null) return;
+                        var data =
+                                com.google.gson.JsonParser.parseString(entry.data())
+                                        .getAsJsonObject()
+                                        .getAsJsonObject("record");
+                        var dialog = new Alert(Alert.AlertType.INFORMATION);
+                        dialog.initOwner(view.getScene().getWindow());
+                        dialog.setTitle("Storico dello stampo");
+                        dialog.setHeaderText(
+                                entry.description() + " · v" + entry.version() + " · sola lettura");
+                        dialog.setContentText(
+                                "Diametro: "
+                                        + data.get("DIAMETRO_MM")
+                                                .getAsBigDecimal()
+                                                .stripTrailingZeros()
+                                                .toPlainString()
+                                        + " mm\nOrigine: "
+                                        + entry.origin()
+                                        + "\nCreata: "
+                                        + entry.created()
+                                                .format(
+                                                        java.time.format.DateTimeFormatter
+                                                                .ofPattern("dd/MM/yyyy HH:mm:ss")));
+                        dialog.showAndWait();
+                    });
+        }
         debounce.setOnFinished(e -> loadList());
         view.listing.search().textProperty().addListener(query);
         view.listing.search().setOnAction(e -> loadList());
@@ -112,6 +151,7 @@ public final class EquipmentController implements FeatureController {
                                                     original = row;
                                                     view.showEntry(row);
                                                     baseline = view.fingerprint();
+                                                    loadDiameter();
                                                 }));
     }
 
@@ -141,9 +181,23 @@ public final class EquipmentController implements FeatureController {
                                                 return;
                                             }
                                             original = row;
-                                            view.showList();
-                                            baseline = List.of();
-                                            loadList();
+                                            if (view.kind == Kind.MOULDS) {
+                                                boolean preserve =
+                                                        view.mouldDiameter.versions.getValue()
+                                                                != null;
+                                                view.showEntry(row, preserve);
+                                                baseline = view.fingerprint();
+                                                if (!preserve) loadDiameter();
+                                                view.feedback(
+                                                        "Anagrafica salvata. Il diametro diventa"
+                                                                + " operativo solo all'approvazione"
+                                                                + " della sua versione.",
+                                                        false);
+                                            } else {
+                                                view.showList();
+                                                baseline = List.of();
+                                                loadList();
+                                            }
                                         }));
     }
 
@@ -156,6 +210,80 @@ public final class EquipmentController implements FeatureController {
         }
     }
 
+    private void loadDiameter() {
+        if (view.kind != Kind.MOULDS || original == null || disposed) return;
+        long token = request;
+        view.mouldDiameter.setDisable(true);
+        view.mouldHistory.loading();
+        reading =
+                service.mouldDetails(original.id())
+                        .whenComplete(
+                                (detail, error) ->
+                                        Platform.runLater(
+                                                () -> {
+                                                    if (disposed || token != request) return;
+                                                    view.mouldDiameter.setDisable(false);
+                                                    if (error != null) {
+                                                        view.mouldHistory.error(message(error));
+                                                        return;
+                                                    }
+                                                    view.mouldDiameter.show(detail.versions());
+                                                    view.mouldHistory.show(detail.history());
+                                                }));
+    }
+
+    private void diameterCommand(int command) {
+        if (disposed || saving.get() || original == null) return;
+        if (!baseline.equals(view.fingerprint())) {
+            view.feedback(
+                    "Salva prima le modifiche dell'anagrafica. Il diametro in lavorazione verrà"
+                            + " mantenuto.",
+                    true);
+            return;
+        }
+        var selected = view.mouldDiameter.versions.getValue();
+        java.util.concurrent.CompletableFuture<?> future;
+        try {
+            if (command != 0 && (selected == null || !selected.editable()))
+                throw new IllegalArgumentException("Apri una bozza del diametro.");
+            java.math.BigDecimal value =
+                    command == 0
+                            ? (selected == null ? original.dimension() : selected.diameter())
+                            : view.mouldDiameter.diameter();
+            cancelRead();
+            saving.set(true);
+            view.busy(true);
+            if (command == 0) future = service.newDiameter(original.id(), value);
+            else if (command == 1) future = service.saveDiameter(selected, value);
+            else future = service.saveAndApproveDiameter(selected, value);
+        } catch (RuntimeException error) {
+            saving.set(false);
+            view.busy(false);
+            view.feedback(message(error), true);
+            return;
+        }
+        future.whenComplete(
+                (result, error) ->
+                        Platform.runLater(
+                                () -> {
+                                    saving.set(false);
+                                    if (disposed) return;
+                                    view.busy(false);
+                                    if (error != null) {
+                                        view.feedback(message(error), true);
+                                        return;
+                                    }
+                                    if (result
+                                            instanceof
+                                            com.orodent.ecos.database.TechnicalApprovals.Report
+                                                            report)
+                                        com.orodent.ecos.ton.features.technical.view
+                                                .TechnicalApprovalReport.show(
+                                                view.getScene().getWindow(), report);
+                                    open(original.id());
+                                }));
+    }
+
     @Override
     public ReadOnlyBooleanProperty savingProperty() {
         return saving;
@@ -164,7 +292,9 @@ public final class EquipmentController implements FeatureController {
     @Override
     public boolean canLeave() {
         if (saving.get()) return false;
-        if (!view.editing() || baseline.equals(view.fingerprint())) return true;
+        if (!view.editing()
+                || baseline.equals(view.fingerprint())
+                        && (view.mouldDiameter == null || !view.mouldDiameter.dirty())) return true;
         Alert confirm =
                 new Alert(
                         Alert.AlertType.CONFIRMATION,
@@ -180,7 +310,7 @@ public final class EquipmentController implements FeatureController {
     private String message(Throwable error) {
         while (error instanceof CompletionException || error instanceof ExecutionException)
             error = error.getCause();
-        return error instanceof IllegalArgumentException || error instanceof Conflict
+        return error instanceof IllegalArgumentException || error instanceof IllegalStateException
                 ? error.getMessage()
                 : "Impossibile completare l’operazione. Riprova con Aggiorna dati.";
     }
@@ -196,6 +326,12 @@ public final class EquipmentController implements FeatureController {
         view.archived.setOnAction(null);
         view.listing.create().setOnAction(null);
         for (var b : List.of(view.back, view.reload, view.cancel, view.save)) b.setOnAction(null);
+        if (view.mouldDiameter != null)
+            for (var b :
+                    List.of(
+                            view.mouldDiameter.create,
+                            view.mouldDiameter.save,
+                            view.mouldDiameter.approve)) b.setOnAction(null);
         view.dispose();
     }
 }

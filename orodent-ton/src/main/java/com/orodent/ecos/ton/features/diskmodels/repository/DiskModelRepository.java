@@ -25,7 +25,9 @@ public final class DiskModelRepository {
                         + "%";
         String where =
                 " WHERE m.numero_versione=(SELECT MAX(x.numero_versione) FROM TON.MODELLI_DISCO x"
-                        + " WHERE x.codice=m.codice) AND m.codice LIKE ? ESCAPE '\\'";
+                    + " WHERE x.codice=m.codice) AND m.numero_revisione=(SELECT"
+                    + " MAX(x.numero_revisione) FROM TON.MODELLI_DISCO x WHERE x.codice=m.codice"
+                    + " AND x.numero_versione=m.numero_versione) AND m.codice LIKE ? ESCAPE '\\'";
         if (filter != Filter.ALL)
             where +=
                     " AND EXISTS (SELECT 1 FROM TON.MODELLI_DISCO x WHERE x.codice=m.codice AND"
@@ -102,7 +104,8 @@ public final class DiskModelRepository {
                         r.getTimestamp("approvato_il") == null
                                 ? null
                                 : r.getTimestamp("approvato_il").toLocalDateTime(),
-                        d);
+                        d,
+                        r.getInt("numero_revisione"));
             }
         }
     }
@@ -147,9 +150,9 @@ public final class DiskModelRepository {
         var rows = new ArrayList<Version>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT modello_id,numero_versione,stato,aggiornato_il FROM"
-                                + " TON.MODELLI_DISCO WHERE codice=? ORDER BY numero_versione DESC"
-                                + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")) {
+                        "SELECT modello_id,numero_versione,stato,aggiornato_il,numero_revisione"
+                            + " FROM TON.MODELLI_DISCO WHERE codice=? ORDER BY numero_versione"
+                            + " DESC,numero_revisione DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")) {
             q.setString(1, code);
             q.setInt(2, offset);
             q.setInt(3, limit);
@@ -160,7 +163,8 @@ public final class DiskModelRepository {
                                     r.getLong(1),
                                     r.getInt(2),
                                     State.valueOf(r.getString(3)),
-                                    r.getTimestamp(4).toLocalDateTime()));
+                                    r.getTimestamp(4).toLocalDateTime(),
+                                    r.getInt(5)));
             }
         }
         return new Page<>(rows, total, offset, limit);

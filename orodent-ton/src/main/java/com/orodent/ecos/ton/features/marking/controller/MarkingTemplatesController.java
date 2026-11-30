@@ -25,7 +25,7 @@ public final class MarkingTemplatesController implements FeatureController {
     private final BooleanProperty saving = new SimpleBooleanProperty();
     private final PauseTransition debounce = new PauseTransition(Duration.millis(250));
     private final ChangeListener<String> query = (o, a, b) -> debounce.playFromStart();
-    private CompletableFuture<?> reading;
+    private CompletableFuture<?> reading, historyReading;
     private long request;
     private Entry original;
     private Snapshot selected;
@@ -107,7 +107,8 @@ public final class MarkingTemplatesController implements FeatureController {
         view.versions.onOpen(
                 () -> {
                     var version = view.versions.table().getSelectionModel().getSelectedItem();
-                    if (version != null && canLeave()) open(version.modelId(), version.id());
+                    if (version != null && canLeave())
+                        open(Long.parseLong(version.family()), version.entityId());
                 });
     }
 
@@ -119,6 +120,7 @@ public final class MarkingTemplatesController implements FeatureController {
         debounce.stop();
         request++;
         if (reading != null) reading.cancel(false);
+        if (historyReading != null) historyReading.cancel(false);
         reading = null;
     }
 
@@ -162,8 +164,17 @@ public final class MarkingTemplatesController implements FeatureController {
                                                     original = row.entry();
                                                     selected = row.selected();
                                                     view.showDetail(row);
+                                                    if (row.approval() != null)
+                                                        com.orodent.ecos.ton.features.technical.view
+                                                                .TechnicalApprovalReport.show(
+                                                                view.getScene() == null
+                                                                        ? null
+                                                                        : view.getScene()
+                                                                                .getWindow(),
+                                                                row.approval());
                                                     baseline = view.fingerprint();
                                                     loadUsages();
+                                                    loadHistory();
                                                 }));
     }
 
@@ -182,6 +193,24 @@ public final class MarkingTemplatesController implements FeatureController {
                                                     if (error != null)
                                                         view.usages.error(message(error));
                                                     else view.usages.show(rows);
+                                                }));
+    }
+
+    private void loadHistory() {
+        if (disposed || original == null || saving.get()) return;
+        long token = request;
+        if (historyReading != null) historyReading.cancel(false);
+        view.versions.loading();
+        historyReading =
+                service.history(original.id())
+                        .whenComplete(
+                                (rows, error) ->
+                                        Platform.runLater(
+                                                () -> {
+                                                    if (disposed || request != token) return;
+                                                    if (error != null)
+                                                        view.versions.error(message(error));
+                                                    else view.versions.show(rows);
                                                 }));
     }
 
@@ -212,8 +241,16 @@ public final class MarkingTemplatesController implements FeatureController {
                                             original = row.entry();
                                             selected = row.selected();
                                             view.showDetail(row);
+                                            if (row.approval() != null)
+                                                com.orodent.ecos.ton.features.technical.view
+                                                        .TechnicalApprovalReport.show(
+                                                        view.getScene() == null
+                                                                ? null
+                                                                : view.getScene().getWindow(),
+                                                        row.approval());
                                             baseline = view.fingerprint();
                                             loadUsages();
+                                            loadHistory();
                                         }));
     }
 
@@ -239,6 +276,7 @@ public final class MarkingTemplatesController implements FeatureController {
                                             view.showDetail(detail);
                                             baseline = view.fingerprint();
                                             loadUsages();
+                                            loadHistory();
                                         }));
     }
 

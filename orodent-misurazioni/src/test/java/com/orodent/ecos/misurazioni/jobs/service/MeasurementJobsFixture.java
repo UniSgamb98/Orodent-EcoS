@@ -12,6 +12,7 @@ public final class MeasurementJobsFixture {
             Clock.fixed(Instant.parse("2026-11-25T10:00:00Z"), ZoneId.of("Europe/Rome"));
 
     public static void beforeV34(Connection c) throws SQLException {
+        TechnicalHistoryFixtures.beforeV35(c);
         try (var q = c.createStatement()) {
             q.executeUpdate("DROP TABLE TON.ETICHETTA_DISCHI");
             q.executeUpdate("DROP TABLE TON.ETICHETTE_EMESSE");

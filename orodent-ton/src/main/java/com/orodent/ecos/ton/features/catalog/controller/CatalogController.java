@@ -430,11 +430,18 @@ public final class CatalogController implements FeatureController {
     private void loadHistory() {
         if (original == null) return;
         view.editor().history().loading();
-        read(
-                "history",
-                () -> service.allHistory(kind, original.entry().id()),
-                view.editor().history()::show,
-                e -> view.editor().history().error(message(e)));
+        if (kind == CatalogKind.LINES)
+            read(
+                    "history",
+                    () -> service.allHistory(kind, original.entry().id()),
+                    view.editor().history()::show,
+                    e -> view.editor().history().error(message(e)));
+        else
+            read(
+                    "history",
+                    () -> service.technicalHistory(kind, original.entry().id()),
+                    view.editor().history()::showTechnical,
+                    e -> view.editor().history().error(message(e)));
     }
 
     private void save() {
@@ -657,6 +664,13 @@ public final class CatalogController implements FeatureController {
                                 } else {
                                     render(detail, sheet);
                                     view.editor().feedback(success, false);
+                                    if (detail.approval() != null)
+                                        com.orodent.ecos.ton.features.technical.view
+                                                .TechnicalApprovalReport.show(
+                                                view.getScene() == null
+                                                        ? null
+                                                        : view.getScene().getWindow(),
+                                                detail.approval());
                                 }
                             });
                 });

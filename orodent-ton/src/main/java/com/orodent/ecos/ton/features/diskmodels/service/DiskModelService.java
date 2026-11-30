@@ -3,6 +3,7 @@ package com.orodent.ecos.ton.features.diskmodels.service;
 import static com.orodent.ecos.ton.features.diskmodels.model.DiskModels.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
+import com.orodent.ecos.database.*;
 import com.orodent.ecos.ton.features.diskmodels.repository.DiskModelRepository;
 import com.orodent.ecos.ton.features.diskmodels.repository.ModelMouldRepository;
 
@@ -50,6 +51,15 @@ public final class DiskModelService {
                                                         Integer.MAX_VALUE)));
     }
 
+    public CompletableFuture<List<TechnicalHistory.Entry>> history(String code) {
+        return async(
+                () ->
+                        connections.withConnection(
+                                c ->
+                                        new TechnicalHistory(c)
+                                                .list(TechnicalEntity.DISK_MODEL, code)));
+    }
+
     public CompletableFuture<List<Mould>> moulds() {
         return async(() -> connections.withConnection(c -> new ModelMouldRepository(c).choices()));
     }
@@ -64,6 +74,7 @@ public final class DiskModelService {
                                     c.setTransactionIsolation(
                                             Connection.TRANSACTION_REPEATABLE_READ);
                                     c.setReadOnly(true);
+                                    TechnicalApprovals.readLock(c);
                                     repo.readLock(first);
                                     return detail(repo, id);
                                 }));
@@ -114,14 +125,17 @@ public final class DiskModelService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DiskModelRepository(c);
                                     if (repo.lockCode(draft.code()))
                                         throw invalid(
                                                 "Questo codice modello esiste già. Apri la scheda e"
                                                         + " crea una nuova versione.");
-                                    new ModelMouldRepository(c)
-                                            .validate(draft.diameters(), approve);
-                                    return detail(repo, repo.insert(draft, 1, approve));
+                                    var moulds = new ModelMouldRepository(c);
+                                    var pinned = moulds.pin(draft);
+                                    moulds.validate(pinned.diameters(), approve);
+                                    long id = repo.insert(pinned, 1, approve);
+                                    return registered(c, repo, id, approve);
                                 }));
     }
 
@@ -132,6 +146,7 @@ public final class DiskModelService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DiskModelRepository(c);
                                     Revision current = claim(repo, expected);
                                     if (current.frozen())
@@ -142,11 +157,12 @@ public final class DiskModelService {
                                         throw invalid(
                                                 "Il codice del modello rimane lo stesso nelle sue"
                                                         + " versioni.");
-                                    new ModelMouldRepository(c)
-                                            .validate(draft.diameters(), approve);
-                                    if (approve || !current.data().equals(draft))
-                                        repo.update(current, draft, approve);
-                                    return detail(repo, current.id());
+                                    var moulds = new ModelMouldRepository(c);
+                                    var pinned = moulds.pin(draft);
+                                    moulds.validate(pinned.diameters(), approve);
+                                    if (approve || !current.data().equals(pinned))
+                                        repo.update(current, pinned, approve);
+                                    return registered(c, repo, current.id(), approve);
                                 }));
     }
 
@@ -155,6 +171,7 @@ public final class DiskModelService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DiskModelRepository(c);
                                     Revision source = claim(repo, expected);
                                     if (!source.frozen())
@@ -166,7 +183,9 @@ public final class DiskModelService {
                                                 "Esiste già una bozza di questo modello. Aprila dal"
                                                         + " selettore delle versioni.");
                                     int next = repo.maximum(source.data().code()) + 1;
-                                    return detail(repo, repo.insert(source.data(), next, false));
+                                    var pinned = new ModelMouldRepository(c).pin(source.data());
+                                    return registered(
+                                            c, repo, repo.insert(pinned, next, false), false);
                                 }));
     }
 
@@ -175,11 +194,14 @@ public final class DiskModelService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DiskModelRepository(c);
                                     Revision current = claim(repo, expected);
                                     if (current.state() != State.APPROVATA)
                                         throw invalid("Puoi ritirare solo una versione approvata.");
                                     repo.retire(current);
+                                    new TechnicalHistory(c)
+                                            .retire(TechnicalEntity.DISK_MODEL, current.id());
                                     return detail(repo, current.id());
                                 }));
     }
@@ -189,6 +211,7 @@ public final class DiskModelService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DiskModelRepository(c);
                                     Revision current = claim(repo, expected);
                                     if (current.state() != State.BOZZA || repo.used(current.id()))
@@ -196,9 +219,20 @@ public final class DiskModelService {
                                                 "Puoi eliminare solo una bozza mai utilizzata. Le"
                                                         + " versioni approvate rimangono nello"
                                                         + " storico.");
+                                    new TechnicalHistory(c)
+                                            .deleteDraft(TechnicalEntity.DISK_MODEL, current.id());
                                     repo.delete(current);
                                     return null;
                                 }));
+    }
+
+    private static Detail registered(
+            Connection c, DiskModelRepository repo, long id, boolean approve) throws SQLException {
+        var report =
+                approve ? new TechnicalApprovals(c).approve(TechnicalEntity.DISK_MODEL, id) : null;
+        if (!approve) new TechnicalHistory(c).captureDraft(TechnicalEntity.DISK_MODEL, id);
+        var detail = detail(repo, id);
+        return new Detail(detail.revision(), detail.versions(), detail.deletable(), report);
     }
 
     private static Revision claim(DiskModelRepository repo, Revision expected) throws SQLException {

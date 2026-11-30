@@ -180,16 +180,16 @@ public final class FiringProgramsUiProbe {
             await(
                     () ->
                             !field(stepId(1, "temperature")).isEditable()
-                                    && versions().getItems().size() == 4);
+                                    && versions().getItems().size() == 2);
             fx(
                     () -> {
                         ((TabPane) node("ton-firing-programs-tabs")).getSelectionModel().select(2);
                         screenshot("target/firing-program-versions.png");
-                        Snapshot old =
+                        var old =
                                 versions().getItems().stream()
                                         .filter(
                                                 v ->
-                                                        v.number() == 1
+                                                        v.version() == 1
                                                                 && v.state().equals("APPROVATA"))
                                         .findFirst()
                                         .orElseThrow();
@@ -297,8 +297,9 @@ public final class FiringProgramsUiProbe {
     }
 
     @SuppressWarnings("unchecked")
-    TableView<Snapshot> versions() {
-        return (TableView<Snapshot>) node("ton-firing-programs-versions-table");
+    TableView<com.orodent.ecos.database.TechnicalHistory.Entry> versions() {
+        return (TableView<com.orodent.ecos.database.TechnicalHistory.Entry>)
+                node("ton-firing-programs-versions-table");
     }
 
     void click(String id) {

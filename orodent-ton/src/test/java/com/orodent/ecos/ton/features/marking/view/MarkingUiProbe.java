@@ -191,16 +191,16 @@ public final class MarkingUiProbe {
                         click("ton-marking-approve");
                         return null;
                     });
-            await(() -> !text().isEditable() && versions().getItems().size() == 4);
+            await(() -> !text().isEditable() && versions().getItems().size() == 2);
             fx(
                     () -> {
                         ((TabPane) node("ton-marking-tabs")).getSelectionModel().select(3);
                         screenshot("target/marking-versions.png");
-                        Snapshot old =
+                        var old =
                                 versions().getItems().stream()
                                         .filter(
                                                 v ->
-                                                        v.number() == 1
+                                                        v.version() == 1
                                                                 && v.state().equals("APPROVATA"))
                                         .findFirst()
                                         .orElseThrow();
@@ -257,12 +257,12 @@ public final class MarkingUiProbe {
                                     versions().getItems().stream()
                                             .filter(
                                                     v ->
-                                                            v.number() == 2
+                                                            v.version() == 2
                                                                     && v.state()
                                                                             .equals("APPROVATA"))
                                             .findFirst()
                                             .orElseThrow()
-                                            .id());
+                                            .entityId());
             db.withTransaction(
                     c -> {
                         try (var q =
@@ -280,7 +280,7 @@ public final class MarkingUiProbe {
                     () -> {
                         var tabs = (TabPane) node("ton-marking-tabs");
                         assertEquals(
-                                List.of("Dati generali", "Marcatura", "Utilizzi", "Versioni"),
+                                List.of("Dati generali", "Marcatura", "Utilizzi", "Storico"),
                                 tabs.getTabs().stream().map(Tab::getText).toList());
                         tabs.getSelectionModel().select(2);
                         click("ton-marking-usages-refresh");
@@ -364,8 +364,9 @@ public final class MarkingUiProbe {
     }
 
     @SuppressWarnings("unchecked")
-    TableView<Snapshot> versions() {
-        return (TableView<Snapshot>) node("ton-marking-versions-table");
+    TableView<com.orodent.ecos.database.TechnicalHistory.Entry> versions() {
+        return (TableView<com.orodent.ecos.database.TechnicalHistory.Entry>)
+                node("ton-marking-versions-table");
     }
 
     void click(String id) {

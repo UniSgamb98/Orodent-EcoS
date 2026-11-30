@@ -53,11 +53,12 @@ public final class ProductionService {
         if (expected != null && expected.state() != State.BOZZA)
             throw invalid(
                     "Una produzione confermata è di sola lettura. Usa Duplica per un nuovo"
-                        + " lavoro.");
+                            + " lavoro.");
         return async(
                 () ->
                         db.withTransaction(
                                 c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
                                     var repo = new ProductionRepository(c);
                                     repo.lockSelection(workspace, request);
                                     var pinned = new HashMap<Long, Long>();

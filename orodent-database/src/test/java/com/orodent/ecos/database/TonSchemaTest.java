@@ -58,7 +58,7 @@ class TonSchemaTest {
                     + " TON.POLVERI(codice,nome,ordine_visualizzazione,attivo,versione_modifica)"
                     + " VALUES ('OLD','Da conservare',7,FALSE,9)",
                 "INSERT INTO TON.POLVERI_REVISIONI(polvere_id,numero_versione,stato,approvato_il)"
-                    + " VALUES (1,1,'APPROVATA',CURRENT_TIMESTAMP)",
+                        + " VALUES (1,1,'APPROVATA',CURRENT_TIMESTAMP)",
                 "INSERT INTO TON.POLVERE_OSSIDI VALUES (1,'Y2O3',5.150)",
                 "INSERT INTO TON.PRODOTTI(codice) VALUES ('KEEP')",
                 "INSERT INTO TON.COMPOSIZIONI(prodotto_id,numero_versione) VALUES (1,1)",
@@ -96,7 +96,7 @@ class TonSchemaTest {
                 List.of(List.of("OLD", "Da conservare", 7, false, 9)),
                 rows(
                         "SELECT codice,nome,ordine_visualizzazione,attivo,versione_modifica FROM"
-                            + " TON.POLVERI"));
+                                + " TON.POLVERI"));
         assertEquals(1, scalar("SELECT COUNT(*) FROM TON.POLVERI WHERE colore IS NULL"));
         execute("UPDATE TON.POLVERI SET colore='ROSA'");
         reject("23513", "UPDATE TON.POLVERI SET colore='BLU'");
@@ -139,7 +139,7 @@ class TonSchemaTest {
         execute(
                 "INSERT INTO TON.POLVERI(codice,nome) VALUES ('KEEP','Da conservare')",
                 "ALTER TABLE TON.POLVERI ADD CONSTRAINT ck_ton_pol_colore CHECK"
-                    + " (ordine_visualizzazione>=0)");
+                        + " (ordine_visualizzazione>=0)");
         assertThrows(RuntimeException.class, this::migrate);
         assertEquals(4, scalar("SELECT MAX(version) FROM ECOS.ECOS_SCHEMA_HISTORY"));
         assertEquals(List.of(List.of("KEEP")), rows("SELECT codice FROM TON.POLVERI"));
@@ -210,7 +210,7 @@ class TonSchemaTest {
                 history,
                 rows("SELECT * FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version <= 3 ORDER BY version"));
         assertEquals(identity, connections.withConnection(DatabaseIdentity::read));
-        assertEquals(55, tonTableCount());
+        assertEquals(61, tonTableCount());
         execute("INSERT INTO TON.PRODOTTI(codice) VALUES ('NEXT')");
         assertEquals(100, scalar("SELECT prodotto_id FROM TON.PRODOTTI WHERE codice='NEXT'"));
     }
@@ -253,7 +253,7 @@ class TonSchemaTest {
         assertEquals(2, tonTableCount());
         execute("DROP TABLE TON.DOCUMENTI");
         migrate();
-        assertEquals(55, tonTableCount());
+        assertEquals(61, tonTableCount());
     }
 
     @Test
@@ -342,7 +342,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
         seedWorkflow();
         execute(
                 "INSERT INTO TON.ARTICOLI(codice,prodotto_id,diametro_mm,altezza_mm) VALUES"
-                    + " ('ZR-A2-D98-H16',1,98,16)");
+                        + " ('ZR-A2-D98-H16',1,98,16)");
         reject(
                 "23503",
                 "UPDATE TON.ARTICOLI SET configurazione_predefinita_id=1 WHERE articolo_id=2");
@@ -351,7 +351,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
                 1,
                 scalar(
                         "SELECT configurazione_predefinita_id FROM TON.ARTICOLI WHERE"
-                            + " articolo_id=1"));
+                                + " articolo_id=1"));
     }
 
     @Test
@@ -372,7 +372,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
         seedWorkflow();
         execute(
                 "INSERT INTO TON.CICLI_COTTURA(numero,forno_id,data_prevista) VALUES"
-                    + " ('C-002',1,CURRENT_DATE)",
+                        + " ('C-002',1,CURRENT_DATE)",
                 "INSERT INTO TON.LOTTI_COTTURA(codice,ciclo_id) VALUES ('L-OTHER',2)");
         reject(
                 "23503",
@@ -390,7 +390,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
         seedWorkflow();
         execute(
                 "INSERT INTO TON.CARICHI_COTTURA(ciclo_id,produzione_riga_id,quantita_caricata)"
-                    + " VALUES (1,1,60)");
+                        + " VALUES (1,1,60)");
         reject("23513", "UPDATE TON.CARICHI_COTTURA SET quantita_buona=58");
         reject("23513", "UPDATE TON.CARICHI_COTTURA SET quantita_buona=58,quantita_scartata=3");
         reject("23513", "UPDATE TON.CARICHI_COTTURA SET quantita_buona=-1,quantita_scartata=61");
@@ -452,7 +452,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
         reject(
                 "23513",
                 "INSERT INTO TON.ARTICOLI(codice,prodotto_id,diametro_mm,altezza_mm) VALUES"
-                    + " ('INVALID',1,98,0)");
+                        + " ('INVALID',1,98,0)");
         reject(
                 "23513",
                 "INSERT INTO"
@@ -460,7 +460,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
                     + " VALUES (1,20,10,0,0)");
         execute(
                 "INSERT INTO TON.CARICHI_COTTURA(ciclo_id,produzione_riga_id,quantita_caricata)"
-                    + " VALUES (1,1,10)");
+                        + " VALUES (1,1,10)");
         reject("23503", "DELETE FROM TON.PRODUZIONE_RIGHE WHERE produzione_riga_id=1");
         assertEquals(1, scalar("SELECT COUNT(*) FROM TON.CARICHI_COTTURA"));
     }
@@ -472,8 +472,8 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
         assertIncompatible("FK_TON_CI_POLVERE");
         execute(
                 "ALTER TABLE TON.COMPOSIZIONE_INGREDIENTI ADD CONSTRAINT fk_ton_ci_polvere FOREIGN"
-                    + " KEY (polvere_revisione_id) REFERENCES"
-                    + " TON.POLVERI_REVISIONI(polvere_revisione_id)",
+                        + " KEY (polvere_revisione_id) REFERENCES"
+                        + " TON.POLVERI_REVISIONI(polvere_revisione_id)",
                 "ALTER TABLE TON.DOCUMENTI DROP COLUMN contenuto_emesso");
         assertIncompatible("CONTENUTO_EMESSO");
     }
@@ -563,7 +563,7 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
     private int tonTableCount() {
         return scalar(
                 "SELECT COUNT(*) FROM sys.systables t JOIN sys.sysschemas s ON"
-                    + " t.schemaid=s.schemaid WHERE s.schemaname='TON' AND t.tabletype='T'");
+                        + " t.schemaid=s.schemaid WHERE s.schemaname='TON' AND t.tabletype='T'");
     }
 
     private int scalar(String sql) {

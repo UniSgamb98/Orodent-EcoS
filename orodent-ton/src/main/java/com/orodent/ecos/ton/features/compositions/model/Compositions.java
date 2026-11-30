@@ -228,16 +228,36 @@ public final class Compositions {
     }
 
     public record Revision(
-            long id, int number, State state, int editVersion, LocalDateTime updated, Draft data) {
+            long id,
+            int number,
+            State state,
+            int editVersion,
+            LocalDateTime updated,
+            Draft data,
+            int revision) {
+        public Revision(
+                long id,
+                int number,
+                State state,
+                int editVersion,
+                LocalDateTime updated,
+                Draft data) {
+            this(id, number, state, editVersion, updated, data, 1);
+        }
+
         public boolean frozen() {
             return state != State.BOZZA;
         }
     }
 
-    public record Version(long id, int number, State state, LocalDateTime updated) {
+    public record Version(long id, int number, State state, LocalDateTime updated, int revision) {
+        public Version(long id, int number, State state, LocalDateTime updated) {
+            this(id, number, state, updated, 1);
+        }
+
         @Override
         public String toString() {
-            return "v" + number + " · " + state;
+            return "v" + number + " · r" + revision + " · " + state;
         }
     }
 
@@ -246,7 +266,17 @@ public final class Compositions {
             ProductRef product,
             Map<Long, PowderRef> powders,
             Page<Version> versions,
-            boolean deletable) {
+            boolean deletable,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(
+                Revision revision,
+                ProductRef product,
+                Map<Long, PowderRef> powders,
+                Page<Version> versions,
+                boolean deletable) {
+            this(revision, product, powders, versions, deletable, null);
+        }
+
         public Detail {
             powders = Map.copyOf(powders);
         }

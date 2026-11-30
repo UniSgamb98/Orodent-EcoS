@@ -144,6 +144,7 @@ class FiringServiceTest {
                                         .Draft("ETICHETTA", content),
                                 true)
                         .join();
+        var oldPlan = confirm();
         specifications.copy(product, original).join();
         var draft = specifications.page(product, 0, "", "").join().rows().getFirst();
         specifications
@@ -162,16 +163,7 @@ class FiringServiceTest {
                 .join();
         var approved = specifications.page(product, 0, "", "").join().rows().getFirst();
 
-        // Approval alone does not replace the product's default, even for a new plan.
-        assertFalse(approved.preferred());
-        assertTrue(
-                fixture.workspace().articles().stream()
-                        .allMatch(
-                                a ->
-                                        a.specificationId() == original.id()
-                                                && a.labelTemplateId() == null));
-        var oldPlan = confirm();
-        specifications.prefer(product, approved).join();
+        assertTrue(approved.preferred());
         assertTrue(
                 fixture.workspace().articles().stream()
                         .allMatch(
@@ -559,12 +551,23 @@ class FiringServiceTest {
                                 alternative.id())
                         .join();
         var archival = programs.copy(altDetail.entry(), altDetail.selected()).join();
+        var pendingArchive =
+                programs.save(
+                                archival.entry(),
+                                archival.selected(),
+                                new FiringPrograms.Draft(
+                                        "ALTRO", "Archiviato", "", false, alternative.steps()),
+                                false)
+                        .join();
+        assertTrue(
+                service.workspace().join().programs().stream()
+                        .anyMatch(p -> p.code().equals("ALTRO")));
         programs.save(
-                        archival.entry(),
-                        archival.selected(),
+                        pendingArchive.entry(),
+                        pendingArchive.selected(),
                         new FiringPrograms.Draft(
                                 "ALTRO", "Archiviato", "", false, alternative.steps()),
-                        false)
+                        true)
                 .join();
         assertTrue(
                 service.workspace().join().programs().stream()
@@ -742,6 +745,7 @@ class FiringServiceTest {
         long originalId = service.loaded(load.id()).join().getFirst().id();
         db.withTransaction(
                 c -> {
+                    com.orodent.ecos.ton.TechnicalHistoryFixture.beforeV35(c);
                     try (var q = c.createStatement()) {
                         q.executeUpdate(
                                 "DELETE FROM TON.DISCHI_PRODOTTI WHERE piano_id="

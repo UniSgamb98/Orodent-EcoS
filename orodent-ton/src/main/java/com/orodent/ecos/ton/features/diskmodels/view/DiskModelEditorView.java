@@ -3,6 +3,7 @@ package com.orodent.ecos.ton.features.diskmodels.view;
 import static com.orodent.ecos.ton.features.diskmodels.model.DiskModels.*;
 
 import com.orodent.ecos.ton.features.technical.view.TechnicalDetailView;
+import com.orodent.ecos.ton.features.technical.view.TechnicalHistoryView;
 import com.orodent.ecos.ton.features.technical.view.TechnicalRecordsView;
 import com.orodent.ecos.ton.features.technical.view.TechnicalUi;
 
@@ -12,7 +13,6 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
 import java.math.BigDecimal;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class DiskModelEditorView extends TechnicalDetailView {
@@ -22,7 +22,7 @@ public final class DiskModelEditorView extends TechnicalDetailView {
         RANGES("Sovramateriali"),
         MOULDS("Stampi ammissibili"),
         USAGES("Utilizzi"),
-        VERSIONS("Versioni");
+        VERSIONS("Storico");
         private final String title;
 
         Sheet(String title) {
@@ -52,13 +52,8 @@ public final class DiskModelEditorView extends TechnicalDetailView {
                     "ton-model-usages",
                     "Prodotti che utilizzano questo modello",
                     "Le specifiche dei prodotti conservano questa versione precisa del modello."
-                        + " Approvare una nuova versione non aggiorna quelle esistenti.");
-    private final TechnicalRecordsView<Version> history =
-            new TechnicalRecordsView<>(
-                    "ton-model-versions",
-                    "Versioni del modello",
-                    "Le versioni approvate e ritirate conservano parametri, strati e sovramateriali"
-                        + " in sola lettura.");
+                        + " All’approvazione gli utilizzi correnti ricevono una nuova revisione.");
+    private final TechnicalHistoryView history = new TechnicalHistoryView("ton-model-versions");
     private final Button
             cancel = TechnicalUi.button("Annulla modifiche", "ton-model-cancel", false),
             save = TechnicalUi.button("Salva bozza", "ton-model-save", true),
@@ -84,7 +79,6 @@ public final class DiskModelEditorView extends TechnicalDetailView {
                                 TechnicalUi.field("Codice modello *", code),
                                 TechnicalUi.field("Pressione · kg/cm² *", pressure)),
                         diameters,
-                        TechnicalUi.field("Note tecniche", notes),
                         TechnicalUi.label(
                                 "Ogni diametro articolo ha stampo di riferimento, g/mm e stampi"
                                     + " ammissibili propri. Pressione, strati e sovramateriali sono"
@@ -132,13 +126,6 @@ public final class DiskModelEditorView extends TechnicalDetailView {
                                 + u.state()
                                 + (u.preferred() ? " · predefinita" : ""));
         tab(Sheet.USAGES, usages);
-        TechnicalUi.column(history.table(), "Versione", 100, v -> "v" + v.number());
-        TechnicalUi.column(history.table(), "Stato", 130, v -> v.state().toString());
-        TechnicalUi.column(
-                history.table(),
-                "Ultimo aggiornamento",
-                170,
-                v -> v.updated().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         tab(Sheet.VERSIONS, history);
         tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> movePreview());
         delete.getStyleClass().add("ton-editor-danger");
@@ -227,6 +214,8 @@ public final class DiskModelEditorView extends TechnicalDetailView {
                             ? "Prima versione · non ancora salvata."
                             : "v"
                                     + revision.number()
+                                    + " · r"
+                                    + revision.revision()
                                     + " · "
                                     + revision.state()
                                     + (data.diameters().isEmpty()
@@ -344,7 +333,7 @@ public final class DiskModelEditorView extends TechnicalDetailView {
         return usages;
     }
 
-    public TechnicalRecordsView<Version> history() {
+    public TechnicalHistoryView history() {
         return history;
     }
 

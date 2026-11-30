@@ -58,10 +58,10 @@ public final class EquipmentUiProbe {
                     try (var q = c.createStatement()) {
                         q.executeUpdate(
                                 "INSERT INTO TON.FORNI(codice,nome) VALUES ('F01','Forno"
-                                    + " esistente')");
+                                        + " esistente')");
                         q.executeUpdate(
                                 "INSERT INTO TON.CICLI_COTTURA(numero,forno_id,data_prevista)"
-                                    + " VALUES ('C01',1,CURRENT_DATE)");
+                                        + " VALUES ('C01',1,CURRENT_DATE)");
                     }
                     return null;
                 });
@@ -211,9 +211,66 @@ public final class EquipmentUiProbe {
                         button("ton-moulds-save").fire();
                         return null;
                     });
-            await(() -> rows("moulds") == 2);
+            await(
+                    () ->
+                            visible("ton-moulds-editor")
+                                    && node("ton-mould-diameter-versions")
+                                            instanceof ComboBox<?> versions
+                                    && versions.getValue() != null);
             fx(
                     () -> {
+                        ((TabPane) node("ton-moulds-tabs")).getSelectionModel().select(1);
+                        assertEquals("100", field("ton-mould-diameter-value").getText());
+                        button("ton-mould-diameter-approve").fire();
+                        return null;
+                    });
+            await(
+                    () ->
+                            button("ton-mould-diameter-approve").isDisabled()
+                                    && !button("ton-mould-diameter-new").isDisabled());
+            fx(
+                    () -> {
+                        button("ton-mould-diameter-new").fire();
+                        return null;
+                    });
+            await(() -> !button("ton-mould-diameter-save").isDisabled());
+            fx(
+                    () -> {
+                        field("ton-mould-diameter-value").setText("101,25");
+                        Platform.runLater(() -> answer(ButtonType.NO));
+                        button("ton-nav-equipment").fire();
+                        assertTrue(visible("ton-moulds-editor"));
+                        assertEquals("101,25", field("ton-mould-diameter-value").getText());
+                        button("ton-mould-diameter-save").fire();
+                        return null;
+                    });
+            await(
+                    () ->
+                            !node("ton-moulds-editor").isDisabled()
+                                    && field("ton-mould-diameter-value")
+                                            .getText()
+                                            .equals("101,25"));
+            fx(
+                    () -> {
+                        button("ton-mould-diameter-approve").fire();
+                        return null;
+                    });
+            await(() -> !button("ton-mould-diameter-new").isDisabled());
+            fx(
+                    () -> {
+                        ((TabPane) node("ton-moulds-tabs")).getSelectionModel().select(2);
+                        return null;
+                    });
+            await(
+                    () ->
+                            node("ton-moulds-history-table") instanceof TableView<?> t
+                                    && t.getItems().size() == 2);
+            fx(
+                    () -> {
+                        var history = (TableView<?>) node("ton-moulds-history-table");
+                        assertEquals(
+                                List.of("Versione", "Revisione", "Origine", "Data"),
+                                history.getColumns().stream().map(TableColumn::getText).toList());
                         screenshot("target/equipment-moulds.png");
                         button("ton-nav-equipment").fire();
                         button("ton-tech-furnaces-button").fire();
@@ -255,7 +312,7 @@ public final class EquipmentUiProbe {
                                 var r =
                                         q.executeQuery(
                                                 "SELECT forno_id FROM TON.CICLI_COTTURA WHERE"
-                                                    + " numero='C01'")) {
+                                                        + " numero='C01'")) {
                             assertTrue(r.next());
                             assertEquals(1, r.getLong(1));
                         }

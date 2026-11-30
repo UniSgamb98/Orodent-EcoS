@@ -49,6 +49,8 @@ class DiskModelServiceTest {
                                 "INSERT INTO TON.STAMPI(codice,nome,diametro_mm) VALUES"
                                         + " ('S98','Stampo di riferimento',98)");
                     }
+                    var v = com.orodent.ecos.database.MouldVersions.create(c, 1, n("98"));
+                    com.orodent.ecos.database.MouldVersions.approve(c, v);
                     return null;
                 });
         workers = Executors.newFixedThreadPool(2, r -> new Thread(r, "models-worker"));
@@ -381,7 +383,14 @@ class DiskModelServiceTest {
                                 n("98"),
                                 n("20.12345"),
                                 new Moulds(
-                                        new Mould(1, 1, "S98", "Stampo di riferimento", n("98")),
+                                        new Mould(
+                                                1,
+                                                2,
+                                                "S98",
+                                                "Stampo di riferimento",
+                                                n("98"),
+                                                1L,
+                                                1),
                                         List.of()))));
     }
 

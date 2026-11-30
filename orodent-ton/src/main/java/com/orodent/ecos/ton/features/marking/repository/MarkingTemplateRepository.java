@@ -6,16 +6,17 @@ import com.orodent.ecos.database.CubatureRuleCatalogue;
 import com.orodent.ecos.database.CubatureRuleCatalogue.Conflict;
 import com.orodent.ecos.database.CubatureRuleVersions;
 import com.orodent.ecos.database.CubatureRuleVersions.Version;
+import com.orodent.ecos.database.TechnicalApprovals;
 import com.orodent.ecos.ton.features.marking.model.MarkingTemplates;
 
 import java.sql.*;
 import java.util.*;
 
-/** The family row serializes writes; content snapshots are only ever inserted. */
+/** Family locking protects a single mutable draft; approved snapshots stay immutable. */
 public final class MarkingTemplateRepository {
     private static final String SELECT =
-            "SELECT v.*,m.codice,m.versione_modifica,CASE WHEN EXISTS (SELECT 1 FROM"
-                + " TON.MARCATURA_VERSIONI n WHERE n.modello_id=v.modello_id AND"
+            "SELECT v.*,m.codice,m.versione_modifica,m.nome AS nome_corrente,CASE WHEN EXISTS"
+                + " (SELECT 1 FROM TON.MARCATURA_VERSIONI n WHERE n.modello_id=v.modello_id AND"
                 + " (n.numero_versione>v.numero_versione OR (n.numero_versione=v.numero_versione"
                 + " AND n.numero_revisione>v.numero_revisione))) THEN FALSE ELSE TRUE END AS"
                 + " corrente FROM TON.MARCATURA_VERSIONI v JOIN TON.MODELLI_MARCATURA m ON"
@@ -113,14 +114,7 @@ public final class MarkingTemplateRepository {
 
     public Detail save(Entry expected, Snapshot selected, Draft draft, boolean approve)
             throws SQLException {
-        Version rule = draft.ruleId() == null ? null : CubatureRuleVersions.load(c, draft.ruleId());
-        if (rule != null && !rule.state().equals("APPROVATA"))
-            throw new IllegalArgumentException(
-                    "Scegli una versione approvata della regola di cubatura.");
-        if (approve) {
-            if (rule != null) CubatureRuleCatalogue.requireActive(c, rule.code());
-            MarkingTemplates.validate(draft, rule);
-        }
+        TechnicalApprovals.lock(c);
         long id;
         int number = 1, revision = 1;
         if (expected == null) {
@@ -147,21 +141,50 @@ public final class MarkingTemplateRepository {
         } else {
             lock(expected);
             var current = load(expected.id(), selected == null ? null : selected.id());
-            if (selected == null || !current.selected().editable())
-                throw new IllegalArgumentException(
-                        "Versione in sola lettura. Crea una nuova versione.");
+            if (selected == null) throw new IllegalArgumentException("Seleziona una versione.");
+            if (!current.selected().editable()) {
+                var old = current.selected();
+                var renamed =
+                        new Draft(
+                                current.entry().code(),
+                                draft.name(),
+                                old.description(),
+                                old.active(),
+                                old.text(),
+                                old.ruleId(),
+                                old.decimals(),
+                                old.separator());
+                if (approve || !renamed.equals(draft))
+                    throw new IllegalArgumentException(
+                            "Solo il nome è modificabile senza una nuova versione.");
+                name(expected.id(), draft.name());
+                return load(expected.id(), old.id());
+            }
             if (!draft.code().equals(current.entry().code()))
                 throw new IllegalArgumentException(
                         "Il codice del modello salvato non può essere cambiato.");
             id = expected.id();
             number = current.selected().number();
-            revision = current.selected().revision() + 1;
+            revision = current.selected().revision();
         }
-        long version = insert(id, number, revision, approve ? "APPROVATA" : "BOZZA", draft);
+        Version rule = draft.ruleId() == null ? null : CubatureRuleVersions.load(c, draft.ruleId());
+        if (rule != null && !rule.state().equals("APPROVATA"))
+            throw new IllegalArgumentException(
+                    "Scegli una versione approvata della regola di cubatura.");
+        if (approve) {
+            if (rule != null) CubatureRuleCatalogue.requireActive(c, rule.code());
+            MarkingTemplates.validate(draft, rule);
+        }
+        name(id, draft.name());
+        long version =
+                selected == null
+                        ? insert(id, number, revision, approve ? "APPROVATA" : "BOZZA", draft)
+                        : update(selected.id(), draft, approve);
         return load(id, version);
     }
 
     public Detail copy(Entry expected, Snapshot source) throws SQLException {
+        TechnicalApprovals.lock(c);
         lock(expected);
         var detail = load(expected.id(), source.id());
         if (detail.entry().latest().editable())
@@ -180,6 +203,35 @@ public final class MarkingTemplateRepository {
                         v.separator());
         long id = insert(expected.id(), detail.entry().latest().number() + 1, 1, "BOZZA", draft);
         return load(expected.id(), id);
+    }
+
+    private void name(long family, String name) throws SQLException {
+        try (var q =
+                c.prepareStatement("UPDATE TON.MODELLI_MARCATURA SET nome=? WHERE modello_id=?")) {
+            q.setString(1, name);
+            q.setLong(2, family);
+            q.executeUpdate();
+        }
+    }
+
+    private long update(long id, Draft d, boolean approve) throws SQLException {
+        try (var q =
+                c.prepareStatement(
+                        "UPDATE TON.MARCATURA_VERSIONI SET stato=?,nome=?,descrizione=?,"
+                                + "attivo=?,testo=?,calcolo_versione_id=?,decimali=?,separatore=?"
+                                + " WHERE marcatura_versione_id=? AND stato='BOZZA'")) {
+            q.setString(1, approve ? "APPROVATA" : "BOZZA");
+            q.setString(2, d.name());
+            q.setString(3, d.description());
+            q.setBoolean(4, d.active());
+            q.setString(5, d.text());
+            q.setObject(6, d.ruleId(), Types.BIGINT);
+            q.setString(7, formatsJson(d.decimals()));
+            q.setString(8, d.separator());
+            q.setLong(9, id);
+            if (q.executeUpdate() != 1) throw new Conflict();
+            return id;
+        }
     }
 
     private void lock(Entry expected) throws SQLException {
@@ -236,7 +288,9 @@ public final class MarkingTemplateRepository {
                 r.getInt("numero_versione"),
                 r.getInt("numero_revisione"),
                 r.getString("stato"),
-                r.getString("nome"),
+                r.getString("nome_corrente").isBlank()
+                        ? r.getString("nome")
+                        : r.getString("nome_corrente"),
                 r.getString("descrizione"),
                 r.getBoolean("attivo"),
                 r.getString("testo"),

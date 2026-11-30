@@ -46,7 +46,14 @@ public final class DocumentTemplates {
         }
     }
 
-    public record Detail(Template template, String content) {}
+    public record Detail(
+            Template template,
+            String content,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(Template template, String content) {
+            this(template, content, null);
+        }
+    }
 
     public record Page(List<Template> rows, int offset, boolean more) {
         public Page {
@@ -227,7 +234,7 @@ public final class DocumentTemplates {
                                             || !format.getAsString()
                                                     .matches(
                                                             "(?i)(?:yyyy|yy|mm|dd|[0-9"
-                                                                + " /._:\\-])+"))))
+                                                                    + " /._:\\-])+"))))
                         throw new IllegalArgumentException("Formato del campo data non valido.");
                 }
             } else {

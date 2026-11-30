@@ -97,6 +97,12 @@ public final class ProductionFixture {
                                 new com.orodent.ecos.ton.features.equipment.model.Equipment.Draft(
                                         "S98", "Stampo 98", new BigDecimal("98"), "", true))
                         .join();
+        var equipment =
+                new com.orodent.ecos.ton.features.equipment.service.EquipmentService(db, workers);
+        equipment
+                .approveDiameter(
+                        equipment.mouldDetails(mouldEntry.id()).join().versions().getFirst())
+                .join();
         var mould =
                 new DiskModels.Mould(
                         mouldEntry.id(),

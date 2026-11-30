@@ -3,6 +3,7 @@ package com.orodent.ecos.ton.features.documents.service;
 import static com.orodent.ecos.ton.features.documents.model.DocumentTemplates.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
+import com.orodent.ecos.database.*;
 import com.orodent.ecos.ton.features.documents.repository.DocumentTemplateRepository;
 
 import java.sql.SQLException;
@@ -58,11 +59,14 @@ public final class DocumentTemplateService {
                 () ->
                         db.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DocumentTemplateRepository(c);
                                     Detail inserted = repo.insert(draft, 1);
-                                    return approve
-                                            ? repo.save(inserted.template(), draft, true)
-                                            : inserted;
+                                    var saved =
+                                            approve
+                                                    ? repo.save(inserted.template(), draft, true)
+                                                    : inserted;
+                                    return registered(c, saved, approve);
                                 }));
     }
 
@@ -79,9 +83,14 @@ public final class DocumentTemplateService {
         return async(
                 () ->
                         db.withTransaction(
-                                c ->
-                                        new DocumentTemplateRepository(c)
-                                                .save(expected, draft, approve)));
+                                c -> {
+                                    TechnicalApprovals.lock(c);
+                                    return registered(
+                                            c,
+                                            new DocumentTemplateRepository(c)
+                                                    .save(expected, draft, approve),
+                                            approve);
+                                }));
     }
 
     public CompletableFuture<Detail> newVersion(Template source) {
@@ -92,6 +101,7 @@ public final class DocumentTemplateService {
                 () ->
                         db.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new DocumentTemplateRepository(c);
                                     repo.lockFamily(source.code());
                                     Detail current = repo.load(source.id());
@@ -106,9 +116,12 @@ public final class DocumentTemplateService {
                                         throw new IllegalArgumentException(
                                                 "Esiste già una bozza: aprila dal selettore delle"
                                                         + " versioni.");
-                                    return repo.insert(
-                                            new Draft(source.code(), current.content()),
-                                            Math.addExact(versions.getFirst().number(), 1));
+                                    return registered(
+                                            c,
+                                            repo.insert(
+                                                    new Draft(source.code(), current.content()),
+                                                    Math.addExact(versions.getFirst().number(), 1)),
+                                            false);
                                 }));
     }
 
@@ -119,9 +132,28 @@ public final class DocumentTemplateService {
                 () ->
                         db.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
+                                    new TechnicalHistory(c)
+                                            .deleteDraft(TechnicalEntity.DOCUMENT, expected.id());
                                     new DocumentTemplateRepository(c).deleteDraft(expected);
                                     return null;
                                 }));
+    }
+
+    public CompletableFuture<List<TechnicalHistory.Entry>> history(String code) {
+        return async(
+                () ->
+                        db.withConnection(
+                                c -> new TechnicalHistory(c).list(TechnicalEntity.DOCUMENT, code)));
+    }
+
+    private static Detail registered(java.sql.Connection c, Detail detail, boolean approve)
+            throws SQLException {
+        long id = detail.template().id();
+        var report =
+                approve ? new TechnicalApprovals(c).approve(TechnicalEntity.DOCUMENT, id) : null;
+        if (!approve) new TechnicalHistory(c).captureDraft(TechnicalEntity.DOCUMENT, id);
+        return new Detail(detail.template(), detail.content(), report);
     }
 
     private <T> CompletableFuture<T> async(Supplier<T> work) {

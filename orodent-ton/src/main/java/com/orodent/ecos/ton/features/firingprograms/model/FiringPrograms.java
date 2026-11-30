@@ -58,7 +58,7 @@ public final class FiringPrograms {
         if (!value.matches("[0-9]+([.,][0-9]+)?"))
             throw new IllegalArgumentException(
                     "Temperatura finale: indica i °C oppure Tfinale per usare la temperatura del"
-                        + " carico.");
+                            + " carico.");
         return requireTemperature(new BigDecimal(value.replace(',', '.')));
     }
 
@@ -75,7 +75,7 @@ public final class FiringPrograms {
 
         @Override
         public String toString() {
-            return code + " · v" + version + " r" + revision + " · " + name;
+            return code + " · v" + version + " · " + name;
         }
     }
 
@@ -102,7 +102,7 @@ public final class FiringPrograms {
         }
 
         public String label() {
-            return "v" + number + " · r" + revision;
+            return "v" + number;
         }
 
         public String stateLabel() {
@@ -118,7 +118,15 @@ public final class FiringPrograms {
         }
     }
 
-    public record Detail(Entry entry, Snapshot selected, List<Snapshot> versions) {
+    public record Detail(
+            Entry entry,
+            Snapshot selected,
+            List<Snapshot> versions,
+            com.orodent.ecos.database.TechnicalApprovals.Report approval) {
+        public Detail(Entry entry, Snapshot selected, List<Snapshot> versions) {
+            this(entry, selected, versions, null);
+        }
+
         public Detail {
             versions = List.copyOf(versions);
         }
@@ -180,7 +188,7 @@ public final class FiringPrograms {
         public Conflict() {
             super(
                     "Il programma è stato modificato da un’altra postazione. Aggiorna i dati prima"
-                        + " di salvare.");
+                            + " di salvare.");
         }
     }
 }

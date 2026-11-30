@@ -51,6 +51,8 @@ public final class CatalogHistoryRepository {
             query.setLong(2, entry.id());
             query.executeUpdate();
         }
+        if (entry.kind() == CatalogKind.ARTICLES)
+            com.orodent.ecos.database.TechnicalArticles.capture(connection, entry.id());
     }
 
     public HistoryPage page(CatalogKind kind, long id, int offset, int limit) throws SQLException {

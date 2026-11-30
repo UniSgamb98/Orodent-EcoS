@@ -35,7 +35,7 @@ public final class DocumentTemplatesController implements FeatureController {
     private final ChangeListener<Window> windowListener = (o, b, a) -> attachWindow(a);
     private final ChangeListener<Scene> sceneListener = (o, b, a) -> attachScene(b, a);
     private Window window;
-    private CompletableFuture<?> listRead, detailRead, versionsRead;
+    private CompletableFuture<?> listRead, detailRead, versionsRead, historyRead;
     private Detail original;
     private String baseline, baselineCode = "";
     private boolean editing, updatingVersions, loading;
@@ -93,6 +93,22 @@ public final class DocumentTemplatesController implements FeatureController {
                             || next.id() == original.template().id()) return;
                     if (canLeave()) load(next.id());
                     else selectVersion(original.template());
+                });
+        view.historyButton.setOnAction(
+                e -> {
+                    if (original != null && !saving.get()) {
+                        view.showHistory();
+                        loadHistory();
+                    }
+                });
+        view.history.refresh().setOnAction(e -> loadHistory());
+        view.history.onOpen(
+                () -> {
+                    var event = view.history.table().getSelectionModel().getSelectedItem();
+                    if (event != null && canLeave()) {
+                        view.closeHistory();
+                        load(event.entityId());
+                    }
                 });
         view.sceneProperty().addListener(sceneListener);
         attachScene(null, view.getScene());
@@ -295,6 +311,24 @@ public final class DocumentTemplatesController implements FeatureController {
                                 }));
     }
 
+    private void loadHistory() {
+        if (original == null || saving.get() || disposed) return;
+        if (historyRead != null) historyRead.cancel(false);
+        long request = generation;
+        view.history.loading();
+        var read = service.history(original.template().code());
+        historyRead = read;
+        read.whenComplete(
+                (rows, error) ->
+                        Platform.runLater(
+                                () -> {
+                                    if (disposed || request != generation || historyRead != read)
+                                        return;
+                                    if (error != null) view.history.error(message(error));
+                                    else view.history.show(rows);
+                                }));
+    }
+
     private void save(boolean approve) {
         if (saving.get() || loading || view.editor() == null || !view.editor().ready()) return;
         try {
@@ -326,6 +360,10 @@ public final class DocumentTemplatesController implements FeatureController {
                 detail -> {
                     openEditor(detail);
                     view.feedback(success, false);
+                    if (detail.approval() != null)
+                        com.orodent.ecos.ton.features.technical.view.TechnicalApprovalReport.show(
+                                view.getScene() == null ? null : view.getScene().getWindow(),
+                                detail.approval());
                 });
     }
 
@@ -367,11 +405,13 @@ public final class DocumentTemplatesController implements FeatureController {
 
     private void cancelReads() {
         debounce.stop();
-        for (var read : new CompletableFuture<?>[] {listRead, detailRead, versionsRead})
+        for (var read :
+                new CompletableFuture<?>[] {listRead, detailRead, versionsRead, historyRead})
             if (read != null) read.cancel(false);
         listRead = null;
         detailRead = null;
         versionsRead = null;
+        historyRead = null;
     }
 
     private static String message(Throwable error) {
@@ -404,7 +444,8 @@ public final class DocumentTemplatesController implements FeatureController {
                         view.approve,
                         view.newVersion,
                         view.delete,
-                        view.reload)) button.setOnAction(null);
+                        view.reload,
+                        view.historyButton)) button.setOnAction(null);
         view.dispose();
     }
 }

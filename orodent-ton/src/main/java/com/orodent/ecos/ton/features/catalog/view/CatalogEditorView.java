@@ -55,7 +55,7 @@ public final class CatalogEditorView extends TechnicalDetailView {
         if (related != null) tab(kind.child().title(), Sheet.RELATED, related);
         if (specifications != null)
             tab("Specifiche di produzione", Sheet.SPECIFICATIONS, specifications);
-        tab("Revisioni", Sheet.HISTORY, history);
+        tab("Storico", Sheet.HISTORY, history);
         actions(cancel, save, archive, delete);
         status(false, status);
         CatalogUi.visible(parent, kind.parent() != null);

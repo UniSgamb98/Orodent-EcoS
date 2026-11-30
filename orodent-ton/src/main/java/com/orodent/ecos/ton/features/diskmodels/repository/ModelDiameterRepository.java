@@ -19,9 +19,10 @@ public final class ModelDiameterRepository {
         try (var q =
                 c.prepareStatement(
                         "SELECT"
-                            + " diametro_articolo_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm"
-                            + " FROM TON.MODELLO_DIAM_STAMPI WHERE modello_id=? ORDER BY"
-                            + " diametro_articolo_mm,stampo_id")) {
+                            + " m.diametro_articolo_mm,m.stampo_id,m.stampo_revisione,m.codice,m.nome,m.diametro_mm,m.stampo_versione_id,v.numero_versione"
+                            + " FROM TON.MODELLO_DIAM_STAMPI m LEFT JOIN TON.STAMPO_VERSIONI v ON"
+                            + " v.stampo_versione_id=m.stampo_versione_id WHERE m.modello_id=?"
+                            + " ORDER BY m.diametro_articolo_mm,m.stampo_id")) {
             q.setLong(1, id);
             try (var r = q.executeQuery()) {
                 while (r.next())
@@ -33,9 +34,10 @@ public final class ModelDiameterRepository {
         try (var q =
                 c.prepareStatement(
                         "SELECT"
-                            + " diametro_articolo_mm,grammi_per_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm"
-                            + " FROM TON.MODELLO_DIAMETRI WHERE modello_id=? ORDER BY"
-                            + " diametro_articolo_mm")) {
+                            + " m.diametro_articolo_mm,m.grammi_per_mm,m.stampo_id,m.stampo_revisione,m.codice,m.nome,m.diametro_mm,m.stampo_versione_id,v.numero_versione"
+                            + " FROM TON.MODELLO_DIAMETRI m LEFT JOIN TON.STAMPO_VERSIONI v ON"
+                            + " v.stampo_versione_id=m.stampo_versione_id WHERE m.modello_id=?"
+                            + " ORDER BY diametro_articolo_mm")) {
             q.setLong(1, id);
             try (var r = q.executeQuery()) {
                 while (r.next())
@@ -57,7 +59,9 @@ public final class ModelDiameterRepository {
                 r.getInt(start + 1),
                 r.getString(start + 2),
                 r.getString(start + 3),
-                r.getBigDecimal(start + 4));
+                r.getBigDecimal(start + 4),
+                r.getObject(start + 5, Long.class),
+                r.getObject(start + 6, Integer.class));
     }
 
     public Map<Long, List<BigDecimal>> catalogueDiameters() throws SQLException {
@@ -66,7 +70,7 @@ public final class ModelDiameterRepository {
                 var r =
                         q.executeQuery(
                                 "SELECT modello_id,diametro_articolo_mm FROM TON.MODELLO_DIAMETRI"
-                                    + " ORDER BY modello_id,diametro_articolo_mm")) {
+                                        + " ORDER BY modello_id,diametro_articolo_mm")) {
             while (r.next())
                 groups.computeIfAbsent(r.getLong(1), k -> new ArrayList<>())
                         .add(r.getBigDecimal(2));
@@ -86,13 +90,13 @@ public final class ModelDiameterRepository {
         try (var ref =
                         c.prepareStatement(
                                 "INSERT INTO"
-                                    + " TON.MODELLO_DIAMETRI(modello_id,diametro_articolo_mm,grammi_per_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm)"
-                                    + " VALUES (?,?,?,?,?,?,?,?)");
+                                    + " TON.MODELLO_DIAMETRI(modello_id,diametro_articolo_mm,grammi_per_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm,stampo_versione_id)"
+                                    + " VALUES (?,?,?,?,?,?,?,?,?)");
                 var other =
                         c.prepareStatement(
                                 "INSERT INTO"
-                                    + " TON.MODELLO_DIAM_STAMPI(modello_id,diametro_articolo_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm)"
-                                    + " VALUES (?,?,?,?,?,?,?)")) {
+                                    + " TON.MODELLO_DIAM_STAMPI(modello_id,diametro_articolo_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm,stampo_versione_id)"
+                                    + " VALUES (?,?,?,?,?,?,?,?)")) {
             for (var g : groups) {
                 ref.setLong(1, id);
                 ref.setBigDecimal(2, g.articleDiameter());
@@ -117,5 +121,6 @@ public final class ModelDiameterRepository {
         q.setString(start + 2, m.code());
         q.setString(start + 3, m.name());
         q.setBigDecimal(start + 4, m.diameter());
+        q.setObject(start + 5, m.diameterVersionId(), Types.BIGINT);
     }
 }

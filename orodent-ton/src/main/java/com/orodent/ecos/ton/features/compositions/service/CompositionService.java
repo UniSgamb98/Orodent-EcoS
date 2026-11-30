@@ -3,6 +3,7 @@ package com.orodent.ecos.ton.features.compositions.service;
 import static com.orodent.ecos.ton.features.compositions.model.Compositions.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
+import com.orodent.ecos.database.*;
 import com.orodent.ecos.ton.features.catalog.model.CatalogKind;
 import com.orodent.ecos.ton.features.catalog.model.CatalogModels.Choice;
 import com.orodent.ecos.ton.features.catalog.repository.CatalogRepository;
@@ -98,6 +99,7 @@ public final class CompositionService {
                                     c.setTransactionIsolation(
                                             Connection.TRANSACTION_REPEATABLE_READ);
                                     c.setReadOnly(true);
+                                    TechnicalApprovals.readLock(c);
                                     if (line != null) repo.readLine(line);
                                     repo.readProduct(product);
                                     if (!Objects.equals(line, catalog.productLine(product)))
@@ -167,6 +169,7 @@ public final class CompositionService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new CompositionRepository(c);
                                     lockProduct(c, repo, draft.productId());
                                     requireAvailable(repo.product(draft.productId()));
@@ -175,7 +178,8 @@ public final class CompositionService {
                                                 "Questo prodotto ha già una composizione. Apri la"
                                                         + " scheda e crea una nuova versione.");
                                     validatePowders(repo, draft, approve);
-                                    return detail(repo, repo.insert(draft, 1, approve));
+                                    return registered(
+                                            c, repo, repo.insert(draft, 1, approve), approve);
                                 }));
     }
 
@@ -185,6 +189,7 @@ public final class CompositionService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new CompositionRepository(c);
                                     Revision current = claim(c, repo, expected);
                                     if (current.frozen())
@@ -199,7 +204,7 @@ public final class CompositionService {
                                     validatePowders(repo, draft, approve);
                                     if (approve || !current.data().equals(draft))
                                         repo.update(current, draft, approve);
-                                    return detail(repo, current.id());
+                                    return registered(c, repo, current.id(), approve);
                                 }));
     }
 
@@ -208,6 +213,7 @@ public final class CompositionService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new CompositionRepository(c);
                                     Revision source = claim(c, repo, expected);
                                     if (!source.frozen())
@@ -222,7 +228,11 @@ public final class CompositionService {
                                     int next =
                                             Math.addExact(
                                                     repo.maximum(source.data().productId()), 1);
-                                    return detail(repo, repo.insert(source.data(), next, false));
+                                    return registered(
+                                            c,
+                                            repo,
+                                            repo.insert(source.data(), next, false),
+                                            false);
                                 }));
     }
 
@@ -231,11 +241,14 @@ public final class CompositionService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new CompositionRepository(c);
                                     Revision current = claim(c, repo, expected);
                                     if (current.state() != State.APPROVATA)
                                         throw invalid("Puoi ritirare solo una versione approvata.");
                                     repo.retire(current);
+                                    new TechnicalHistory(c)
+                                            .retire(TechnicalEntity.COMPOSITION, current.id());
                                     return detail(repo, current.id());
                                 }));
     }
@@ -245,15 +258,45 @@ public final class CompositionService {
                 () ->
                         connections.withTransaction(
                                 c -> {
+                                    TechnicalApprovals.lock(c);
                                     var repo = new CompositionRepository(c);
                                     Revision current = claim(c, repo, expected);
                                     if (current.state() != State.BOZZA || repo.used(current.id()))
                                         throw invalid(
                                                 "Puoi eliminare solo una bozza mai utilizzata. Le"
                                                     + " versioni approvate restano nello storico.");
+                                    new TechnicalHistory(c)
+                                            .deleteDraft(TechnicalEntity.COMPOSITION, current.id());
                                     repo.delete(current);
                                     return null;
                                 }));
+    }
+
+    public CompletableFuture<List<TechnicalHistory.Entry>> history(long product) {
+        return async(
+                () ->
+                        connections.withConnection(
+                                c ->
+                                        new TechnicalHistory(c)
+                                                .list(
+                                                        TechnicalEntity.COMPOSITION,
+                                                        Long.toString(product))));
+    }
+
+    private static Detail registered(
+            Connection c, CompositionRepository repo, long id, boolean approve)
+            throws SQLException {
+        var report =
+                approve ? new TechnicalApprovals(c).approve(TechnicalEntity.COMPOSITION, id) : null;
+        if (!approve) new TechnicalHistory(c).captureDraft(TechnicalEntity.COMPOSITION, id);
+        var detail = detail(repo, id);
+        return new Detail(
+                detail.revision(),
+                detail.product(),
+                detail.powders(),
+                detail.versions(),
+                detail.deletable(),
+                report);
     }
 
     private static void requireAvailable(ProductRef product) {

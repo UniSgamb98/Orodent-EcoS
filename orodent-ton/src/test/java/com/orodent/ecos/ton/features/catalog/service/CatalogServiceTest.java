@@ -85,6 +85,7 @@ class CatalogServiceTest {
                                 .entry();
         var old = specs.page(product, 0, "", "").join().rows().getFirst();
         assertNull(old.markingVersionId());
+        removeTechnicalHistoryMigration();
         execute(
                 "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO DROP CONSTRAINT fk_ton_cfg_marcatura",
                 "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO DROP COLUMN marcatura_versione_id",
@@ -157,7 +158,8 @@ class CatalogServiceTest {
                 2, marking.usages(first.selected().id()).join().getFirst().specificationVersion());
         assertEquals(
                 3, marking.usages(second.selected().id()).join().getFirst().specificationVersion());
-        assertTrue(marking.usages(draft.selected().id()).join().isEmpty());
+        assertEquals(second.selected().id(), draft.selected().id());
+        assertFalse(marking.usages(draft.selected().id()).join().isEmpty());
         assertEquals(
                 product.id(), marking.usages(first.selected().id()).join().getFirst().productId());
     }
@@ -201,6 +203,12 @@ class CatalogServiceTest {
                                         .Draft("BOX", model.replace("65", "70")),
                                 true)
                         .join();
+        product = (Product) service.load(CatalogKind.PRODUCTS, product.id()).join().entry();
+        var automatic = specs.page(product, 0, "", "").join().rows().getFirst();
+        assertEquals(1, automatic.number());
+        assertEquals(2, automatic.functionalRevision());
+        assertEquals(label2.template().id(), automatic.labelTemplateId());
+        assertEquals(automatic.id(), product.defaultSpecification());
         product = (Product) specs.copy(product, first).join().entry();
         var page = specs.page(product, 0, "", "").join();
         var copied = page.rows().getFirst();
@@ -534,6 +542,16 @@ class CatalogServiceTest {
         assertFalse(service.load(CatalogKind.PRODUCTS, p.id()).join().deletable());
         assertThrows(CompletionException.class, () -> service.delete(p).join());
         service.delete(a).join();
+        assertTrue(
+                db.<Boolean>withConnection(
+                                c ->
+                                        new com.orodent.ecos.database.TechnicalHistory(c)
+                                                .list(
+                                                        com.orodent.ecos.database.TechnicalEntity
+                                                                .ARTICLE,
+                                                        Long.toString(a.id()))
+                                                .isEmpty())
+                        .booleanValue());
         assertTrue(service.load(CatalogKind.PRODUCTS, p.id()).join().deletable());
         service.delete(p).join();
         assertTrue(service.load(CatalogKind.LINES, l.id()).join().deletable());
@@ -897,11 +915,23 @@ class CatalogServiceTest {
                     var other =
                             com.orodent.ecos.database.CubatureRuleCatalogue.list(c, "v2", true)
                                     .getFirst();
-                    com.orodent.ecos.database.CubatureRuleCatalogue.save(
+                    var staged =
+                            com.orodent.ecos.database.CubatureRuleCatalogue.save(
+                                    c,
+                                    other,
+                                    new com.orodent.ecos.database.CubatureRuleCatalogue.Draft(
+                                            other.code(), other.name(), "", false));
+                    var pending =
+                            com.orodent.ecos.database.CubatureRuleVersions.detail(
+                                    c, staged.id(), null);
+                    com.orodent.ecos.database.CubatureRuleVersions.save(
                             c,
-                            other,
+                            pending.rule(),
+                            pending.selected(),
                             new com.orodent.ecos.database.CubatureRuleCatalogue.Draft(
-                                    other.code(), other.name(), "", false));
+                                    other.code(), other.name(), "", false),
+                            pending.selected().formulas(),
+                            true);
                     return null;
                 });
         assertThrows(
@@ -1112,9 +1142,13 @@ class CatalogServiceTest {
                         .defaultSpecification());
         specs.copy(current, first).join();
         var draft = specs.page(current, 0, "", "").join().rows().getFirst();
-        specs.save(current, draft, new SpecificationDraft(1, 1, "v2", "Changed"), true).join();
+        var approval =
+                specs.save(current, draft, new SpecificationDraft(1, 1, "v2", "Changed"), true)
+                        .join();
+        current = (Product) approval.entry();
+        assertEquals(2, approval.approval().revisions().size());
         var next = specs.page(current, 0, "", "").join().rows().getFirst();
-        var preferred = (Product) specs.prefer(current, next).join().entry();
+        var preferred = current;
         assertEquals(next.id(), preferred.defaultSpecification());
         assertEquals(
                 next.id(),
@@ -1185,6 +1219,15 @@ class CatalogServiceTest {
                     + " TON.MODELLI_DISCO(codice,numero_versione,diametro_pressatura_mm,sovramateriale_superiore_mm,sovramateriale_inferiore_mm,pressione_kg_cm2,grammi_per_mm,stato,approvato_il)"
                     + " VALUES ('MODEL',1,98,1,1,1000,20,'APPROVATA',CURRENT_TIMESTAMP)",
                 "INSERT INTO TON.MODELLO_STRATI VALUES (1,1,100)");
+    }
+
+    /** Reconstruct V35 before exercising the real V34 -> current upgrade. */
+    private void removeTechnicalHistoryMigration() {
+        db.withTransaction(
+                c -> {
+                    com.orodent.ecos.ton.TechnicalHistoryFixture.beforeV36(c);
+                    return null;
+                });
     }
 
     private void execute(String... sql) {
