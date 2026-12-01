@@ -144,9 +144,7 @@ public final class CatalogForm extends VBox {
                         default -> null;
                     });
             parent.setDisable(
-                    entry instanceof Product p
-                            ? used && p.line() != null
-                            : originalArticle != null);
+                    entry instanceof Product p ? p.line() != null : originalArticle != null);
             if (kind == CatalogKind.ARTICLES) {
                 CatalogUi.visible(parent, originalArticle == null);
                 CatalogUi.visible(productSummary, originalArticle != null);
@@ -158,7 +156,7 @@ public final class CatalogForm extends VBox {
                         ? ""
                         : "SENZA_COLORE".equals(selected) ? "Senza colore" : selected);
         color.getEditor().setText(color.getValue());
-        color.setDisable(used && selected != null);
+        color.setDisable(false);
         diameter.setText(entry instanceof Article a ? CatalogUi.number(a.diameter()) : "");
         height.setText(entry instanceof Article a ? CatalogUi.number(a.height()) : "");
         gtin.setText(entry instanceof Article a && a.gtin() != null ? a.gtin() : "");
@@ -169,9 +167,9 @@ public final class CatalogForm extends VBox {
                         ? switch (kind) {
                             case LINES -> "";
                             case PRODUCTS ->
-                                    "Il prodotto è già utilizzato: linea e colore già definiti ne"
-                                            + " identificano il gruppo. Puoi completare i valori"
-                                            + " mancanti e modificare le note.";
+                                    "La linea del prodotto è fissa. Le modifiche all’anagrafica e"
+                                            + " alle specifiche appartengono alla stessa bozza e"
+                                            + " diventano effettive all’approvazione.";
                             case ARTICLES ->
                                     "L'articolo è già configurato. Per cambiare prodotto o formato"
                                             + " crea un nuovo articolo. Codice, descrizione e note"

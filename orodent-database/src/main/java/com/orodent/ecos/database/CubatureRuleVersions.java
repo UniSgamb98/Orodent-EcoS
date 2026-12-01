@@ -7,7 +7,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
-/** Append-only snapshots: every save retains the preceding draft or approved content. */
+/** Stable working drafts and immutable approved technical states. */
 public final class CubatureRuleVersions {
     private CubatureRuleVersions() {}
 

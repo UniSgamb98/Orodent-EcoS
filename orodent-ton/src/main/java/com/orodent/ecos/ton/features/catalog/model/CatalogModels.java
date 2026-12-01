@@ -109,8 +109,28 @@ public final class CatalogModels {
             int articles,
             boolean used,
             Long defaultSpecification,
-            boolean specificationConflict)
+            boolean specificationConflict,
+            com.orodent.ecos.database.ProductVersions.Version version)
             implements Entry {
+        public Product(
+                Metadata meta,
+                Choice line,
+                String color,
+                int articles,
+                boolean used,
+                Long defaultSpecification,
+                boolean specificationConflict) {
+            this(
+                    meta,
+                    line,
+                    color,
+                    articles,
+                    used,
+                    defaultSpecification,
+                    specificationConflict,
+                    null);
+        }
+
         public Product(Metadata meta, Choice line, String color, int articles, boolean used) {
             this(meta, line, color, articles, used, null, false);
         }

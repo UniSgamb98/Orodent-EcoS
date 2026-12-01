@@ -18,7 +18,7 @@ Ricerca, filtro, tabella e comandi sono in un pannello bianco con la stessa
 palette degli altri elenchi TON. **Aggiorna** è accanto alla ricerca; in basso
 non ci sono pulsante di apertura, frecce di pagina o contatore.
 Le colonne riempiono uniformemente lo spazio. Doppio clic o Invio aprono la scheda.
-Anche la scheda Versioni mostra un elenco completo senza contatore o frecce.
+Anche la scheda Storico mostra un elenco completo senza contatore o frecce.
 
 **Nuova composizione** sceglie un prodotto attivo con linea e colore già definiti.
 Linea e colore sono ereditati in sola lettura. Non occorre inventare un codice
@@ -99,14 +99,16 @@ Una scheda della polvere con ossidi parziali non impedisce l'approvazione della
 ricetta: il riepilogo segnala i dati mancanti.
 
 Una versione approvata conserva note, strati e riferimenti in sola lettura.
-**Crea nuova versione** copia esattamente il contenuto in una bozza: l'adozione
-di una nuova revisione di polvere è sempre esplicita. È possibile copiare anche
+**Crea nuova versione** copia il contenuto in una bozza. L'approvazione di una
+nuova versione di polvere genera automaticamente una revisione delle composizioni
+correnti che la usano, propagata ai prodotti e agli articoli. Le produzioni
+confermate mantengono i riferimenti originali. È possibile copiare anche
 una versione ritirata; i riferimenti non più disponibili vanno corretti prima
 della nuova approvazione.
 
 **Ritira versione** conserva la ricetta e gli utilizzi storici, escludendola dalle
 nuove selezioni. **Elimina bozza** è consentito soltanto se mai utilizzata,
-ricontrollando i riferimenti nella transazione. La scheda **Versioni** permette
+ricontrollando i riferimenti nella transazione. La scheda **Storico** permette
 di raggiungere anche le versioni più vecchie scorrendo l'elenco completo.
 Doppio clic o Invio apre la versione; **Aggiorna** è allineato a destra del titolo
 e la tabella occupa l'altezza disponibile, usando la struttura comune di Dati tecnici.
@@ -147,8 +149,11 @@ Le scritture bloccano linea, prodotto, composizione e polveri in ordine coerente
 con gli altri cataloghi. I controlli di stato e concorrenza avvengono nel servizio,
 anche se la richiesta arriva da una seconda postazione. Le letture del dettaglio
 mantengono coerenti intestazione e figli. Ricerca con debounce e controllo delle
-richieste superate evitano aggiornamenti tardivi della vista. Le schede Versioni e Utilizzi
+richieste superate evitano aggiornamenti tardivi della vista. Le schede Storico e Utilizzi
 caricano la lista completa; Modelli e gli altri selettori mantengono i propri
 limiti di pagina.
 Uscendo vengono rilasciati listener, timer e buffer; query e transazioni non
 girano sul thread grafico.
+
+Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md) per numerazione,
+origine delle modifiche, report delle revisioni generate e protezione delle bozze.

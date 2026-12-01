@@ -356,20 +356,21 @@ class CatalogServiceTest {
 
         Line other =
                 (Line) service.create(new LineDraft("HT", "High", "", "", "", true)).join().entry();
-        Product moved =
-                (Product)
-                        service.save(changed, ProductDraft.configured(other.id(), "A1", "", true))
-                                .join()
-                                .entry();
-        assertEquals("HTA1", moved.code());
-        assertEquals("High A1", moved.name());
-        article(moved, "ARTICLE");
-        Product used = (Product) service.load(CatalogKind.PRODUCTS, moved.id()).join().entry();
         assertThrows(
                 CompletionException.class,
                 () ->
-                        service.save(used, ProductDraft.configured(other.id(), "A2", "", true))
+                        service.save(changed, ProductDraft.configured(other.id(), "A1", "", true))
                                 .join());
+        article(changed, "ARTICLE");
+        Product used = (Product) service.load(CatalogKind.PRODUCTS, changed.id()).join().entry();
+        Product recolored =
+                (Product)
+                        service.save(used, ProductDraft.configured(line.id(), "A2", "", true))
+                                .join()
+                                .entry();
+        assertEquals("ZR-MSTA2", recolored.code());
+        assertEquals(product.version().id(), recolored.version().id());
+        assertEquals(1, service.technicalHistory(CatalogKind.PRODUCTS, product.id()).join().size());
         assertEquals(3, service.history(CatalogKind.PRODUCTS, product.id(), 0).join().total());
     }
 
@@ -603,14 +604,16 @@ class CatalogServiceTest {
                                                 "",
                                                 true))
                                 .join());
-        assertThrows(
-                CompletionException.class,
-                () ->
+        Product changed =
+                (Product)
                         service.save(
                                         usedP,
                                         new ProductDraft(
                                                 p.code(), p.name(), l.id(), "A3", "", true))
-                                .join());
+                                .join()
+                                .entry();
+        assertEquals("A3", changed.color());
+        assertEquals(usedP.version().id(), changed.version().id());
         service.save(
                         a,
                         new ArticleDraft(
@@ -879,7 +882,7 @@ class CatalogServiceTest {
                         .orElseThrow()
                         .snapshot()
                         .name());
-        specs.copy(renamed, version).join();
+        assertEquals(2, renamed.version().number());
         var rows = specs.page(renamed, 0, "", "").join().rows();
         assertEquals("BOZZA", rows.getFirst().state());
         assertEquals("Prima", rows.get(1).notes());
@@ -952,14 +955,18 @@ class CatalogServiceTest {
         assertThrows(
                 CompletionException.class,
                 () -> specs.save(a, null, new SpecificationDraft(1, 1, "v1", ""), true).join());
-        assertEquals(0, specs.page(a, 0, "", "").join().total());
+        assertEquals(1, specs.page(a, 0, "", "").join().total());
+        assertEquals(p.version().id(), specs.page(a, 0, "", "").join().rows().getFirst().id());
+        assertEquals(0, specs.page(a, 0, "", "").join().rows().getFirst().compositionId());
         execute(
                 "UPDATE TON.MODELLO_STRATI SET percentuale_altezza=100",
                 "UPDATE TON.POLVERI SET attivo=FALSE");
         assertThrows(
                 CompletionException.class,
                 () -> specs.save(a, null, new SpecificationDraft(1, 1, "v1", ""), true).join());
-        assertEquals(0, specs.page(a, 0, "", "").join().total());
+        assertEquals(1, specs.page(a, 0, "", "").join().total());
+        assertEquals(p.version().id(), specs.page(a, 0, "", "").join().rows().getFirst().id());
+        assertEquals(0, specs.page(a, 0, "", "").join().rows().getFirst().compositionId());
     }
 
     @Test
@@ -1031,7 +1038,9 @@ class CatalogServiceTest {
         assertThrows(CompletionException.class, () -> specs.copy(other, forged).join());
         assertThrows(CompletionException.class, () -> specs.prefer(other, forged).join());
         assertEquals("APPROVATA", specs.page(approved, 0, "", "").join().rows().getFirst().state());
-        assertEquals(0, specs.page(other, 0, "", "").join().total());
+        assertEquals(1, specs.page(other, 0, "", "").join().total());
+        assertEquals(
+                other.version().id(), specs.page(other, 0, "", "").join().rows().getFirst().id());
     }
 
     @Test
@@ -1051,8 +1060,19 @@ class CatalogServiceTest {
                                 .join()
                                 .entry();
         Specification v = specs.page(approved, 0, "", "").join().rows().getFirst();
-        Product archived = (Product) service.setActive(approved, false).join().entry();
-        Product retired = (Product) specs.retire(archived, v).join().entry();
+        Product archiving = (Product) service.setActive(approved, false).join().entry();
+        Product archived =
+                (Product)
+                        service.save(
+                                        archiving,
+                                        (ProductDraft)
+                                                com.orodent.ecos.ton.features.catalog.model
+                                                        .CatalogModels.draft(archiving),
+                                        true)
+                                .join()
+                                .entry();
+        Specification archivedVersion = specs.page(archived, 0, "", "").join().rows().getFirst();
+        Product retired = (Product) specs.retire(archived, archivedVersion).join().entry();
         assertFalse(retired.active());
         assertNull(retired.defaultSpecification());
         assertEquals("RITIRATA", specs.page(retired, 0, "", "").join().rows().getFirst().state());
@@ -1065,11 +1085,13 @@ class CatalogServiceTest {
         Product a = p;
         technical(p.id());
         execute(
-                "INSERT INTO"
-                    + " TON.CONFIGURAZIONI_PRODOTTO(prodotto_id,numero_versione,composizione_id,modello_id,versione_calcolo,stato,approvato_il)"
-                    + " VALUES ("
-                        + p.id()
-                        + ",1,1,1,'legacy','APPROVATA',CURRENT_TIMESTAMP)");
+                "DELETE FROM TON.STORICO_TECNICO WHERE tipo='PRODUCT' AND entita_id="
+                        + p.version().id(),
+                "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET"
+                    + " composizione_id=1,modello_id=1,versione_calcolo='legacy',stato='APPROVATA',approvato_il=CURRENT_TIMESTAMP,anagrafica_json=NULL"
+                    + " WHERE configurazione_id="
+                        + p.version().id());
+        Product legacy = (Product) service.load(CatalogKind.PRODUCTS, p.id()).join().entry();
         Specification old = specs.page(a, 0, "", "").join().rows().getFirst();
         assertFalse(old.recorded());
         Specification invented =
@@ -1089,15 +1111,19 @@ class CatalogServiceTest {
                         1,
                         1,
                         false);
-        assertThrows(CompletionException.class, () -> specs.prefer(a, invented).join());
+        assertThrows(CompletionException.class, () -> specs.prefer(legacy, invented).join());
         assertNull(
                 ((Product) service.load(CatalogKind.PRODUCTS, a.id()).join().entry())
                         .defaultSpecification());
-        specs.copy(a, old).join();
+        Product copied = (Product) specs.copy(legacy, old).join().entry();
         Specification draft = specs.page(a, 0, "", "").join().rows().getFirst();
         Product current =
                 (Product)
-                        specs.save(a, draft, new SpecificationDraft(1, 1, "v1", "Verificata"), true)
+                        specs.save(
+                                        copied,
+                                        draft,
+                                        new SpecificationDraft(1, 1, "v1", "Verificata"),
+                                        true)
                                 .join()
                                 .entry();
         Specification approved = specs.page(current, 0, "", "").join().rows().getFirst();
@@ -1140,7 +1166,7 @@ class CatalogServiceTest {
                 first.id(),
                 ((Article) service.load(CatalogKind.ARTICLES, b.id()).join().entry())
                         .defaultSpecification());
-        specs.copy(current, first).join();
+        current = (Product) specs.copy(current, first).join().entry();
         var draft = specs.page(current, 0, "", "").join().rows().getFirst();
         var approval =
                 specs.save(current, draft, new SpecificationDraft(1, 1, "v2", "Changed"), true)
@@ -1202,6 +1228,373 @@ class CatalogServiceTest {
                                         true))
                         .join()
                         .entry();
+    }
+
+    @Test
+    void metadataAndSpecificationsUseOneProductVersionAndActivateTogether() {
+        Product product = product(line(), "A1");
+        assertEquals(1, product.version().number());
+        long firstId = product.version().id();
+        technical(product.id());
+        product =
+                (Product)
+                        specs.save(product, null, new SpecificationDraft(1, 1, "v1", "Prima"), true)
+                                .join()
+                                .entry();
+        assertEquals(firstId, product.version().id());
+        Article article = article(product, "ART");
+        long productId = product.id();
+        var originalMetadata =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                        c, productId));
+        Product working =
+                (Product)
+                        service.save(
+                                        product,
+                                        new ProductDraft(
+                                                product.code(),
+                                                "Descrizione nuova",
+                                                product.line().id(),
+                                                product.color(),
+                                                "Nota nuova",
+                                                true))
+                                .join()
+                                .entry();
+        assertEquals(2, working.version().number());
+        assertEquals(1, working.version().revision());
+        assertTrue(working.version().draft());
+        assertEquals("Descrizione nuova", working.name());
+        assertEquals(
+                originalMetadata,
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                        c, productId)));
+        var history = service.technicalHistory(CatalogKind.PRODUCTS, productId).join();
+        var created = history.getFirst().created();
+        long draftId = working.version().id();
+        working =
+                (Product)
+                        service.save(
+                                        working,
+                                        new ProductDraft(
+                                                working.code(),
+                                                "Descrizione definitiva",
+                                                working.line().id(),
+                                                working.color(),
+                                                "Nota nuova",
+                                                true))
+                                .join()
+                                .entry();
+        assertEquals(draftId, working.version().id());
+        assertEquals(
+                created,
+                service.technicalHistory(CatalogKind.PRODUCTS, productId)
+                        .join()
+                        .getFirst()
+                        .created());
+        var spec = specs.page(working, 0, "", "").join().rows().getFirst();
+        var saved =
+                specs.save(
+                                working,
+                                spec,
+                                new SpecificationDraft(1, 1, "v1", "Specifica nuova"),
+                                true)
+                        .join();
+        Product effective = (Product) saved.entry();
+        assertEquals(draftId, effective.defaultSpecification());
+        assertEquals(
+                "Descrizione definitiva",
+                db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                                c, productId))
+                        .description());
+        assertEquals(2, service.technicalHistory(CatalogKind.PRODUCTS, productId).join().size());
+        assertEquals(1, saved.approval().revisions().size());
+        Article revised = (Article) service.load(CatalogKind.ARTICLES, article.id()).join().entry();
+        assertEquals(article.revision() + 1, revised.revision());
+        assertEquals(draftId, revised.defaultSpecification());
+        assertEquals(
+                originalMetadata,
+                db.withConnection(c -> com.orodent.ecos.database.ProductVersions.load(c, firstId))
+                        .metadata());
+    }
+
+    @Test
+    void approvingFromMetadataIncludesStoredSpecificationsAndRejectsAStaleDraft() {
+        Product product = product(line(), "A1");
+        technical(product.id());
+        product =
+                (Product)
+                        specs.save(product, null, new SpecificationDraft(1, 1, "v1", ""), true)
+                                .join()
+                                .entry();
+        Product staged =
+                (Product)
+                        service.save(
+                                        product,
+                                        new ProductDraft(
+                                                product.code(),
+                                                product.name(),
+                                                product.line().id(),
+                                                product.color(),
+                                                "Preparazione",
+                                                true))
+                                .join()
+                                .entry();
+        var spec = specs.page(staged, 0, "", "").join().rows().getFirst();
+        Product afterSpec =
+                (Product)
+                        specs.save(
+                                        staged,
+                                        spec,
+                                        new SpecificationDraft(1, 1, "v1", "Specifiche modificate"),
+                                        false)
+                                .join()
+                                .entry();
+        assertThrows(
+                CompletionException.class,
+                () ->
+                        service.save(
+                                        staged,
+                                        (ProductDraft)
+                                                com.orodent.ecos.ton.features.catalog.model
+                                                        .CatalogModels.draft(staged))
+                                .join());
+        var detail =
+                service.save(
+                                afterSpec,
+                                (ProductDraft)
+                                        com.orodent.ecos.ton.features.catalog.model.CatalogModels
+                                                .draft(afterSpec),
+                                true)
+                        .join();
+        Product effective = (Product) detail.entry();
+        assertEquals("APPROVATA", effective.version().state());
+        assertEquals(2, effective.version().number());
+        var frozen = specs.page(effective, 0, "", "").join().rows().getFirst();
+        assertEquals("Specifiche modificate", frozen.notes());
+        assertEquals("Preparazione", effective.meta().notes());
+    }
+
+    @Test
+    void incompleteMetadataDraftCannotBeApprovedAndAnUnusedFirstDraftCanBeDeleted() {
+        Product product = product(line(), "A1");
+        long version = product.version().id();
+        assertTrue(service.load(CatalogKind.PRODUCTS, product.id()).join().deletable());
+        assertThrows(
+                CompletionException.class,
+                () ->
+                        service.save(
+                                        product,
+                                        (ProductDraft)
+                                                com.orodent.ecos.ton.features.catalog.model
+                                                        .CatalogModels.draft(product),
+                                        true)
+                                .join());
+        assertEquals(
+                version,
+                ((Product) service.load(CatalogKind.PRODUCTS, product.id()).join().entry())
+                        .version()
+                        .id());
+        assertEquals(1, service.technicalHistory(CatalogKind.PRODUCTS, product.id()).join().size());
+        service.delete(product).join();
+        assertEquals(0, service.catalogue(CatalogKind.PRODUCTS, Filter.empty()).join().total());
+        assertTrue(service.technicalHistory(CatalogKind.PRODUCTS, product.id()).join().isEmpty());
+    }
+
+    @Test
+    void upgradeFromSeparateSpecificationsPreservesApprovedHistoryAndExactMetadata() {
+        Product product = product(line(), "A1");
+        technical(product.id());
+        long productId = product.id();
+        db.withTransaction(
+                c -> {
+                    com.orodent.ecos.ton.TechnicalHistoryFixture.beforeV37(c);
+                    return null;
+                });
+        execute(
+                "INSERT INTO"
+                    + " TON.CONFIGURAZIONI_PRODOTTO(prodotto_id,numero_versione,composizione_id,modello_id,versione_calcolo,calcolo_versione_id,stato,approvato_il,linea_id,linea_revisione,prodotto_revisione)"
+                    + " VALUES ("
+                        + productId
+                        + ",1,1,1,'v1',"
+                        + db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.CubatureRuleVersions.assignment(
+                                                        c, "v1", null)
+                                                .id())
+                        + ",'APPROVATA',CURRENT_TIMESTAMP,1,1,1)");
+        long id =
+                db.withConnection(
+                        c -> {
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT configurazione_id FROM"
+                                                            + " TON.CONFIGURAZIONI_PRODOTTO")) {
+                                r.next();
+                                return r.getLong(1);
+                            }
+                        });
+        execute(
+                "UPDATE TON.PRODOTTI SET configurazione_predefinita_id="
+                        + id
+                        + " WHERE prodotto_id="
+                        + productId);
+        String oldSnapshot =
+                db.withTransaction(
+                        c -> {
+                            var h = new com.orodent.ecos.database.TechnicalHistory(c);
+                            return h.record(
+                                            com.orodent.ecos.database.TechnicalEntity.PRODUCT,
+                                            id,
+                                            h.begin(
+                                                    com.orodent.ecos.database.TechnicalEntity
+                                                            .PRODUCT,
+                                                    id),
+                                            false)
+                                    .data();
+                        });
+        new DatabaseSchema(db).initialize();
+        assertEquals(
+                oldSnapshot,
+                db.withConnection(
+                        c ->
+                                new com.orodent.ecos.database.TechnicalHistory(c)
+                                        .find(com.orodent.ecos.database.TechnicalEntity.PRODUCT, id)
+                                        .data()));
+        assertEquals(
+                product.name(),
+                db.withConnection(c -> com.orodent.ecos.database.ProductVersions.load(c, id))
+                        .metadata()
+                        .description());
+        Product loaded = (Product) service.load(CatalogKind.PRODUCTS, productId).join().entry();
+        Product pending =
+                (Product)
+                        service.save(
+                                        loaded,
+                                        new ProductDraft(
+                                                loaded.code(),
+                                                "Nuovo nome",
+                                                loaded.line().id(),
+                                                loaded.color(),
+                                                "",
+                                                true))
+                                .join()
+                                .entry();
+        assertEquals(2, pending.version().number());
+        Product approved =
+                (Product)
+                        service.save(
+                                        pending,
+                                        (ProductDraft)
+                                                com.orodent.ecos.ton.features.catalog.model
+                                                        .CatalogModels.draft(pending),
+                                        true)
+                                .join()
+                                .entry();
+        assertEquals("Nuovo nome", approved.name());
+        assertEquals(
+                oldSnapshot,
+                db.withConnection(
+                        c ->
+                                new com.orodent.ecos.database.TechnicalHistory(c)
+                                        .find(com.orodent.ecos.database.TechnicalEntity.PRODUCT, id)
+                                        .data()));
+    }
+
+    @Test
+    void retiringTheEffectiveVersionDoesNotMakePendingMetadataEffective() {
+        Product product = product(line(), "A1");
+        technical(product.id());
+        product =
+                (Product)
+                        specs.save(product, null, new SpecificationDraft(1, 1, "v1", ""), true)
+                                .join()
+                                .entry();
+        var version = specs.page(product, 0, "", "").join().rows().getFirst();
+        Product retired = (Product) specs.retire(product, version).join().entry();
+        assertNull(retired.defaultSpecification());
+        long id = retired.id();
+        String originalName =
+                db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                                c, id))
+                        .description();
+        Product pending =
+                (Product)
+                        service.save(
+                                        retired,
+                                        new ProductDraft(
+                                                retired.code(),
+                                                "Nome in attesa",
+                                                retired.line().id(),
+                                                retired.color(),
+                                                "",
+                                                true))
+                                .join()
+                                .entry();
+        assertEquals(2, pending.version().number());
+        assertEquals("Nome in attesa", pending.name());
+        assertEquals(
+                originalName,
+                db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                                c, id))
+                        .description());
+        var draft = specs.page(pending, 0, "", "").join().rows().getFirst();
+        Product approved =
+                (Product)
+                        specs.save(
+                                        pending,
+                                        draft,
+                                        new SpecificationDraft(1, 1, "v1", "Nuova"),
+                                        true)
+                                .join()
+                                .entry();
+        assertEquals("Nome in attesa", approved.name());
+        assertEquals(
+                "Nome in attesa",
+                db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                                c, id))
+                        .description());
+    }
+
+    @Test
+    void anUnconfiguredLegacyProductCanBeArchivedWithoutGuessingItsLineOrColour() {
+        execute(
+                "INSERT INTO TON.PRODOTTI(codice,descrizione) VALUES ('LEGACY-NO-LINE','Da"
+                        + " verificare')");
+        db.withTransaction(
+                c -> {
+                    new CatalogHistoryRepository(c)
+                            .record(
+                                    new CatalogRepository(c).load(CatalogKind.PRODUCTS, 1),
+                                    "MIGRAZIONE");
+                    return null;
+                });
+        Product product = (Product) service.load(CatalogKind.PRODUCTS, 1).join().entry();
+        Product archived = (Product) service.setActive(product, false).join().entry();
+        assertFalse(archived.active());
+        assertNull(archived.line());
+        assertNull(archived.color());
+        assertTrue(archived.version().draft());
+        assertEquals(1, archived.version().number());
+        assertEquals(1, service.technicalHistory(CatalogKind.PRODUCTS, 1).join().size());
+        assertFalse(
+                db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                                c, 1))
+                        .active());
     }
 
     private void technical(long product) {

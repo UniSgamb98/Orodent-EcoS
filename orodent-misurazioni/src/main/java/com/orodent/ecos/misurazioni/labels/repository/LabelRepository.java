@@ -30,10 +30,13 @@ public final class LabelRepository {
         try (var q =
                 c.prepareStatement(
                         "SELECT"
-                            + " cp.etichetta_modello_id,a.gtin,a.versione_modifica,e.data_produzione,p.contenuto_piano,cp.numero_versione,preferred.numero_versione"
+                            + " cp.etichetta_modello_id,ah.gtin,ast.numero_revisione,e.data_produzione,p.contenuto_piano,cp.numero_versione,preferred.numero_versione"
                             + " FROM TON.DISCHI_PRODOTTI d JOIN TON.ARTICOLI a ON"
-                            + " a.articolo_id=d.articolo_id JOIN TON.ESECUZIONI_PIANO e ON"
-                            + " e.esecuzione_id=d.esecuzione_id JOIN TON.PIANI_PRODUZIONE p ON"
+                            + " a.articolo_id=d.articolo_id LEFT JOIN TON.ARTICOLO_STATI ast ON"
+                            + " ast.articolo_stato_id=d.articolo_stato_id LEFT JOIN"
+                            + " TON.ARTICOLI_REVISIONI ah ON ah.articolo_id=ast.articolo_id AND"
+                            + " ah.numero_revisione=ast.numero_revisione JOIN TON.ESECUZIONI_PIANO"
+                            + " e ON e.esecuzione_id=d.esecuzione_id JOIN TON.PIANI_PRODUZIONE p ON"
                             + " p.piano_id=d.piano_id LEFT JOIN TON.CONFIGURAZIONI_PRODOTTO cp ON"
                             + " cp.configurazione_id=d.specifica_prodotto_id JOIN TON.PRODOTTI"
                             + " product ON product.prodotto_id=d.prodotto_id LEFT JOIN"
@@ -54,11 +57,13 @@ public final class LabelRepository {
                                 .getAsJsonObject()
                                 .getAsJsonObject("product");
                 name =
-                        product != null && product.has("name")
+                        product != null && product.has("name") && !product.get("name").isJsonNull()
                                 ? product.get("name").getAsString()
                                 : job.name();
                 line =
-                        product != null && product.has("lineName")
+                        product != null
+                                        && product.has("lineName")
+                                        && !product.get("lineName").isJsonNull()
                                 ? product.get("lineName").getAsString()
                                 : job.line();
             }

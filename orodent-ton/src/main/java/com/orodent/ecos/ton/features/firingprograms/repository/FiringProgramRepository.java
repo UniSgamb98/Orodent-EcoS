@@ -201,7 +201,7 @@ public final class FiringProgramRepository {
         var detail = load(expected.id(), source.id());
         if (detail.entry().latest().editable())
             throw new IllegalArgumentException(
-                    "Esiste già una bozza. Aprila dalla scheda Versioni.");
+                    "Esiste già una bozza. Aprila dalla scheda Storico.");
         var snapshot = detail.selected();
         var draft =
                 new Draft(

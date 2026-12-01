@@ -1,21 +1,13 @@
 package com.orodent.ecos.ton.features.marking.model;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.orodent.ecos.core.math.FormulaProgram;
 import com.orodent.ecos.database.CubatureRuleVersions.Version;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.regex.Pattern;
 
 /** Plain marking text and explicit numeric formatting; no executable template language. */
 public final class MarkingTemplates {
     private MarkingTemplates() {}
-
-    private static final Pattern TOKEN = Pattern.compile("\\{([A-Za-z][A-Za-z0-9_]{0,31})\\}");
 
     public record Field(String name, String label, boolean numeric) {
         @Override
@@ -128,117 +120,36 @@ public final class MarkingTemplates {
         return value;
     }
 
+    private static com.orodent.ecos.database.MarkingText.Template template(Draft draft) {
+        return new com.orodent.ecos.database.MarkingText.Template(
+                draft.text(), draft.ruleId(), draft.decimals(), draft.separator());
+    }
+
     public static List<Field> fields(Version rule) {
-        var fields =
-                new ArrayList<>(
-                        List.of(
-                                new Field("codice_articolo", "Codice articolo", false),
-                                new Field("descrizione_articolo", "Descrizione articolo", false),
-                                new Field("codice_prodotto", "Codice prodotto", false),
-                                new Field("lotto", "Lotto", false),
-                                new Field("numero_batch", "Numero batch del disco", false),
-                                new Field(
-                                        "diametro_nominale",
-                                        "Diametro nominale articolo · mm",
-                                        true),
-                                new Field(
-                                        "altezza_nominale", "Altezza nominale articolo · mm", true),
-                                new Field("D", "Diametro misurato · mm", true),
-                                new Field("Hmedia", "Altezza media misurata · mm", true),
-                                new Field("P", "Peso · g", true)));
-        if (rule != null) {
-            if (!rule.state().equals("APPROVATA"))
-                throw new IllegalArgumentException("Seleziona una regola di cubatura approvata.");
-            for (String name : FormulaProgram.compile(rule.formulas()).outputs()) {
-                if (fields.stream().anyMatch(f -> f.name().equals(name)))
-                    throw new IllegalArgumentException(
-                            "Il risultato "
-                                    + name
-                                    + " coincide con un campo della marcatura. Rinominalo nella"
-                                    + " regola di cubatura.");
-                fields.add(new Field(name, "Risultato calcolato", true));
-            }
-        }
-        return List.copyOf(fields);
+        return com.orodent.ecos.database.MarkingText.fields(rule).stream()
+                .map(f -> new Field(f.name(), f.label(), f.numeric()))
+                .toList();
     }
 
     public static List<String> references(String text) {
-        var names = new LinkedHashSet<String>();
-        var matcher = TOKEN.matcher(text);
-        int end = 0;
-        while (matcher.find()) {
-            checkLiteral(text.substring(end, matcher.start()));
-            names.add(matcher.group(1));
-            end = matcher.end();
-        }
-        checkLiteral(text.substring(end));
-        return List.copyOf(names);
-    }
-
-    private static void checkLiteral(String text) {
-        if (text.indexOf('{') >= 0 || text.indexOf('}') >= 0)
-            throw new IllegalArgumentException("Campo non valido: usa {nome_variabile}.");
+        return com.orodent.ecos.database.MarkingText.references(text);
     }
 
     public static void validate(Draft draft, Version rule) {
-        if (draft.text().isBlank())
-            throw new IllegalArgumentException("Inserisci la scritta da marcare.");
-        if (!Objects.equals(draft.ruleId(), rule == null ? null : rule.id()))
-            throw new IllegalArgumentException("Versione della regola di cubatura non coerente.");
-        var fields = fields(rule);
-        var names = fields.stream().map(Field::name).toList();
-        for (String name : references(draft.text()))
-            if (!names.contains(name))
-                throw new IllegalArgumentException(
-                        "Campo non disponibile: "
-                                + name
-                                + ". Scegli la regola di cubatura o correggi il nome.");
-        for (String name : draft.decimals().keySet())
-            if (fields.stream().noneMatch(f -> f.numeric() && f.name().equals(name)))
-                throw new IllegalArgumentException("Formato numerico non valido per " + name + ".");
+        if (rule != null && !rule.state().equals("APPROVATA"))
+            throw new IllegalArgumentException("Seleziona una regola di cubatura approvata.");
+        com.orodent.ecos.database.MarkingText.validate(template(draft), rule);
     }
 
     public static String render(Draft draft, Version rule, Map<String, ?> values) {
-        validate(draft, rule);
-        var numeric = new HashSet<String>();
-        fields(rule).stream().filter(Field::numeric).forEach(f -> numeric.add(f.name()));
-        var matcher = TOKEN.matcher(draft.text());
-        var result = new StringBuilder();
-        int end = 0;
-        while (matcher.find()) {
-            result.append(draft.text(), end, matcher.start());
-            String name = matcher.group(1);
-            Object value = values.get(name);
-            if (value == null) throw new IllegalArgumentException("Valore mancante: " + name + ".");
-            if (numeric.contains(name)) {
-                if (!(value instanceof BigDecimal number))
-                    throw new IllegalArgumentException("Valore numerico richiesto: " + name + ".");
-                if (number.precision() - number.scale() > 100 || number.scale() > 1000)
-                    throw new IllegalArgumentException("Valore fuori intervallo: " + name + ".");
-                result.append(
-                        number.setScale(
-                                        draft.decimals().getOrDefault(name, 3),
-                                        RoundingMode.HALF_UP)
-                                .toPlainString()
-                                .replace(".", draft.separator()));
-            } else result.append(value);
-            end = matcher.end();
-        }
-        return result.append(draft.text(), end, draft.text().length()).toString();
+        return com.orodent.ecos.database.MarkingText.render(template(draft), rule, values);
     }
 
     public static String formatsJson(Map<String, Integer> formats) {
-        var json = new JsonObject();
-        new TreeMap<>(formats).forEach(json::addProperty);
-        return json.toString();
+        return com.orodent.ecos.database.MarkingText.formatsJson(formats);
     }
 
     public static Map<String, Integer> formats(String json) {
-        var values = new LinkedHashMap<String, Integer>();
-        JsonParser.parseString(json)
-                .getAsJsonObject()
-                .entrySet()
-                .forEach(e -> values.put(e.getKey(), e.getValue().getAsInt()));
-        return Map.copyOf(values);
+        return com.orodent.ecos.database.MarkingText.formats(json);
     }
 }

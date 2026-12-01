@@ -143,7 +143,8 @@ class LabelServiceTest {
                         .findFirst()
                         .orElseThrow()
                         .content());
-        assertThrows(CompletionException.class, () -> service.issue(prepared, null).join());
+        assertEquals("09506000134352", reopened.gtin());
+        assertEquals(issued.data(), service.issue(prepared, null).join().data());
         var altered =
                 new Prepared(
                         reopened,

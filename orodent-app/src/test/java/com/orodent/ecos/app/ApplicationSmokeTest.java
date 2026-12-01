@@ -137,10 +137,7 @@ class ApplicationSmokeTest {
             navigatesTonAreasAndProtectsAnUnsavedProduct(stage);
             managesPowderOxidesAndImmutableTechnicalVersions(stage);
             createsASecondVersionedPowderForRecipes(stage);
-            managesDiskModelsAndImmutableVersions(stage);
-            managesTonCataloguesAndVersionedSpecifications(stage);
-            followsDiskModelUsagesBackToArticles(stage);
-            followsCompositionModelsAndUsages(stage);
+            managesProductVersionsAndSharedHistory(stage, databasePort);
 
             runFx(() -> button(stage, "open-costi-button").fire());
             awaitFx(() -> {
@@ -338,15 +335,21 @@ class ApplicationSmokeTest {
             button(stage,"ton-powder-save").fire();
         });
         awaitFx(() -> powderFeedback(stage,"Bozza salvata"),"La seconda versione deve essere salvata come bozza");
+        openPowderHistory(stage, 1);
+        awaitFx(() -> stage.getScene().lookup("#ton-powder-state") instanceof Label status && status.getText().contains(" · v1 ·"),
+                "Lo storico deve aprire la prima versione della polvere");
         runFx(() -> {
-            var versions=(javafx.scene.control.ComboBox<?>)stage.getScene().lookup("#ton-powder-version");
-            assertEquals(2,versions.getItems().size());versions.getSelectionModel().select(1);
-            stage.getScene().getRoot().applyCss();
-            assertEquals("5,150",oxidePercent(stage,"Y2O3").getText(),"La versione approvata non deve cambiare");
-            assertTrue(oxidePercent(stage,"Y2O3").isDisabled());
-            versions.getSelectionModel().select(0);stage.getScene().getRoot().applyCss();
-            assertEquals("9,350",oxidePercent(stage,"Y2O3").getText());
-            button(stage,"ton-powders-back").fire();
+            powderTab(stage, "Ossidi");
+            assertEquals("5,150", oxidePercent(stage, "Y2O3").getText(), "La versione approvata non deve cambiare");
+            assertTrue(oxidePercent(stage, "Y2O3").isDisabled());
+        });
+        openPowderHistory(stage, 2);
+        awaitFx(() -> stage.getScene().lookup("#ton-powder-state") instanceof Label status && status.getText().contains(" · v2 ·"),
+                "Lo storico deve riaprire la seconda bozza");
+        runFx(() -> {
+            powderTab(stage, "Ossidi");
+            assertEquals("9,350", oxidePercent(stage, "Y2O3").getText());
+            button(stage, "ton-powders-back").fire();
         });
         awaitFx(() -> stage.getScene().lookup("#ton-powders-table") instanceof TableView<?> table && !table.isDisabled() && table.getItems().size()==1,
                 "L'elenco deve conservare la scheda approvata e la nuova bozza");
@@ -365,7 +368,7 @@ class ApplicationSmokeTest {
                 "Le polveri devono restare disponibili dopo la riapertura del modulo");
         runFx(() -> {
             TableView<?> table=(TableView<?>)stage.getScene().lookup("#ton-powders-table");table.getSelectionModel().select(0);
-            button(stage,"ton-powder-open").fire();
+            openSelected(stage, "ton-powders-table");
             button(stage,"ton-home-button").fire();assertHome(stage);
         });
     }
@@ -433,405 +436,7 @@ class ApplicationSmokeTest {
         runFx(() -> button(stage, "ton-home-button").fire());
     }
 
-    private void approvesANewerPowderAfterTheRecipe(Stage stage) throws Exception {
-        runFx(() -> {
-            button(stage, "ton-home-button").fire();
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-powders-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "powders"), "Le polveri devono riaprirsi");
-        runFx(() -> {
-            TableView<?> table = (TableView<?>) stage.getScene().lookup("#ton-powders-table");
-            int selected = -1;
-            for (int i = 0; i < table.getItems().size(); i++)
-                if ("P002".equals(table.getColumns().getFirst().getCellData(i))) selected = i;
-            assertTrue(selected >= 0);
-            table.getSelectionModel().select(selected);
-            button(stage, "ton-powder-open").fire();
-        });
-        awaitFx(() -> powderFeedback(stage, ""), "La scheda della polvere deve aprirsi");
-        runFx(() -> button(stage, "ton-powder-new-version").fire());
-        awaitFx(() -> powderFeedback(stage, "Nuova bozza creata"), "La nuova scheda non deve sostituire quella precedente");
-        runFx(() -> {
-            oxidePercent(stage, "Y2O3").setText("9,400");
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-powder-approve").fire();
-        });
-        awaitFx(() -> powderFeedback(stage, "Scheda approvata"), "Anche la seconda scheda deve essere selezionabile esplicitamente");
-        runFx(() -> {
-            button(stage, "ton-home-button").fire();
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-compositions-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "compositions"), "La ricetta esistente deve riaprirsi");
-        runFx(() -> {
-            ((TableView<?>) stage.getScene().lookup("#ton-compositions-table")).getSelectionModel().selectFirst();
-            button(stage, "ton-compositions-open").fire();
-        });
-        awaitFx(() -> compositionVersionReady(stage, 1), "La ricetta deve conservare la versione originale della polvere");
-        runFx(() -> catalogTab(stage, "composition", "Ricetta per strato"));
-    }
-
-    private void createsCompositionsAndReturnsToTheArticle(Stage stage) throws Exception {
-        runFx(() -> {
-            button(stage, "ton-home-button").fire();
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-nav-technical").fire();
-            button(stage, "ton-tech-compositions-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "compositions"), "Il catalogo delle composizioni deve essere disponibile");
-        runFx(() -> button(stage, "ton-composition-new").fire());
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-product") instanceof javafx.scene.control.ComboBox<?> box
-                && !box.getItems().isEmpty(), "I prodotti devono essere caricati in una ricerca limitata");
-        runFx(() -> {
-            ((javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-composition-product")).getSelectionModel().selectFirst();
-            assertTrue(((Label) stage.getScene().lookup("#ton-composition-inherited")).getText().contains("ZR-MS"));
-            catalogTab(stage, "composition", "Ricetta per strato");
-            button(stage, "ton-composition-ingredient-add").fire();
-            button(stage, "ton-composition-ingredient-add").fire();
-        });
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-ingredient-1-powder") instanceof javafx.scene.control.ComboBox<?> box
-                && box.getItems().size() == 2, "Deve comparire una sola scheda approvata per polvere");
-        runFx(() -> {
-            selectRecipePowder(stage, 1, "P001", 1);
-            selectRecipePowder(stage, 2, "P002", 1);
-            text(stage, "ton-composition-ingredient-1-mass").setText("75");
-            text(stage, "ton-composition-ingredient-2-mass").setText("25");
-            assertEquals("6,200 wt%", ((Label) stage.getScene().lookup("#ton-composition-yttria")).getText());
-            text(stage, "ton-composition-ingredient-2-mass").setText("20");
-            button(stage, "ton-composition-approve").fire();
-            assertTrue(catalogFeedback(stage, "composition", "esattamente 100"));
-            text(stage, "ton-composition-ingredient-2-mass").setText("25");
-            button(stage, "ton-composition-layer-add").fire();
-            button(stage, "ton-composition-ingredient-add").fire();
-            selectRecipePowder(stage, 1, "P001", 1);
-            text(stage, "ton-composition-ingredient-1-mass").setText("100");
-            button(stage, "ton-composition-layer-select-1").fire();
-            assertEquals("75", text(stage, "ton-composition-ingredient-1-mass").getText());
-            catalogTab(stage, "composition", "Riepilogo");
-            TableView<?> oxides = (TableView<?>) stage.getScene().lookup("#ton-composition-oxides");
-            assertEquals("Y2O3", oxides.getColumns().get(0).getCellData(0));
-            assertEquals("6,200 wt%", oxides.getColumns().get(1).getCellData(0));
-            assertTrue(oxides.getColumns().get(1).getCellData(1).toString().contains("Dati parziali"));
-            catalogTab(stage, "composition", "Modelli");
-        });
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-models-table") instanceof TableView<?> table
-                && !table.isDisabled() && table.getItems().isEmpty(), "Un modello monostrato non deve essere proposto per due strati");
-        runFx(() -> ((javafx.scene.control.CheckBox) stage.getScene().lookup("#ton-composition-model-matching")).fire());
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-models-table") instanceof TableView<?> table
-                && !table.isDisabled() && table.getItems().size() == 1, "Il filtro deve mostrare anche la struttura diversa");
-        runFx(() -> {
-            catalogTab(stage, "composition", "Ricetta per strato");
-            button(stage, "ton-composition-save").fire();
-            assertTrue(buttonUnchecked(stage, "ton-home-button").isDisabled());
-        });
-        awaitFx(() -> catalogFeedback(stage, "composition", "Bozza salvata"), "La ricetta deve essere salvata insieme a tutti gli strati");
-        runFx(() -> approveComposition(stage));
-        awaitFx(() -> catalogFeedback(stage, "composition", "Composizione approvata"), "La prima versione deve essere bloccata");
-        approvesANewerPowderAfterTheRecipe(stage);
-        runFx(() -> {
-            assertTrue(text(stage, "ton-composition-ingredient-1-mass").isDisabled());
-            button(stage, "ton-composition-copy").fire();
-        });
-        awaitFx(() -> catalogFeedback(stage, "composition", "Nuova bozza creata"), "La copia deve mantenere le revisioni della polvere scelte");
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-ingredient-1-powder") instanceof javafx.scene.control.ComboBox<?> box
-                && box.getItems().stream().anyMatch(p -> p.toString().contains("P002 · v2")),
-                "Le nuove selezioni devono proporre solo l'ultima scheda approvata");
-        runFx(() -> {
-            var first = (javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-composition-ingredient-1-powder");
-            assertFalse(first.getItems().stream().anyMatch(p -> p.toString().contains("P002 · v1")));
-            assertTrue(((javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-composition-ingredient-2-powder")).getValue().toString().contains("P002 · v1"));
-            assertEquals("6,200 wt%", ((Label) stage.getScene().lookup("#ton-composition-yttria")).getText());
-        });
-        runFx(() -> {
-            button(stage, "ton-composition-layer-select-2").fire();
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-composition-layer-remove").fire();
-            assertEquals("75", text(stage, "ton-composition-ingredient-1-mass").getText());
-            assertTrue(((javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-composition-ingredient-2-powder")).getValue().toString().contains("P002 · v1"));
-            approveComposition(stage);
-        });
-        awaitFx(() -> catalogFeedback(stage, "composition", "Composizione approvata"), "La seconda versione monostrato deve essere approvata");
-        runFx(() -> selectCompositionVersion(stage, 1));
-        awaitFx(() -> compositionVersionReady(stage, 1), "La prima versione deve conservare entrambi gli strati");
-        runFx(() -> {
-            assertNotNull(stage.getScene().lookup("#ton-composition-layer-select-2"));
-            assertTrue(text(stage, "ton-composition-ingredient-1-mass").isDisabled());
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-composition-retire").fire();
-        });
-        awaitFx(() -> catalogFeedback(stage, "composition", "Versione ritirata"), "La prima versione deve rimanere nello storico");
-        runFx(() -> selectCompositionVersion(stage, 2));
-        awaitFx(() -> compositionVersionReady(stage, 2), "La versione approvata v2 deve riaprirsi");
-        runFx(() -> button(stage, "ton-composition-copy").fire());
-        awaitFx(() -> catalogFeedback(stage, "composition", "Nuova bozza creata"), "La terza versione deve essere una bozza separata");
-        runFx(() -> {
-            text(stage, "ton-composition-ingredient-1-mass").setText("80");
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.NO));
-            button(stage, "ton-home-button").fire();
-            assertEquals("80", text(stage, "ton-composition-ingredient-1-mass").getText());
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-composition-cancel").fire();
-            assertEquals("75", text(stage, "ton-composition-ingredient-1-mass").getText());
-            button(stage, "ton-home-button").fire();
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-articles-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "articles"), "Gli articoli devono riaprirsi");
-        runFx(() -> {
-            ((TableView<?>) stage.getScene().lookup("#ton-articles-table")).getSelectionModel().selectFirst();
-            button(stage, "ton-article-edit").fire();
-        });
-        awaitFx(() -> stage.getScene().lookup("#ton-article-heading") instanceof Label l && l.getText().contains(PRODUCT_CODE), "L'articolo deve riaprirsi senza perdere l'anagrafica");
-        runFx(() -> catalogTab(stage, "article", "Specifiche di produzione"));
-    }
-
-    private static void selectRecipePowder(Stage stage, int row, String code, int version) {
-        stage.getScene().getRoot().applyCss();
-        var box = (javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-composition-ingredient-" + row + "-powder");
-        for (int i = 0; i < box.getItems().size(); i++) {
-            if (box.getItems().get(i).toString().startsWith(code + " · v" + version + " ·")) {
-                box.getSelectionModel().select(i);
-                return;
-            }
-        }
-        throw new AssertionError("Revisione polvere non trovata: " + code + " v" + version);
-    }
-
-    private static void approveComposition(Stage stage) {
-        Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-        button(stage, "ton-composition-approve").fire();
-    }
-
-    private static void selectCompositionVersion(Stage stage, int number) {
-        var box = (javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-composition-version");
-        for (int i = 0; i < box.getItems().size(); i++) {
-            if (box.getItems().get(i).toString().startsWith("v" + number + " ·")) {
-                box.getSelectionModel().select(i);
-                return;
-            }
-        }
-        throw new AssertionError("Versione composizione non trovata: " + number);
-    }
-
-    private static boolean compositionVersionReady(Stage stage, int number) {
-        return stage.getScene().lookup("#ton-composition-status") instanceof Label l && l.getText().startsWith("v" + number + " ·");
-    }
-
-    private void followsCompositionModelsAndUsages(Stage stage) throws Exception {
-        runFx(() -> {
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-compositions-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "compositions"), "Le composizioni devono essere conservate dopo la riapertura");
-        runFx(() -> {
-            ((TableView<?>) stage.getScene().lookup("#ton-compositions-table")).getSelectionModel().selectFirst();
-            button(stage, "ton-compositions-open").fire();
-        });
-        awaitFx(() -> compositionVersionReady(stage, 3), "La bozza corrente deve riaprirsi");
-        runFx(() -> catalogTab(stage, "composition", "Modelli"));
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-models-table") instanceof TableView<?> table
-                && !table.isDisabled() && table.getItems().size() == 1, "Il modello con strati corrispondenti deve essere raggiungibile");
-        runFx(() -> button(stage, "ton-composition-models-open").fire());
-        awaitFx(() -> modelVersionReady(stage, 2), "Apri modello deve raggiungere la versione precisa");
-        runFx(() -> {
-            button(stage, "ton-home-button").fire();
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-compositions-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "compositions"), "Le composizioni devono riaprirsi");
-        runFx(() -> {
-            ((TableView<?>) stage.getScene().lookup("#ton-compositions-table")).getSelectionModel().selectFirst();
-            button(stage, "ton-compositions-open").fire();
-        });
-        awaitFx(() -> compositionVersionReady(stage, 3), "La bozza deve ricaricarsi");
-        runFx(() -> selectCompositionVersion(stage, 2));
-        awaitFx(() -> compositionVersionReady(stage, 2), "La versione usata nelle specifiche deve essere v2");
-        runFx(() -> catalogTab(stage, "composition", "Utilizzi"));
-        awaitFx(() -> stage.getScene().lookup("#ton-composition-usages-table") instanceof TableView<?> table
-                && !table.isDisabled() && table.getItems().size() == 2, "Gli utilizzi devono leggere i collegamenti reali alle specifiche");
-        runFx(() -> button(stage, "ton-composition-usages-open").fire());
-        awaitFx(() -> stage.getScene().lookup("#ton-article-heading") instanceof Label l && l.getText().contains(PRODUCT_CODE), "Apri articolo deve seguire il collegamento conservato");
-        runFx(() -> button(stage, "ton-home-button").fire());
-    }
-
-    private void managesDiskModelsAndImmutableVersions(Stage stage) throws Exception {
-        runFx(() -> {
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-nav-technical").fire();
-            button(stage, "ton-tech-models-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "models"), "I modelli devono essere raggiungibili da Dati tecnici");
-        runFx(() -> {
-            button(stage, "ton-model-new").fire();
-            fillModelParameters(stage, "SMOKE-98");
-            catalogTab(stage, "model", "Sovramateriali");
-            text(stage, "ton-model-top").setText("1");
-            text(stage, "ton-model-bottom").setText("0,5");
-            button(stage, "ton-model-range-add").fire();
-            text(stage, "ton-model-range-1-from").setText("10");
-            text(stage, "ton-model-range-1-to").setText("18");
-            text(stage, "ton-model-range-1-top").setText("1");
-            text(stage, "ton-model-range-1-bottom").setText("0,5");
-            button(stage, "ton-model-range-add").fire();
-            text(stage, "ton-model-range-2-from").setText("17");
-            text(stage, "ton-model-range-2-to").setText("26");
-            text(stage, "ton-model-range-2-top").setText("1,5");
-            text(stage, "ton-model-range-2-bottom").setText("0,8");
-            button(stage, "ton-model-save").fire();
-            assertTrue(catalogFeedback(stage, "model", "sovrapporsi"));
-            text(stage, "ton-model-range-2-from").setText("18");
-            catalogTab(stage, "model", "Strati");
-            text(stage, "ton-model-layer-1").setText("60");
-            button(stage, "ton-model-layer-add").fire();
-            assertEquals("60", text(stage, "ton-model-layer-1").getText());
-            button(stage, "ton-model-layer-add").fire();
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-model-layer-distribute").fire();
-            assertEquals("33,3333", text(stage, "ton-model-layer-1").getText());
-            assertEquals("33,3334", text(stage, "ton-model-layer-3").getText());
-            button(stage, "ton-model-layer-remove-3").fire();
-            text(stage, "ton-model-layer-1").setText("60");
-            text(stage, "ton-model-layer-2").setText("40");
-            button(stage, "ton-model-layer-down-1").fire();
-            assertEquals("40", text(stage, "ton-model-layer-1").getText());
-            button(stage, "ton-model-layer-up-2").fire();
-            assertTrue(((Label) stage.getScene().lookup("#ton-model-layer-total")).getText().contains("100%"));
-            assertNotNull(stage.getScene().lookup("#ton-model-preview-stack"));
-            button(stage, "ton-model-save").fire();
-            assertTrue(buttonUnchecked(stage, "ton-home-button").isDisabled());
-        });
-        awaitFx(() -> catalogFeedback(stage, "model", "Bozza salvata"), "Il modello e le sue fasce devono essere salvati");
-        runFx(() -> {
-            text(stage, "ton-model-layer-2").setText("35");
-            button(stage, "ton-model-approve").fire();
-            assertTrue(catalogFeedback(stage, "model", "totale esatto 100"));
-            text(stage, "ton-model-layer-2").setText("40");
-            approveModel(stage);
-        });
-        awaitFx(() -> catalogFeedback(stage, "model", "Modello approvato"), "La prima versione del modello deve essere approvata");
-        runFx(() -> {
-            assertTrue(text(stage, "ton-model-layer-1").isDisabled());
-            button(stage, "ton-model-copy").fire();
-        });
-        awaitFx(() -> catalogFeedback(stage, "model", "Nuova bozza creata"), "La copia deve creare v2 senza modificare v1");
-        runFx(() -> {
-            assertEquals("60", text(stage, "ton-model-layer-1").getText());
-            button(stage, "ton-model-layer-remove-2").fire();
-            text(stage, "ton-model-layer-1").setText("100");
-            approveModel(stage);
-        });
-        awaitFx(() -> catalogFeedback(stage, "model", "Modello approvato"), "La seconda versione deve essere monostrato");
-        runFx(() -> selectModelVersion(stage, 1));
-        awaitFx(() -> modelVersionReady(stage, 1), "La versione precedente deve riaprirsi dal DB");
-        runFx(() -> {
-            assertEquals("60", text(stage, "ton-model-layer-1").getText());
-            assertEquals("40", text(stage, "ton-model-layer-2").getText());
-            assertTrue(text(stage, "ton-model-layer-2").isDisabled());
-            catalogTab(stage, "model", "Sovramateriali");
-            assertEquals("18", text(stage, "ton-model-range-2-from").getText());
-            assertTrue(text(stage, "ton-model-range-2-from").isDisabled());
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-model-retire").fire();
-        });
-        awaitFx(() -> catalogFeedback(stage, "model", "Versione ritirata"), "La prima versione deve rimanere nello storico");
-        runFx(() -> selectModelVersion(stage, 2));
-        awaitFx(() -> modelVersionReady(stage, 2), "La versione approvata corrente deve riaprirsi");
-        runFx(() -> button(stage, "ton-model-copy").fire());
-        awaitFx(() -> catalogFeedback(stage, "model", "Nuova bozza creata"), "La terza versione deve essere una bozza separata");
-        runFx(() -> {
-            text(stage, "ton-model-layer-1");
-            button(stage, "ton-model-layer-add").fire();
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.NO));
-            button(stage, "ton-home-button").fire();
-            assertNotNull(stage.getScene().lookup("#ton-model-editor"));
-            button(stage, "ton-model-layer-remove-2").fire();
-            button(stage, "ton-model-back").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "models"), "L'elenco deve riaprire senza perdere le versioni");
-        runFx(() -> {
-            TableView<?> table = (TableView<?>) stage.getScene().lookup("#ton-models-table");
-            assertEquals(1, table.getItems().size());
-            assertEquals("v2", table.getColumns().get(3).getCellData(0));
-            assertEquals("v3", table.getColumns().get(4).getCellData(0));
-            button(stage, "ton-model-new").fire();
-            fillModelParameters(stage, "DELETE-ME");
-            button(stage, "ton-model-save").fire();
-        });
-        awaitFx(() -> catalogFeedback(stage, "model", "Bozza salvata"), "Una bozza inutilizzata deve poter essere eliminata");
-        runFx(() -> {
-            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-            button(stage, "ton-model-delete").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "models")
-                && ((TableView<?>) stage.getScene().lookup("#ton-models-table")).getItems().size() == 1,
-                "L'eliminazione deve conservare l'altro modello e tutte le sue versioni");
-        runFx(() -> {
-            button(stage, "ton-home-button").fire();
-            assertHome(stage);
-        });
-    }
-
-    private static void fillModelParameters(Stage stage, String code) {
-        text(stage, "ton-model-code").setText(code);
-        text(stage, "ton-model-diameter").setText("98");
-        text(stage, "ton-model-pressure").setText("1000");
-        text(stage, "ton-model-grams").setText("20");
-    }
-
-    private static void approveModel(Stage stage) {
-        Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-        button(stage, "ton-model-approve").fire();
-    }
-
-    private static void selectModelVersion(Stage stage, int number) {
-        var box = (javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-model-version");
-        for (int i = 0; i < box.getItems().size(); i++) {
-            if (box.getItems().get(i).toString().startsWith("v" + number + " ·")) {
-                box.getSelectionModel().select(i);
-                return;
-            }
-        }
-        throw new AssertionError("Versione del modello non trovata: " + number);
-    }
-
-    private static boolean modelVersionReady(Stage stage, int number) {
-        Node status = stage.getScene().lookup("#ton-model-status");
-        return status instanceof Label l && l.getText().startsWith("v" + number + " ·");
-    }
-
-    private void followsDiskModelUsagesBackToArticles(Stage stage) throws Exception {
-        runFx(() -> {
-            button(stage, "open-ton-button").fire();
-            button(stage, "ton-models-button").fire();
-        });
-        awaitFx(() -> catalogLoaded(stage, "models"), "Il modello deve essere conservato dopo la riapertura");
-        runFx(() -> {
-            ((TableView<?>) stage.getScene().lookup("#ton-models-table")).getSelectionModel().selectFirst();
-            button(stage, "ton-models-open").fire();
-        });
-        awaitFx(() -> modelVersionReady(stage, 3), "La bozza più recente deve aprirsi");
-        runFx(() -> selectModelVersion(stage, 2));
-        awaitFx(() -> modelVersionReady(stage, 2), "Le specifiche devono puntare alla versione approvata v2");
-        runFx(() -> catalogTab(stage, "model", "Utilizzi"));
-        awaitFx(() -> stage.getScene().lookup("#ton-model-usages-table") instanceof TableView<?> table
-                        && !table.isDisabled() && table.getItems().size() == 2,
-                "Gli utilizzi devono mostrare le due specifiche collegate alla versione precisa");
-        runFx(() -> {
-            TableView<?> table = (TableView<?>) stage.getScene().lookup("#ton-model-usages-table");
-            assertEquals(PRODUCT_CODE, table.getColumns().get(0).getCellData(0));
-            table.getSelectionModel().selectFirst();
-            button(stage, "ton-model-usages-open").fire();
-        });
-        awaitFx(() -> stage.getScene().lookup("#ton-article-heading") instanceof Label heading
-                && heading.getText().contains(PRODUCT_CODE), "Apri articolo deve aprire la scheda collegata");
-        runFx(() -> {
-            button(stage, "ton-home-button").fire();
-            assertHome(stage);
-        });
-    }
-
-    private void managesTonCataloguesAndVersionedSpecifications(Stage stage)
+    private void managesProductVersionsAndSharedHistory(Stage stage, int databasePort)
             throws Exception {
         runFx(
                 () -> {
@@ -858,7 +463,7 @@ class ApplicationSmokeTest {
                     button(stage, "ton-line-save").fire();
                 });
         awaitFx(
-                () -> catalogFeedback(stage, "line", "Revisione salvata"),
+                () -> catalogFeedback(stage, "line", "Modifiche salvate"),
                 "La correzione deve creare una revisione");
         runFx(() -> catalogTab(stage, "line", "Storico"));
         awaitFx(
@@ -935,130 +540,111 @@ class ApplicationSmokeTest {
         awaitFx(
                 () -> catalogFeedback(stage, "article", "Anagrafica creata"),
                 "L'articolo deve essere salvabile senza configurazione");
-        runFx(() -> catalogTab(stage, "article", "Specifiche di produzione"));
-        awaitFx(
-                () ->
-                        stage.getScene().lookup("#ton-article-spec-save") instanceof Button b
-                                && !b.isDisabled(),
-                "La sezione specifiche deve caricarsi anche senza composizioni e modelli");
-        runFx(
-                () -> {
-                    button(stage, "ton-article-spec-save").fire();
-                    assertTrue(catalogFeedback(stage, "article", "Seleziona composizione"));
-                });
-        createsCompositionsAndReturnsToTheArticle(stage);
-        runFx(() -> button(stage, "ton-article-spec-refresh").fire());
-        awaitFx(
-                () ->
-                        stage.getScene().lookup("#ton-article-spec-composition")
-                                        instanceof javafx.scene.control.ComboBox<?> c
-                                && !c.getItems().isEmpty()
-                                && !c.isDisabled(),
-                "Le composizioni approvate devono essere selezionabili");
-        runFx(
-                () -> {
-                    ((javafx.scene.control.ComboBox<?>)
-                                    stage.getScene().lookup("#ton-article-spec-composition"))
-                            .getSelectionModel()
-                            .selectFirst();
-                    ((javafx.scene.control.ComboBox<?>)
-                                    stage.getScene().lookup("#ton-article-spec-model"))
-                            .getSelectionModel()
-                            .selectFirst();
-                    text(stage, "ton-article-spec-calculation").setText("dosi-v1");
-                    button(stage, "ton-article-spec-save").fire();
-                });
-        awaitFx(
-                () -> catalogFeedback(stage, "article", "Bozza salvata"),
-                "La specifica deve essere salvata in bozza");
-        awaitFx(
-                () -> !buttonUnchecked(stage, "ton-article-spec-approve").isDisabled(),
-                "La bozza deve ricaricarsi");
-        runFx(
-                () -> {
-                    Platform.runLater(
-                            () -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-                    button(stage, "ton-article-spec-approve").fire();
-                });
-        awaitFx(
-                () -> catalogFeedback(stage, "article", "Versione approvata"),
-                "La specifica deve essere approvata");
-        awaitFx(
-                () ->
-                        stage.getScene().lookup("#ton-article-spec-calculation")
-                                        instanceof javafx.scene.control.TextField f
-                                && f.isDisabled(),
-                "I dati approvati devono essere in sola lettura");
-        // Approval feedback precedes the asynchronous refresh of the specification actions.
-        awaitFx(
-                () -> !buttonUnchecked(stage, "ton-article-spec-copy").isDisabled(),
-                "La versione approvata deve aver terminato il ricaricamento");
-        runFx(() -> button(stage, "ton-article-spec-copy").fire());
-        awaitFx(
-                () -> catalogFeedback(stage, "article", "Nuova bozza"),
-                "La versione approvata deve essere copiabile");
-        awaitFx(
-                () -> !text(stage, "ton-article-spec-calculation").isDisabled(),
-                "La nuova bozza deve essere modificabile");
-        runFx(
-                () -> {
-                    text(stage, "ton-article-spec-calculation").setText("dosi-v2");
-                    button(stage, "ton-article-spec-save").fire();
-                });
-        awaitFx(
-                () -> catalogFeedback(stage, "article", "Bozza salvata"),
-                "La nuova versione deve essere salvata");
-        awaitFx(
-                () ->
-                        stage.getScene().lookup("#ton-article-spec-version")
-                                        instanceof javafx.scene.control.ComboBox<?> v
-                                && v.getItems().size() == 2,
-                "Entrambe le versioni devono restare disponibili");
-        runFx(
-                () -> {
-                    ((javafx.scene.control.ComboBox<?>)
-                                    stage.getScene().lookup("#ton-article-spec-version"))
-                            .getSelectionModel()
-                            .select(1);
-                    assertEquals("dosi-v1", text(stage, "ton-article-spec-calculation").getText());
-                    assertTrue(text(stage, "ton-article-spec-calculation").isDisabled());
-                    catalogTab(stage, "article", "Anagrafica");
-                    Platform.runLater(
-                            () -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
-                    button(stage, "ton-article-archive").fire();
-                });
-        awaitFx(
-                () -> catalogFeedback(stage, "article", "Stato aggiornato"),
-                "L'articolo deve essere archiviato conservando le versioni");
-        runFx(
-                () -> {
-                    button(stage, "ton-home-button").fire();
-                    assertHome(stage);
-                    button(stage, "open-ton-button").fire();
-                    button(stage, "ton-articles-button").fire();
-                });
-        awaitFx(() -> catalogLoaded(stage, "articles"), "Il catalogo articoli deve riaprirsi");
-        runFx(
-                () ->
-                        ((javafx.scene.control.CheckBox)
-                                        stage.getScene().lookup("#ton-articles-include-inactive"))
-                                .fire());
-        awaitFx(
-                () ->
-                        stage.getScene().lookup("#ton-articles-table") instanceof TableView<?> t
-                                && !t.isDisabled()
-                                && t.getItems().size() == 1,
-                "L'articolo archiviato deve essere conservato");
-        runFx(
-                () -> {
-                    TableView<?> table =
-                            (TableView<?>) stage.getScene().lookup("#ton-articles-table");
-                    assertEquals(PRODUCT_CODE, table.getColumns().get(0).getCellData(0));
-                    table.getSelectionModel().selectFirst();
-                    button(stage, "ton-article-edit").fire();
-                    button(stage, "ton-home-button").fire();
-                    assertHome(stage);
-                });
+        // Detailed editor interactions are tested in the TON module. This application-level
+        // smoke verifies the shared database, the product aggregate and inherited history.
+        ConnectionProvider db = smokeConnections(databasePort);
+        TonSmokeFixtures.prepareTechnicalData(db);
+        runFx(() -> button(stage, "ton-article-open-parent").fire());
+        awaitFx(() -> stage.getScene().lookup("#ton-product-code") instanceof javafx.scene.control.TextField code && code.getText().equals("ZR-MSA2"),
+                "L'articolo deve aprire il proprio prodotto");
+        runFx(() -> catalogTab(stage, "product", "Specifiche di produzione"));
+        awaitFx(() -> stage.getScene().lookup("#ton-product-spec-composition")
+                instanceof javafx.scene.control.ComboBox<?> box && box.getItems().size() == 1,
+                "Il prodotto deve leggere le scelte tecniche dal database condiviso");
+        runFx(() -> {
+            for (String id : List.of("composition", "model", "calculation"))
+                ((javafx.scene.control.ComboBox<?>) stage.getScene().lookup("#ton-product-spec-" + id))
+                        .getSelectionModel().selectFirst();
+            button(stage, "ton-product-spec-save").fire();
+        });
+        awaitFx(() -> catalogFeedback(stage, "product", "Bozza salvata"),
+                "Anagrafica e specifiche devono completare la stessa bozza");
+        awaitFx(() -> !buttonUnchecked(stage, "ton-product-spec-approve").isDisabled(),
+                "La bozza deve aver terminato il caricamento");
+        runFx(() -> {
+            Platform.runLater(() -> respondToProductDiscard(javafx.scene.control.ButtonType.YES));
+            button(stage, "ton-product-spec-approve").fire();
+        });
+        closeApprovalReport();
+        awaitFx(() -> catalogFeedback(stage, "product", "Versione approvata"),
+                "L'approvazione deve attivare la versione del prodotto");
+        runFx(() -> {
+            catalogTab(stage, "product", "Anagrafica");
+            ((javafx.scene.control.TextArea) stage.getScene().lookup("#ton-product-notes")).setText("Nuova versione diretta");
+            button(stage, "ton-product-save").fire();
+        });
+        awaitFx(() -> catalogFeedback(stage, "product", "Bozza prodotto salvata"),
+                "Una modifica anagrafica deve preparare la seconda versione");
+        runFx(() -> button(stage, "ton-product-approve").fire());
+        closeApprovalReport();
+        var report = TonSmokeFixtures.approveNextMouldDiameter(db);
+        assertEquals(3, report.revisions().size(), "Stampo → modello → prodotto → articolo");
+        TonSmokeFixtures.assertEffectiveReferences(db);
+        runFx(() -> {
+            button(stage, "ton-home-button").fire();
+            button(stage, "open-ton-button").fire();
+            button(stage, "ton-products-button").fire();
+        });
+        awaitFx(() -> catalogLoaded(stage, "products"), "Il prodotto deve riaprirsi dal database condiviso");
+        runFx(() -> {
+            ((TableView<?>) stage.getScene().lookup("#ton-products-table")).getSelectionModel().selectFirst();
+            openSelected(stage, "ton-products-table");
+        });
+        awaitFx(() -> stage.getScene().lookup("#ton-product-code") instanceof javafx.scene.control.TextField code && code.getText().equals("ZR-MSA2"),
+                "La scheda deve leggere l'aggiornamento ereditato");
+        runFx(() -> catalogTab(stage, "product", "Storico"));
+        awaitFx(() -> stage.getScene().lookup("#ton-product-history-table") instanceof TableView<?> table
+                && !table.isDisabled() && table.getItems().size() == 3,
+                "Il prodotto deve avere v1 r1, v2 r1 e v2 r2");
+        runFx(() -> {
+            var table = (TableView<?>) stage.getScene().lookup("#ton-product-history-table");
+            assertEquals(List.of("Versione", "Revisione", "Origine", "Data"),
+                    table.getColumns().stream().map(c -> c.getText()).toList());
+            assertEquals("v2", table.getColumns().get(0).getCellData(0));
+            assertEquals("r2", table.getColumns().get(1).getCellData(0));
+            assertTrue(table.getColumns().get(2).getCellData(0).toString().contains("Stampo"));
+            button(stage, "ton-home-button").fire();
+            assertHome(stage);
+        });
+    }
+
+    private void openPowderHistory(Stage stage, int version) throws Exception {
+        runFx(() -> powderTab(stage, "Storico"));
+        awaitFx(() -> stage.getScene().lookup("#ton-powder-history") instanceof TableView<?> table
+                && !table.isDisabled() && table.getItems().size() == 2,
+                "Lo storico comune deve contenere due versioni");
+        runFx(() -> {
+            var table = (TableView<?>) stage.getScene().lookup("#ton-powder-history");
+            for (int i = 0; i < table.getItems().size(); i++) {
+                if (("v" + version).equals(table.getColumns().getFirst().getCellData(i))) {
+                    table.getSelectionModel().select(i);
+                    table.getOnKeyPressed().handle(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+                            KeyCode.ENTER, false, false, false, false));
+                    return;
+                }
+            }
+            fail("Versione polvere non presente nello storico: " + version);
+        });
+    }
+
+    private void closeApprovalReport() throws Exception {
+        awaitFx(() -> javafx.stage.Window.getWindows().stream().filter(javafx.stage.Window::isShowing)
+                .anyMatch(window -> window.getScene() != null
+                        && window.getScene().lookup("#ton-approval-report") != null),
+                "L'approvazione deve comunicare le revisioni create");
+        runFx(() -> {
+            var dialog = activeDialog();
+            assertEquals("ton-approval-report", dialog.getId());
+            ((Button) dialog.lookupButton(javafx.scene.control.ButtonType.CLOSE)).fire();
+        });
+    }
+
+    private static void openSelected(Stage stage, String tableId) {
+        var table = (TableView<?>) stage.getScene().lookup("#" + tableId);
+        assertNotNull(table);
+        assertNotNull(table.getSelectionModel().getSelectedItem());
+        table.getOnKeyPressed().handle(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+                KeyCode.ENTER, false, false, false, false));
     }
 
     private static boolean catalogLoaded(Stage stage, String plural) {
@@ -1088,8 +674,8 @@ class ApplicationSmokeTest {
         return (Button) stage.getScene().lookup("#" + id);
     }
 
-    private void importRepresentativeData(int databasePort) throws Exception {
-        ConnectionProvider connections = () -> {
+    private static ConnectionProvider smokeConnections(int databasePort) {
+        return () -> {
             try {
                 return DriverManager.getConnection(
                         "jdbc:derby://127.0.0.1:" + databasePort + "/" + DatabaseConfiguration.DATABASE_NAME,
@@ -1098,6 +684,10 @@ class ApplicationSmokeTest {
                 throw new IllegalStateException("Impossibile collegarsi al database della prova", failure);
             }
         };
+    }
+
+    private void importRepresentativeData(int databasePort) throws Exception {
+        ConnectionProvider connections = smokeConnections(databasePort);
         Path customers = databaseHome.resolve("clienti.csv");
         Files.writeString(customers, """
                 Codice;ISO_CODE;Categoria;PriceList;Agente;MA_CustSupp_CustSuppKind;Ragione sociale

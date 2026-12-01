@@ -190,6 +190,16 @@ public final class DatabaseSchema {
                     36,
                     "Technical history, functional revisions and mould diameter versions",
                     "/database/migrations/V36__technical_history_and_revisions.sql");
+    private static final SchemaMigration PRODUCT_VERSIONS =
+            new SchemaMigration(
+                    37,
+                    "Unified product metadata and production versions",
+                    "/database/migrations/V37__unified_product_versions.sql");
+    private static final SchemaMigration DISC_TRACEABILITY =
+            new SchemaMigration(
+                    38,
+                    "Frozen article states, lot disc numbers and immutable markings",
+                    "/database/migrations/V38__disc_traceability.sql");
     private static final List<SchemaMigration> MIGRATIONS =
             List.of(
                     BASELINE,
@@ -227,7 +237,9 @@ public final class DatabaseSchema {
                     DISC_MEASUREMENTS,
                     LABELS,
                     SPECIFICATION_MARKING,
-                    TECHNICAL_HISTORY);
+                    TECHNICAL_HISTORY,
+                    PRODUCT_VERSIONS,
+                    DISC_TRACEABILITY);
     static final String INCOMPATIBLE_SCHEMA = "XEC01";
     private static final List<Column> CUSTOMERS =
             List.of(
@@ -332,6 +344,8 @@ public final class DatabaseSchema {
                                 AvailabilityWarehouseMigration.apply(connection);
                             if (migration.version() == CONFIRMED_OUTPUT.version())
                                 ProducedDiscs.upgradePrepared(connection);
+                            if (migration.version() == DISC_TRACEABILITY.version())
+                                DiscTraceability.migrate(connection);
                             if (migration.version() == TECHNICAL_HISTORY.version())
                                 TechnicalHistoryMigration.apply(connection);
                             recordMigration(connection, "ECOS", migration);
@@ -410,6 +424,8 @@ public final class DatabaseSchema {
                 ProductSpecificationSchema.verify(connection);
             if (version >= SUPPLIERS.version()) SupplierSchema.verify(connection);
             if (version >= TECHNICAL_HISTORY.version()) TechnicalHistorySchema.verify(connection);
+            if (version >= PRODUCT_VERSIONS.version()) ProductVersions.verifySchema(connection);
+            if (version >= DISC_TRACEABILITY.version()) DiscTraceability.verifySchema(connection);
             if (version >= AVAILABILITY.version()) AvailabilitySchema.verify(connection);
             if (version >= CRM_AUDIT.version()) CrmAuditMigration.verify(connection);
             if (version >= AVAILABILITY_WAREHOUSES.version())

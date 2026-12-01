@@ -19,8 +19,8 @@ public final class SpecificationRepository {
             """
 SELECT c.*,p.numero_versione AS composition_version,p.numero_revisione AS composition_revision,m.codice AS model_code,m.numero_versione AS model_version,m.numero_revisione AS model_revision,
        a.configurazione_predefinita_id AS preferred_id, et.codice AS et_code,et.numero_versione AS et_version,et.nome AS et_name, CASE WHEN TRIM(mm.nome)='' THEN mv.nome ELSE mm.nome END AS marking_name,mm.codice AS marking_code,mv.numero_versione AS marking_version,mv.numero_revisione AS marking_revision
-FROM TON.CONFIGURAZIONI_PRODOTTO c JOIN TON.COMPOSIZIONI p ON p.composizione_id=c.composizione_id
-JOIN TON.MODELLI_DISCO m ON m.modello_id=c.modello_id JOIN TON.PRODOTTI a ON a.prodotto_id=c.prodotto_id
+FROM TON.CONFIGURAZIONI_PRODOTTO c LEFT JOIN TON.COMPOSIZIONI p ON p.composizione_id=c.composizione_id
+LEFT JOIN TON.MODELLI_DISCO m ON m.modello_id=c.modello_id JOIN TON.PRODOTTI a ON a.prodotto_id=c.prodotto_id
 LEFT JOIN TON.MODELLI_DOCUMENTO et ON et.modello_documento_id=c.etichetta_modello_id
 LEFT JOIN TON.MARCATURA_VERSIONI mv ON mv.marcatura_versione_id=c.marcatura_versione_id
 LEFT JOIN TON.MODELLI_MARCATURA mm ON mm.modello_id=mv.modello_id
@@ -131,45 +131,21 @@ LEFT JOIN TON.MODELLI_MARCATURA mm ON mm.modello_id=mv.modello_id
     }
 
     public long insert(Product product, SpecificationDraft draft) throws SQLException {
-        if (count(
-                        "SELECT COUNT(*) FROM TON.CONFIGURAZIONI_PRODOTTO WHERE prodotto_id=? AND"
-                                + " stato='BOZZA'",
-                        product.id())
-                > 0)
-            throw invalid("Esiste già una bozza: aprila prima di creare un'altra versione.");
-        int number =
-                Math.addExact(
-                        (int)
-                                count(
-                                        "SELECT COALESCE(MAX(numero_versione),0) FROM"
-                                            + " TON.CONFIGURAZIONI_PRODOTTO WHERE prodotto_id=?",
-                                        product.id()),
-                        1);
-        try (var q =
-                connection.prepareStatement(
-                        "INSERT INTO"
-                            + " TON.CONFIGURAZIONI_PRODOTTO(prodotto_id,numero_versione,composizione_id,modello_id,versione_calcolo,note,calcolo_versione_id,etichetta_modello_id,marcatura_versione_id)"
-                            + " VALUES (?,?,?,?,?,?,?,?,?)",
-                        Statement.RETURN_GENERATED_KEYS)) {
-            q.setLong(1, product.id());
-            q.setInt(2, number);
-            q.setLong(3, draft.compositionId());
-            q.setLong(4, draft.modelId());
-            q.setString(5, draft.calculation());
-            q.setString(6, draft.notes());
-            q.setLong(
-                    7,
-                    draft.calculationVersionId() == null
-                            ? resolveCalculation(draft).calculationVersionId()
-                            : draft.calculationVersionId());
-            q.setObject(8, draft.labelTemplateId(), Types.BIGINT);
-            q.setObject(9, draft.markingVersionId(), Types.BIGINT);
-            q.executeUpdate();
-            try (var keys = q.getGeneratedKeys()) {
-                if (!keys.next()) throw new SQLException("ID configurazione non disponibile.");
-                return keys.getLong(1);
-            }
+        var current = com.orodent.ecos.database.ProductVersions.editing(connection, product.id());
+        if (current != null && current.draft()) {
+            // The first metadata-only draft is completed by the specification editor.
+            var spec = load(current.id());
+            if (spec.compositionId() > 0 || spec.modelId() > 0)
+                throw invalid("Esiste già una bozza: aprila prima di creare un'altra versione.");
+            return current.id();
         }
+        return com.orodent.ecos.database.ProductVersions.create(
+                        connection,
+                        product.id(),
+                        product.defaultSpecification(),
+                        com.orodent.ecos.database.ProductVersions.currentMetadata(
+                                connection, product.id()))
+                .id();
     }
 
     public void update(
@@ -466,16 +442,20 @@ WHERE configurazione_id=? AND prodotto_id=? AND versione_modifica=? AND stato='B
                 r.getInt("versione_modifica"),
                 r.getString("stato"),
                 r.getLong("composizione_id"),
-                "Composizione v"
-                        + r.getInt("composition_version")
-                        + " · r"
-                        + r.getInt("composition_revision"),
+                r.getObject("composizione_id") == null
+                        ? null
+                        : "Composizione v"
+                                + r.getInt("composition_version")
+                                + " · r"
+                                + r.getInt("composition_revision"),
                 r.getLong("modello_id"),
-                r.getString("model_code")
-                        + " · v"
-                        + r.getInt("model_version")
-                        + " · r"
-                        + r.getInt("model_revision"),
+                r.getObject("modello_id") == null
+                        ? null
+                        : r.getString("model_code")
+                                + " · v"
+                                + r.getInt("model_version")
+                                + " · r"
+                                + r.getInt("model_revision"),
                 r.getString("versione_calcolo"),
                 r.getString("note"),
                 date == null ? null : date.toLocalDateTime(),

@@ -22,7 +22,7 @@ public final class CatalogEditorView extends TechnicalDetailView {
     private final CatalogHistoryView history;
     private final SpecificationsView specifications;
     private final Map<Tab, Sheet> sheets = new HashMap<>();
-    private final Button save, cancel, archive, delete, parent;
+    private final Button save, approve, cancel, archive, delete, parent;
     private final Label status = CatalogUi.hint("");
     private boolean updating;
 
@@ -46,6 +46,8 @@ public final class CatalogEditorView extends TechnicalDetailView {
                         base + "-open-parent",
                         false);
         save = CatalogUi.button("Salva revisione", base + "-save", true);
+        approve = CatalogUi.button("Salva e approva", base + "-approve", true);
+        CatalogUi.visible(approve, kind == CatalogKind.PRODUCTS);
         cancel = CatalogUi.button("Annulla modifiche", base + "-cancel", false);
         archive = CatalogUi.button("Archivia", base + "-archive", false);
         delete = CatalogUi.button("Elimina", base + "-delete", false);
@@ -56,7 +58,7 @@ public final class CatalogEditorView extends TechnicalDetailView {
         if (specifications != null)
             tab("Specifiche di produzione", Sheet.SPECIFICATIONS, specifications);
         tab("Storico", Sheet.HISTORY, history);
-        actions(cancel, save, archive, delete);
+        actions(cancel, save, approve, archive, delete);
         status(false, status);
         CatalogUi.visible(parent, kind.parent() != null);
         addStatusAction(parent);
@@ -85,7 +87,16 @@ public final class CatalogEditorView extends TechnicalDetailView {
             status.setText(
                     e == null
                             ? "Nuova anagrafica · non ancora salvata."
-                            : "Revisione " + e.revision() + " · " + e.status());
+                            : e instanceof Product p && p.version() != null
+                                    ? "v"
+                                            + p.version().number()
+                                            + " · r"
+                                            + p.version().revision()
+                                            + " · "
+                                            + (p.version().draft() ? "Bozza" : e.status())
+                                    : e instanceof Product
+                                            ? "Da configurare · " + e.status()
+                                            : "Revisione " + e.revision() + " · " + e.status());
             reload.setDisable(e == null);
             archive.setDisable(e == null);
             archive.setText(e != null && !e.active() ? "Riattiva" : "Archivia");
@@ -96,7 +107,15 @@ public final class CatalogEditorView extends TechnicalDetailView {
                                     + " altri casi usa Archivia."));
             CatalogUi.visible(parent, kind.parent() != null);
             parent.setDisable(e == null || form.parent() == null || form.parent().id() == null);
-            save.setText(e == null ? "Crea " + kind.singular() : "Salva revisione");
+            save.setText(
+                    e == null
+                            ? "Crea " + kind.singular()
+                            : kind == CatalogKind.PRODUCTS
+                                    ? "Salva bozza"
+                                    : kind == CatalogKind.LINES
+                                            ? "Salva anagrafica"
+                                            : "Salva revisione");
+            approve.setDisable(e == null);
             feedback.setText("");
             if (related != null) related.reset(e != null, e != null && e.available());
             history.reset(e != null);
@@ -147,6 +166,10 @@ public final class CatalogEditorView extends TechnicalDetailView {
 
     public Button save() {
         return save;
+    }
+
+    public Button approve() {
+        return approve;
     }
 
     public Button cancel() {

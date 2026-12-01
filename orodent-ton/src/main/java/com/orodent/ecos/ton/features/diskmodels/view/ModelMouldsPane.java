@@ -250,7 +250,7 @@ public final class ModelMouldsPane extends VBox {
                                                 new Row(
                                                         m,
                                                         ref != null && ref.id() == m.id(),
-                                                        m.equals(current.get(m.id()))))
+                                                        m.sameDiameter(current.get(m.id()))))
                                 .toList());
         table.setPrefHeight(
                 40 + Math.max(1, table.getItems().size()) * table.getFixedCellSize() + 2);

@@ -71,6 +71,8 @@ final class TonController {
     private final SupplierService suppliers;
     private final CubatureRuleService cubatureRules;
     private final MarkingTemplateService markingTemplates;
+    private final com.orodent.ecos.ton.features.traceability.service.TraceabilityService
+            traceability;
     private final AvailabilityService availability;
     private AvailabilityView availabilityView;
     private AvailabilityView.Position availabilityPosition = AvailabilityView.Position.initial();
@@ -81,6 +83,9 @@ final class TonController {
 
     TonController(ModuleContext context) {
         workers = context.workers();
+        traceability =
+                new com.orodent.ecos.ton.features.traceability.service.TraceabilityService(
+                        context.connections(), workers);
         suppliers = new SupplierService(context.connections(), workers);
         cubatureRules = new CubatureRuleService(context.connections(), workers);
         markingTemplates = new MarkingTemplateService(context.connections(), workers);
@@ -124,6 +129,13 @@ final class TonController {
         if (activeFeature == feature || !canLeave()) return;
         closePage();
         switch (feature) {
+            case LOTS -> {
+                var page = new com.orodent.ecos.ton.features.traceability.view.TraceabilityView();
+                var controller =
+                        new com.orodent.ecos.ton.features.traceability.controller
+                                .TraceabilityController(page, traceability);
+                install(feature, page, controller, () -> {});
+            }
             case CUBATURE_RULES -> {
                 var page = new CubatureRulesView();
                 page.subpageProperty().addListener((o, a, b) -> view.showFeature(page, feature, b));

@@ -674,6 +674,7 @@ public final class CatalogDetailsUiProbe {
                         screenshot("target/line-shared-palette-compact.png");
                         return null;
                     });
+            verifyTraceability();
             assertTrue(errors.isEmpty(), () -> errors.toString());
         } finally {
             fx(
@@ -690,6 +691,61 @@ public final class CatalogDetailsUiProbe {
             } catch (SQLException expected) {
             }
         }
+    }
+
+    private void verifyTraceability() throws Exception {
+        fx(
+                () -> {
+                    button("ton-nav-traceability").fire();
+                    button("ton-tech-lots-button").fire();
+                    return null;
+                });
+        await(() -> node("ton-trace-view") != null);
+        fx(
+                () -> {
+                    button("ton-trace-search").fire();
+                    assertTrue(((Label) node("ton-trace-status")).getText().contains("Inserisci"));
+                    ((TextField) node("ton-trace-article")).setText("ARTICOLO-ASSENTE");
+                    ((TextField) node("ton-trace-lot")).setText("LOTTO-ASSENTE");
+                    button("ton-trace-search").fire();
+                    return null;
+                });
+        await(() -> ((Label) node("ton-trace-status")).getText().contains("Nessun dato"));
+        fx(
+                () -> {
+                    var view =
+                            (com.orodent.ecos.ton.features.traceability.view.TraceabilityView)
+                                    node("ton-trace-view");
+                    String common =
+                            "{\"identita\":{\"articolo_codice\":\"ARTICOLO\",\"lotto\":\"LOTTO\"},\"caratteristiche\":{\"prodotto\":{\"Versione\":1}}}";
+                    view.show(
+                            new com.orodent.ecos.database.DiscTraceability.Lookup(
+                                    "ARTICOLO", "LOTTO", true, common, 2, null, null, List.of()));
+                    assertTrue(((TabPane) node("ton-trace-tabs")).getTabs().get(1).isDisable());
+                    var measurement = new com.google.gson.JsonObject();
+                    measurement.addProperty("NUMERO_REVISIONE", 1);
+                    measurement.addProperty("MARCATURA", "ARTICOLO LOTTO Disco 2\n98,10 × 14,20");
+                    measurement.addProperty("STATO", "COMPLETA");
+                    view.show(
+                            new com.orodent.ecos.database.DiscTraceability.Lookup(
+                                    "ARTICOLO",
+                                    "LOTTO",
+                                    true,
+                                    common,
+                                    2,
+                                    2,
+                                    15L,
+                                    List.of(measurement.toString())));
+                    var tabs = (TabPane) node("ton-trace-tabs");
+                    assertFalse(tabs.getTabs().get(1).isDisable());
+                    tabs.getSelectionModel().select(1);
+                    assertTrue(
+                            ((TextArea) node("ton-trace-marking"))
+                                    .getText()
+                                    .contains("ARTICOLO LOTTO Disco 2\n98,10 × 14,20"));
+                    screenshot("target/disc-traceability.png");
+                    return null;
+                });
     }
 
     private void verifyTechnicalLists() throws Exception {
@@ -1023,6 +1079,12 @@ public final class CatalogDetailsUiProbe {
     private void assertNoCounters() {
         assertTrue(
                 stage.getScene().getRoot().lookupAll(".label").stream()
+                        .filter(
+                                n -> {
+                                    for (javafx.scene.Node p = n; p != null; p = p.getParent())
+                                        if (!p.isVisible()) return false;
+                                    return true;
+                                })
                         .noneMatch(
                                 n ->
                                         n instanceof Label label

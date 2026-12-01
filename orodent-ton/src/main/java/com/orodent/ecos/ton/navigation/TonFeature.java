@@ -9,7 +9,7 @@ public enum TonFeature {
             TonSection.PRODUCTION,
             "Disponibilità",
             "Consulta giacenze, ordini da evadere e vendite degli articoli; prepara le nuove"
-                + " produzioni."),
+                    + " produzioni."),
     PRODUCTIONS(
             TonSection.PRODUCTION,
             "Produzioni e bozze",
@@ -22,7 +22,7 @@ public enum TonFeature {
             TonSection.FIRING,
             "Pianificazione e carichi",
             "Consulta i dischi prodotti ancora da caricare e assegna forno e lotto ai pezzi"
-                + " selezionati."),
+                    + " selezionati."),
     FIRINGS(
             TonSection.FIRING,
             "Cotture ed esiti",
@@ -48,12 +48,11 @@ public enum TonFeature {
             TonSection.FIRING,
             "Programmi di cottura",
             "Definisci temperature, rampe e mantenimenti. Un programma è la ricetta termica, non"
-                + " una cottura eseguita."),
+                    + " una cottura eseguita."),
     ARTICLES(
             TonSection.TECHNICAL,
             "Articoli",
-            "Gestisci gli articoli per linea, colore e formato, con le versioni delle specifiche di"
-                + " produzione."),
+            "Gestisci gli articoli per linea, colore e formato e consulta le loro revisioni."),
     COMPOSITIONS(
             TonSection.TECHNICAL,
             "Composizioni",
@@ -90,7 +89,7 @@ public enum TonFeature {
             TonSection.TRACEABILITY,
             "Documenti collegati",
             "Raggiungi i documenti emessi a partire dalla produzione o dal lotto che stai"
-                + " consultando."),
+                    + " consultando."),
     ISSUED_DOCUMENTS(
             TonSection.DOCUMENTS,
             "Documenti emessi",
@@ -99,7 +98,7 @@ public enum TonFeature {
             TonSection.DOCUMENTS,
             "Marcatura dischi",
             "Componi la scritta sul dorso con dati del disco e risultati di cubatura; scegli i"
-                + " decimali e conserva le versioni."),
+                    + " decimali e conserva le versioni."),
     DOCUMENT_TEMPLATES(
             TonSection.DOCUMENTS,
             "Modelli documento",
@@ -128,7 +127,8 @@ public enum TonFeature {
     }
 
     public boolean available() {
-        return this == AVAILABILITY
+        return this == LOTS
+                || this == AVAILABILITY
                 || this == CUBATURE_RULES
                 || this == SUPPLIERS
                 || this == PRESSES

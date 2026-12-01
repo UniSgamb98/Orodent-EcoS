@@ -13,7 +13,7 @@ public final class FiringRepository {
     private final Connection c;
     private static final String DISC_SELECT =
             "SELECT d.*,e.data_produzione FROM TON.DISCHI_PRODOTTI d JOIN TON.ESECUZIONI_PIANO e ON"
-                + " e.esecuzione_id=d.esecuzione_id";
+                    + " e.esecuzione_id=d.esecuzione_id";
 
     public FiringRepository(Connection c) {
         this.c = c;
@@ -25,7 +25,7 @@ public final class FiringRepository {
                 var r =
                         q.executeQuery(
                                 "SELECT forno_id,versione_modifica,codice,nome FROM TON.FORNI WHERE"
-                                    + " attivo=TRUE ORDER BY codice")) {
+                                        + " attivo=TRUE ORDER BY codice")) {
             while (r.next())
                 furnaces.add(
                         new Furnace(r.getLong(1), r.getInt(2), r.getString(3), r.getString(4)));
@@ -35,11 +35,11 @@ public final class FiringRepository {
                 var r =
                         q.executeQuery(
                                 "SELECT c.*,l.codice AS lotto,(SELECT COUNT(*) FROM"
-                                    + " TON.CARICO_DISCHI a WHERE a.ciclo_id=c.ciclo_id) AS"
-                                    + " numero_dischi FROM TON.CICLI_COTTURA c JOIN"
-                                    + " TON.LOTTI_COTTURA l ON l.ciclo_id=c.ciclo_id WHERE"
-                                    + " c.caricato_il IS NOT NULL ORDER BY c.data_prevista"
-                                    + " DESC,c.ciclo_id DESC")) {
+                                        + " TON.CARICO_DISCHI a WHERE a.ciclo_id=c.ciclo_id) AS"
+                                        + " numero_dischi FROM TON.CICLI_COTTURA c JOIN"
+                                        + " TON.LOTTI_COTTURA l ON l.ciclo_id=c.ciclo_id WHERE"
+                                        + " c.caricato_il IS NOT NULL ORDER BY c.data_prevista"
+                                        + " DESC,c.ciclo_id DESC")) {
             while (r.next()) loads.add(load(r));
         }
         try (var q =
@@ -70,7 +70,7 @@ public final class FiringRepository {
         try (var q =
                 c.prepareStatement(
                         "UPDATE TON.FORNI SET versione_modifica=versione_modifica WHERE forno_id=?"
-                            + " AND versione_modifica=? AND attivo=TRUE")) {
+                                + " AND versione_modifica=? AND attivo=TRUE")) {
             q.setLong(1, request.furnace().id());
             q.setInt(2, request.furnace().revision());
             if (q.executeUpdate() != 1)
@@ -100,7 +100,7 @@ public final class FiringRepository {
                                 () ->
                                         new IllegalArgumentException(
                                                 "Il programma scelto non è più disponibile o"
-                                                    + " approvato. Aggiorna l’elenco."));
+                                                        + " approvato. Aggiorna l’elenco."));
         if (program.steps().isEmpty())
             throw new IllegalArgumentException(
                     "Il programma non contiene step. Scegli un programma completo.");
@@ -109,8 +109,8 @@ public final class FiringRepository {
         try (var q =
                 c.prepareStatement(
                         "SELECT programma_id FROM TON.CICLI_COTTURA WHERE forno_id=? AND"
-                            + " caricato_il IS NOT NULL AND programma_id IS NOT NULL ORDER BY"
-                            + " caricato_il DESC,ciclo_id DESC FETCH FIRST ROW ONLY")) {
+                                + " caricato_il IS NOT NULL AND programma_id IS NOT NULL ORDER BY"
+                                + " caricato_il DESC,ciclo_id DESC FETCH FIRST ROW ONLY")) {
             q.setLong(1, actual.id());
             try (var r = q.executeQuery()) {
                 if (r.next()) previousProgram = r.getLong(1);
@@ -126,7 +126,7 @@ public final class FiringRepository {
             try (var q =
                     c.prepareStatement(
                             "UPDATE TON.PIANI_PRODUZIONE SET versione_modifica=versione_modifica"
-                                + " WHERE piano_id=? AND stato='PREPARATA'")) {
+                                    + " WHERE piano_id=? AND stato='PREPARATA'")) {
                 q.setLong(1, plan);
                 if (q.executeUpdate() != 1)
                     throw new IllegalArgumentException(
@@ -155,14 +155,14 @@ public final class FiringRepository {
             if (found != quantity.count())
                 throw new IllegalArgumentException(
                         "La quantità richiesta supera i dischi ancora disponibili per un articolo."
-                            + " Aggiorna l’elenco.");
+                                + " Aggiorna l’elenco.");
         }
         var ids = chosen.stream().sorted().toList();
         for (long id : ids) {
             try (var q =
                     c.prepareStatement(
                             "UPDATE TON.DISCHI_PRODOTTI SET progressivo=progressivo WHERE"
-                                + " disco_id=?")) {
+                                    + " disco_id=?")) {
                 q.setLong(1, id);
                 if (q.executeUpdate() != 1)
                     throw new IllegalArgumentException(
@@ -175,7 +175,7 @@ public final class FiringRepository {
                     if (r.next())
                         throw new IllegalArgumentException(
                                 "Un disco selezionato è già stato caricato da un’altra postazione."
-                                    + " Aggiorna l’elenco.");
+                                        + " Aggiorna l’elenco.");
                 }
             }
             try (var q =
@@ -189,7 +189,7 @@ public final class FiringRepository {
                     if (request.date().isBefore(r.getDate(1).toLocalDate()))
                         throw new IllegalArgumentException(
                                 "La data del carico precede la produzione di un disco"
-                                    + " selezionato.");
+                                        + " selezionato.");
                 }
             }
         }
@@ -230,7 +230,7 @@ public final class FiringRepository {
                 if ("23505".equals(duplicate.getSQLState()))
                     throw new IllegalArgumentException(
                             "Questo lotto è già assegnato a un carico. Scegli un codice lotto"
-                                + " diverso.");
+                                    + " diverso.");
                 throw duplicate;
             }
             try (var keys = q.getGeneratedKeys()) {
@@ -241,7 +241,7 @@ public final class FiringRepository {
         try (var q =
                 c.prepareStatement(
                         "INSERT INTO TON.CARICO_DISCHI(disco_id,ciclo_id,lotto_id) VALUES"
-                            + " (?,?,?)")) {
+                                + " (?,?,?)")) {
             for (long id : ids) {
                 q.setLong(1, id);
                 q.setLong(2, cycle);
@@ -250,12 +250,13 @@ public final class FiringRepository {
             }
             q.executeBatch();
         }
+        com.orodent.ecos.database.DiscTraceability.registerLoad(c, cycle);
         try (var q =
                 c.prepareStatement(
                         "SELECT c.*,l.codice AS lotto,(SELECT COUNT(*) FROM TON.CARICO_DISCHI a"
-                            + " WHERE a.ciclo_id=c.ciclo_id) AS numero_dischi FROM"
-                            + " TON.CICLI_COTTURA c JOIN TON.LOTTI_COTTURA l ON"
-                            + " l.ciclo_id=c.ciclo_id WHERE c.ciclo_id=?")) {
+                                + " WHERE a.ciclo_id=c.ciclo_id) AS numero_dischi FROM"
+                                + " TON.CICLI_COTTURA c JOIN TON.LOTTI_COTTURA l ON"
+                                + " l.ciclo_id=c.ciclo_id WHERE c.ciclo_id=?")) {
             q.setLong(1, cycle);
             try (var r = q.executeQuery()) {
                 r.next();

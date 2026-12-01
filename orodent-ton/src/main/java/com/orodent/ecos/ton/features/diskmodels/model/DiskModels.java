@@ -63,6 +63,15 @@ public final class DiskModels {
                 throw invalid("Versione del diametro non valida.");
         }
 
+        /** An identity rename does not change the selected technical diameter. */
+        public boolean sameDiameter(Mould other) {
+            return other != null
+                    && id == other.id
+                    && diameterVersionId != null
+                    && diameterVersionId.equals(other.diameterVersionId)
+                    && diameter.compareTo(other.diameter) == 0;
+        }
+
         @Override
         public String toString() {
             return code

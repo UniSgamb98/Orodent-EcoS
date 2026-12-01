@@ -126,6 +126,19 @@ public final class BulkCatalogService {
                                             long id = repo.insert(draft);
                                             Entry entry = repo.load(draft.kind(), id);
                                             history.record(entry, "CREAZIONE");
+                                            if (entry instanceof Product p)
+                                                entry =
+                                                        new Product(
+                                                                p.meta(),
+                                                                p.line(),
+                                                                p.color(),
+                                                                p.articles(),
+                                                                p.used(),
+                                                                p.defaultSpecification(),
+                                                                p.specificationConflict(),
+                                                                com.orodent.ecos.database
+                                                                        .ProductVersions.editing(
+                                                                        c, p.id()));
                                             created.add(entry);
                                         }
                                     return new Created(created, current.preview().existing());

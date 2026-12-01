@@ -90,9 +90,11 @@ class ScenarioTest {
         ProductCostFixture.execute(
                 db,
                 "INSERT INTO TON.STAMPI(codice,nome,diametro_mm) VALUES ('S96','Stampo"
-                    + " 96',96),('S99','Stampo 99',99)",
-                "INSERT INTO TON.MODELLO_DIAMETRI VALUES (1,95,10,1,1,'S96','Stampo"
-                    + " 96',96),(1,98,20,2,1,'S99','Stampo 99',99)");
+                        + " 96',96),('S99','Stampo 99',99)",
+                "INSERT INTO"
+                    + " TON.MODELLO_DIAMETRI(modello_id,diametro_articolo_mm,grammi_per_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm)"
+                    + " VALUES (1,95,10,1,1,'S96','Stampo 96',96),(1,98,20,2,1,'S99','Stampo"
+                    + " 99',99)");
         var d = fresh();
         var m = d.base().catalogue().models().get(1L);
         var alternative =

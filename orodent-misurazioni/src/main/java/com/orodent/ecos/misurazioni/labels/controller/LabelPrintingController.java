@@ -138,7 +138,9 @@ public final class LabelPrintingController implements AutoCloseable {
                                                             + source.job().lot()
                                                             + "\nGTIN: "
                                                             + (source.gtin() == null
-                                                                    ? "non impostato nell’articolo"
+                                                                    ? "non presente nei dati"
+                                                                            + " articolo di questa"
+                                                                            + " produzione"
                                                                     : source.gtin())
                                                             + " · "
                                                             + source.job().readings().size()

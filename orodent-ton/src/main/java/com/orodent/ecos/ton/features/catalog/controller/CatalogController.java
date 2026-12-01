@@ -115,6 +115,7 @@ public final class CatalogController implements FeatureController {
                     }
                 });
         on(editor.save(), this::save);
+        on(editor.approve(), () -> save(true));
         on(
                 editor.archive(),
                 () -> {
@@ -124,13 +125,20 @@ public final class CatalogController implements FeatureController {
                                     original.entry().active()
                                             ? "Archivia anagrafica"
                                             : "Riattiva anagrafica",
-                                    "I dati e lo storico vengono conservati. I figli non cambiano"
-                                            + " stato automaticamente."))
+                                    kind == CatalogKind.PRODUCTS
+                                            ? "Il cambio viene preparato nella bozza del prodotto."
+                                                  + " Approva la versione per renderlo effettivo. I"
+                                                  + " dati precedenti rimangono conservati."
+                                            : "I dati e lo storico vengono conservati. I figli non"
+                                                    + " cambiano stato automaticamente."))
                         write(
                                 () ->
                                         service.setActive(
                                                 original.entry(), !original.entry().active()),
-                                "Stato aggiornato.",
+                                kind == CatalogKind.PRODUCTS
+                                        ? "Bozza aggiornata. Approva la versione per rendere"
+                                                + " effettivo il cambio di stato."
+                                        : "Stato aggiornato.",
                                 Sheet.GENERAL);
                 });
         on(
@@ -445,14 +453,22 @@ public final class CatalogController implements FeatureController {
     }
 
     private void save() {
+        save(false);
+    }
+
+    private void save(boolean approve) {
         try {
             Draft draft = view.editor().form().draft();
             if (original == null)
                 write(() -> service.create(draft), "Anagrafica creata.", Sheet.GENERAL);
             else
                 write(
-                        () -> service.save(original.entry(), draft),
-                        "Revisione salvata.",
+                        () -> service.save(original.entry(), draft, approve),
+                        kind == CatalogKind.PRODUCTS
+                                ? (approve
+                                        ? "Versione prodotto approvata."
+                                        : "Bozza prodotto salvata.")
+                                : "Modifiche salvate.",
                         Sheet.GENERAL);
         } catch (RuntimeException invalid) {
             view.editor().feedback(message(invalid), true);

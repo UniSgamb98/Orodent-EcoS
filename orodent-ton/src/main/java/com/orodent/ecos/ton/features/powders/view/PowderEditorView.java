@@ -198,7 +198,7 @@ public final class PowderEditorView extends TechnicalDetailView {
         newVersion.setTooltip(
                 new Tooltip(
                         "Copia questa scheda in una nuova bozza. Se esiste già una bozza, aprila"
-                                + " dalla scheda Versioni."));
+                                + " dalla scheda Storico."));
         reload.setDisable(detail == null);
     }
 

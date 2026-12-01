@@ -9,7 +9,8 @@ Doppio clic o Invio apre il modello. L'editor ha quattro schede:
 - **Utilizzi**: prodotti e versioni di specifica collegati alla revisione di
   marcatura selezionata, con stato e indicazione della predefinita. Doppio clic
   o Invio apre il prodotto.
-- **Versioni**: tutte le revisioni salvate, consultabili con doppio clic o Invio.
+- **Storico**: Versione, Revisione, Origine e Data, con consultazione tramite
+  doppio clic o Invio.
 
 ## Campi e formati
 
@@ -23,11 +24,11 @@ LOT {lotto} Disco {numero_batch} R {fattoreRitiro}
 I campi disponibili sono:
 
 - `codice_articolo`, `descrizione_articolo`, `codice_prodotto` e `lotto`.
-- `numero_batch`: numero batch assegnato al singolo disco in misurazione;
-  è testo, conserva eventuali zeri iniziali e non è l'ID interno del disco.
+- `numero_batch`: numero stabile del disco per articolo e lotto, distinto
+  dall'ID interno del database.
 - `diametro_nominale` e `altezza_nominale`: dimensioni nominali in mm
   specificate nell'articolo, distinte dalle letture degli strumenti.
-- `D` (diametro misurato in mm), `Hmedia` (altezza media misurata in mm)
+- `D` (diametro medio misurato in mm), `Hmedia` (altezza media misurata in mm)
   e `P` (peso misurato in g).
 
 La regola di cubatura è facoltativa: scegliendo una **versione approvata**,
@@ -51,26 +52,19 @@ salvati e non sono misurazioni reali.
 
 ## Versioni e conservazione dei dati
 
-**Salva bozza** permette di conservare una scritta incompleta. Ogni salvataggio
-aggiunge una revisione `rN` della stessa versione `vN`, mantenendo tutte le
-precedenti. **Salva e approva** controlla testo, campi e formati e rende la
-versione di sola lettura. **Crea nuova versione** copia il contenuto in una
-nuova bozza `vN+1`; può esserci una sola bozza corrente per codice.
+**Salva bozza** aggiorna la stessa bozza senza creare una revisione a ogni
+salvataggio. **Salva e approva** controlla testo, campi e formati e attiva la
+versione. **Crea nuova versione** copia il contenuto in una nuova bozza `vN+1`;
+può esserci una sola bozza corrente per codice. Il nome condiviso della famiglia
+resta modificabile anche dopo l'approvazione.
 
-Ogni revisione conserva nome, descrizione, stato attivo, testo, decimali,
-separatore e identificativo della precisa versione della regola di cubatura.
-Nuove approvazioni delle regole non modificano i modelli salvati. Le vecchie
-bozze e le versioni approvate restano consultabili in sola lettura, con
-anteprima utilizzabile. Non sono previsti comandi di cancellazione delle revisioni.
-Le modifiche concorrenti sono respinte senza sovrascrivere i dati.
+L'approvazione di una regola genera una revisione delle marcature che la usano.
+L'approvazione della marcatura aggiorna automaticamente le revisioni dei prodotti
+e degli articoli interessati, preservando i riferimenti delle produzioni già
+confermate. Il riepilogo delle revisioni generate compare dopo il salvataggio.
 
-La migrazione **V28** aggiunge `TON.MODELLI_MARCATURA` e
-`TON.MARCATURA_VERSIONI`; non cambia i modelli documento o le produzioni esistenti.
-La migrazione **V35** permette di scegliere **Marcatura del dorso** nelle
-Specifiche di produzione del prodotto, subito sotto il modello etichetta.
-Il collegamento è facoltativo e conserva una revisione approvata e attiva precisa:
-le successive versioni della marcatura non cambiano le specifiche salvate.
-Se la marcatura usa una regola di cubatura, deve essere la stessa versione
-assegnata alla specifica. Le specifiche esistenti restano senza marcatura finché
-non viene scelta in una nuova versione. La generazione della scritta per il
-singolo disco e l'invio a Clarinet saranno collegati successivamente.
+La lavorazione conserva letture, ingressi, risultati e testo finale per ogni
+disco nella stessa transazione. La ricerca articolo/lotto mostra le regole;
+aggiungendo il numero disco si consulta il testo conservato, senza ricalcolarlo.
+L'invio a Claricom non è incluso. Vedi
+[Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

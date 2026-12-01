@@ -152,9 +152,7 @@ public final class ProductionRepository {
                     "Specifiche del prodotto da verificare: scegli la predefinita nella scheda"
                             + " prodotto");
         Long id = pinned != null ? pinned : product.defaultSpecification();
-        if (id == null)
-            return unavailable(
-                    a, "Specifica del prodotto da approvare e impostare come predefinita");
+        if (id == null) return unavailable(a, "Specifica del prodotto da approvare");
         var spec = new SpecificationRepository(c).load(id);
         if (spec.productId() != product.id())
             throw invalid("Specifica non coerente con il prodotto.");
@@ -243,8 +241,9 @@ public final class ProductionRepository {
         var catalog = new CatalogRepository(c);
         catalog.lock(CatalogKind.LINES, shown.product().lineId());
         catalog.lock(CatalogKind.PRODUCTS, shown.product().id());
-        if (!((CatalogModels.Product) catalog.load(CatalogKind.PRODUCTS, shown.product().id()))
-                .available()) throw invalid("Prodotto o linea non più disponibili.");
+        var effective =
+                (CatalogModels.Product) catalog.load(CatalogKind.PRODUCTS, shown.product().id());
+        if (!effective.available()) throw invalid("Prodotto o linea non più disponibili.");
         var comp = new CompositionRepository(c);
         var models = new DiskModelRepository(c);
         var selected =
@@ -252,6 +251,12 @@ public final class ProductionRepository {
                         .filter(a -> request.quantities().getOrDefault(a.id(), 0) > 0)
                         .sorted(Comparator.comparingLong(ArticleChoice::id))
                         .toList();
+        for (var a : selected)
+            if (!Objects.equals(effective.defaultSpecification(), a.specificationId()))
+                throw invalid(
+                        "Le specifiche del prodotto sono state aggiornate. Aggiorna i dati della"
+                                + " produzione prima di salvare o confermare: le quantità rimangono"
+                                + " nella bozza.");
         for (var a : selected) catalog.lock(CatalogKind.ARTICLES, a.id());
         for (long id :
                 selected.stream()

@@ -14,7 +14,12 @@ public final class MeasurementJobs {
 
     public record Key(long cycleId, long planId, int row) {}
 
-    public record Reading(long discId, int revision, Measurement value, Long ruleVersionId) {
+    public record Reading(
+            long discId, int revision, Measurement value, Long ruleVersionId, Integer discNumber) {
+        public Reading(long discId, int revision, Measurement value, Long ruleVersionId) {
+            this(discId, revision, value, ruleVersionId, null);
+        }
+
         public boolean complete() {
             return !value.micrometer().isBlank() && !value.scale().isBlank();
         }
@@ -82,7 +87,7 @@ public final class MeasurementJobs {
         public Conflict() {
             super(
                     "Le misure sono state modificate da un’altra postazione. Ricarica il lavoro"
-                        + " prima di continuare.");
+                            + " prima di continuare.");
         }
     }
 }

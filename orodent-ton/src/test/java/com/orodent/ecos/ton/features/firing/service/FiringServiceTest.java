@@ -145,7 +145,9 @@ class FiringServiceTest {
                                 true)
                         .join();
         var oldPlan = confirm();
-        specifications.copy(product, original).join();
+        product =
+                (com.orodent.ecos.ton.features.catalog.model.CatalogModels.Product)
+                        specifications.copy(product, original).join().entry();
         var draft = specifications.page(product, 0, "", "").join().rows().getFirst();
         specifications
                 .save(

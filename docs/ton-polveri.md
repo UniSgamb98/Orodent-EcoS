@@ -41,11 +41,11 @@ Con **Nuova polvere**, doppio clic sulla riga o Invio si entra nell'editor a cin
   comprese quelle storiche e quelle che riferiscono altre versioni della stessa
   polvere. Ogni prodotto compare una volta, con il numero di composizioni
   collegate. Doppio clic o Invio apre la scheda del prodotto.
-- **Versioni**: elenco completo con stato e date; doppio clic o Invio apre bozze
+- **Storico**: Versione, Revisione, Origine e Data; doppio clic o Invio apre bozze
   e versioni precedenti. **Aggiorna** ricarica la lista senza sovrascrivere i
   campi modificati ma non salvati nell'editor.
 
-Utilizzi e Versioni condividono il titolo con **Aggiorna** a destra e la tabella
+Utilizzi e Storico condividono il titolo con **Aggiorna** a destra e la tabella
 estesa all'altezza disponibile, senza pulsanti di apertura, contatore o frecce.
 
 Il codice della polvere compare nel percorso dell’intestazione. Il riquadro sopra
@@ -126,3 +126,8 @@ fornitore, colore, classe Y e codice, con sfondo del colore nella cella della po
 Dalla V22 si sceglie dall’[anagrafica Fornitori](ton-fornitori.md), tramite un menu
 non modificabile. Codice e nome provengono dall’anagrafica comune; i fornitori
 archiviati già assegnati restano visibili.
+
+L'approvazione di una nuova scheda tecnica aggiorna automaticamente le revisioni
+delle composizioni, dei prodotti e degli articoli correnti che la utilizzano. Le
+anagrafiche descrittive rimangono modificabili separatamente. Dettagli in
+[Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

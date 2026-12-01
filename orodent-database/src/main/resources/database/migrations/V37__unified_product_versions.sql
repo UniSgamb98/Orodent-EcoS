@@ -1,0 +1,8 @@
+-- The product's metadata and production references share a single version identity.
+ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ADD COLUMN anagrafica_json CLOB;
+ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ALTER COLUMN composizione_id NULL;
+ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ALTER COLUMN modello_id NULL;
+ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ALTER COLUMN versione_calcolo NULL;
+ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ADD CONSTRAINT ck_ton_cfg_complete CHECK (
+    stato='BOZZA' OR (composizione_id IS NOT NULL AND modello_id IS NOT NULL AND versione_calcolo IS NOT NULL)
+);

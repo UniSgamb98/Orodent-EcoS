@@ -2,7 +2,19 @@ package com.orodent.ecos.misurazioni.config;
 
 import java.util.Properties;
 
-public record MeasurementSettings(Endpoint micrometer, Endpoint scale, int timeoutMs) {
+public record MeasurementSettings(
+        Endpoint micrometer,
+        Endpoint scale,
+        int timeoutMs,
+        com.orodent.ecos.database.DiscMeasurements.Mapping mapping) {
+    public MeasurementSettings(Endpoint micrometer, Endpoint scale, int timeoutMs) {
+        this(
+                micrometer,
+                scale,
+                timeoutMs,
+                com.orodent.ecos.database.DiscMeasurements.Mapping.standard());
+    }
+
     public record Endpoint(String host, int port) {}
 
     public static boolean enabled(Properties settings) {
@@ -13,7 +25,10 @@ public record MeasurementSettings(Endpoint micrometer, Endpoint scale, int timeo
         return new MeasurementSettings(
                 endpoint(settings, "micrometro", "192.168.1.150", 8600),
                 endpoint(settings, "bilancia", "192.168.1.201", 1800),
-                number(settings, "misurazioni.timeout.ms", 2000, 100, 30000));
+                number(settings, "misurazioni.timeout.ms", 2000, 100, 30000),
+                new com.orodent.ecos.database.DiscMeasurements.Mapping(
+                        number(settings, "misurazioni.micrometro.colonna.diametro", 1, 1, 32),
+                        number(settings, "misurazioni.micrometro.colonna.altezza", 2, 1, 32)));
     }
 
     private static Endpoint endpoint(Properties settings, String name, String host, int port) {

@@ -85,10 +85,10 @@ public final class SpecificationsView extends VBox {
         getChildren()
                 .setAll(
                         CatalogUi.hint(
-                                "Le nuove produzioni usano la specifica predefinita del prodotto."
-                                        + " Approvare o visualizzare una versione non la rende"
-                                        + " predefinita. I piani salvati conservano la specifica"
-                                        + " originale."),
+                                "L'approvazione rende la versione predefinita e aggiorna gli"
+                                        + " articoli. Consultare lo storico non cambia la versione"
+                                        + " effettiva. Le produzioni già confermate conservano i"
+                                        + " riferimenti originali."),
                         new FlowPane(10, 8, versions, previous, next, result, refresh),
                         configurationNotice,
                         state,
@@ -223,8 +223,12 @@ public final class SpecificationsView extends VBox {
                 markingTemplate.setValue(null);
                 notes.clear();
             } else {
-                select(composition, selected.compositionId(), selected.compositionLabel());
-                select(model, selected.modelId(), selected.modelLabel());
+                if (selected.compositionId() > 0)
+                    select(composition, selected.compositionId(), selected.compositionLabel());
+                else composition.setValue(null);
+                if (selected.modelId() > 0)
+                    select(model, selected.modelId(), selected.modelLabel());
+                else model.setValue(null);
                 calculation.setValue(
                         calculation.getItems().stream()
                                 .filter(

@@ -50,23 +50,21 @@ anteprima. I valori di prova non sono misurazioni e non vengono salvati.
 
 ## Versioni
 
-**Salva bozza** conserva anche formule incomplete. Ogni salvataggio aggiunge una
-revisione `rN` immutabile della stessa versione `vN`; rimane modificabile solo
-l'ultima revisione della bozza corrente. **Salva e approva** verifica la sintassi
-del programma e aggiunge la revisione approvata, in sola lettura. La prova con
-valori realistici serve a verificare anche gli errori che dipendono dagli ingressi.
+**Salva bozza** conserva anche formule incomplete e aggiorna la stessa bozza.
+**Salva e approva** verifica la sintassi e attiva una nuova versione. La prova
+con valori realistici verifica gli errori dipendenti dagli ingressi.
 
-**Crea nuova versione** copia una versione salvata in una nuova bozza `vN+1`;
-non possono esistere due bozze correnti. La scheda **Versioni** conserva formule,
-nome, descrizione e stato di ogni salvataggio. Doppio clic o Invio su una riga
-apre quella precisa revisione, comprese le precedenti bozze, in sola lettura.
+**Crea nuova versione** copia il contenuto in una bozza `vN+1`. Il nome condiviso
+resta modificabile. La scheda **Storico** usa Versione, Revisione, Origine e Data;
+per le regole, che hanno sole versioni, la revisione funzionale è assente.
 
 ## Specifiche di produzione e dati preesistenti
 
 Nelle **Specifiche di produzione** del prodotto, **Riferimento metodo di calcolo**
 è un selettore delle versioni approvate. Salva l'identificativo della versione
-precisa: una nuova approvazione della regola non aggiorna automaticamente le
-specifiche già salvate. Le specifiche approvate rimangono di sola lettura. Le
+precisa. Una nuova approvazione propaga automaticamente revisioni ai prodotti,
+alle marcature e agli articoli coinvolti. Le specifiche precedenti rimangono
+immutabili per le produzioni già confermate. Le
 regole archiviate restano visibili per i riferimenti esistenti e non possono
 essere assegnate nei nuovi salvataggi.
 
@@ -81,6 +79,7 @@ approvare una nuova versione con il programma. Le regole non utilizzate vengono
 importate come bozze modificabili. Le produzioni già preparate conservano i
 propri riferimenti originali.
 
-L'acquisizione tramite **Invia misurazioni**, il salvataggio dei risultati reali,
-i modelli di etichetta, la stampa e l'integrazione Clarinet restano passaggi
-successivi.
+Le misurazioni salvate conservano gli ingressi D, Hmedia e P, i risultati e il
+testo della marcatura assegnata. La consultazione è disponibile per articolo,
+lotto e numero disco. L'invio al database remoto Claricom rimane escluso.
+Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

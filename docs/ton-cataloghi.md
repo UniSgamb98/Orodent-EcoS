@@ -29,12 +29,12 @@ Il codice concatena codice linea e colore senza separatori aggiuntivi;
 **Senza colore** usa il solo codice linea, con descrizione **Thor Senza colore**.
 Le note restano libere.
 
-Il servizio genera i valori dai dati correnti della linea nel DB. Cambiando
-linea o colore di un prodotto non ancora utilizzato li ricalcola e conserva
-la revisione precedente. Se linea e colore non cambiano, un prodotto esistente
+Il servizio genera i valori dai dati correnti della linea nel DB. Dopo il
+salvataggio la linea resta fissa. Cambiare colore prepara i valori nella stessa
+bozza iniziale o in una nuova versione del prodotto, se già approvato. Se linea e colore non cambiano, un prodotto esistente
 conserva codice e descrizione già salvati, anche se diversi dal nuovo formato:
 una modifica alle note o una correzione del nome della linea non lo rinomina.
-Questa modifica non richiede una nuova migrazione del DB.
+Le migrazioni V36–V38 unificano versioni, revisioni e riferimenti produttivi.
 
 ## Inserimento multiplo
 
@@ -93,19 +93,17 @@ Le polveri della composizione e i loro fornitori descrivono i materiali effettiv
 Nell’inserimento multiplo non esiste più il blocco **Materiale**: per introdurre
 prefissi come `ZR` o `ZS` si usa **Testo fisso**. I codici già salvati rimangono invariati.
 
-## Anagrafiche e Revisioni
+## Anagrafiche e Storico
 
-**Crea** salva la prima revisione. **Salva revisione** registra i valori correnti
-e conserva le revisioni precedenti nella stessa transazione. Un salvataggio senza
-cambiamenti non aggiunge una revisione fittizia.
+Linee e articoli conservano gli audit anagrafici. Gli articoli hanno revisioni,
+mentre i prodotti hanno una versione unica comprendente anagrafica e specifiche.
+I salvataggi della stessa bozza prodotto non aggiungono revisioni tecniche.
 
-La scheda **Revisioni** usa la struttura comune di Dati tecnici: titolo e
-**Aggiorna** sulla stessa riga e tabella estesa all'altezza disponibile.
-Mostra tutte le revisioni, con data e operazione, senza paginazione o pulsante
-di apertura. Doppio clic o Invio apre una finestra in sola lettura con i valori
-completi, inclusi codice, attributi, note e stato.
-I riferimenti ai padri conservano il codice disponibile al momento della revisione.
-Le informazioni che non erano disponibili prima della migrazione non vengono inventate.
+La scheda **Storico** usa **Versione | Revisione | Origine | Data**. Il doppio clic
+o Invio consente di consultare i dati conservati. Le informazioni non disponibili
+prima della migrazione non vengono inventate. La propagazione parte soltanto
+all'approvazione e conserva la causa iniziale anche negli articoli.
+Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).
 
 Le liste **Prodotti tecnici** nella Linea e **Articoli** nel Prodotto si estendono
 anch'esse fino al fondo della scheda.
@@ -119,8 +117,9 @@ Le identità strutturali rispettano questi vincoli:
 
 - La linea mantiene i valori storici di tecnologia e materia prima, senza esporli
   nell’anagrafica corrente.
-- Un prodotto usato mantiene linea e colore già definiti; i mancanti si possono
-  completare dopo aver verificato le associazioni precedenti.
+- Un prodotto mantiene la linea già associata. Il colore e gli altri dati
+  anagrafici cambiano nella stessa versione delle specifiche. I prodotti
+  precedenti incompleti possono essere completati verificando le associazioni.
 - Il prodotto di appartenenza di un articolo è fisso dal primo salvataggio,
   anche se l'articolo non è ancora utilizzato. Il selettore compare solo nella
   creazione; nella scheda esistente codice e nome del prodotto sono in sola
@@ -136,7 +135,8 @@ Un codice non può duplicare quello di un elemento archiviato né riutilizzare
 quello conservato nello storico di un'altra identità.
 
 **Archivia** conserva revisioni e collegamenti; **Riattiva** ripristina lo stato
-attivo. Il cambio non si propaga ai figli. Un figlio di un padre archiviato è
+attivo. Nel prodotto il cambio viene preparato in bozza ed è effettivo
+all'approvazione. I figli mantengono il proprio stato anagrafico. Un figlio di un padre archiviato è
 mostrato con **Padre archiviato** e non è disponibile per nuove configurazioni.
 
 **Elimina** è abilitato soltanto per la prima revisione mai utilizzata e senza
@@ -146,7 +146,7 @@ transazione. Altrimenti si usa Archivia. Non esistono cancellazioni a cascata.
 ## Prodotti e specifiche di produzione
 
 La scheda **Specifiche di produzione** appartiene al **Prodotto tecnico**, tra
-**Articoli** e **Revisioni**. Tutti gli articoli del prodotto ereditano la stessa
+**Articoli** e **Storico**. Tutti gli articoli del prodotto ereditano la stessa
 specifica predefinita: composizione, modello e metodo di calcolo. Nell'articolo
 restano anagrafica, diametro e altezza; la sua colonna Produzione mostra la
 configurazione ereditata. Le anagrafiche si salvano anche senza specifiche.
@@ -167,12 +167,13 @@ Produzione e non riceve una specifica autonoma.
 - **Salva bozza** crea o aggiorna una versione modificabile. La creazione è
   serializzata sul prodotto e non aggiunge una seconda bozza ordinaria.
 - **Salva e approva** verifica stato dei riferimenti, corrispondenza degli strati,
-  totali al 100% e polveri attive con revisioni approvate. Congela i riferimenti
-  alle revisioni di linea e prodotto. Le revisioni degli articoli vengono fissate
-  quando si salva il piano di produzione.
-- La prima versione approvata diventa predefinita per un prodotto nuovo.
-  **Imposta predefinita** sceglie un'altra approvata con storico completo e
-  riferimenti validi; il cambio è registrato nelle Revisioni del prodotto.
+  totali al 100% e polveri attive con versioni approvate. Congela anagrafica e
+  riferimenti produttivi insieme. Gli aggiornamenti ereditati mantengono la
+  versione prodotto e generano una nuova revisione, propagata agli articoli.
+  La produzione conserva lo stato articolo effettivamente utilizzato nel piano.
+- Ogni approvazione attiva la nuova versione e aggiorna le revisioni degli
+  articoli. **Usa come nuova versione** recupera una configurazione precedente
+  creando una nuova versione: non cambia una predefinita senza traccia.
 - Una versione approvata è di sola lettura. **Crea nuova versione** conserva la
   precedente e copia i valori in una bozza.
 - **Ritira versione** conserva contenuti e collegamenti. Se era predefinita, il
@@ -192,9 +193,9 @@ riferimenti storici.
 Se le predefinite precedenti convergono su una sola specifica approvata con
 snapshot completi, questa diventa la predefinita del prodotto. In caso contrario
 il prodotto è **da verificare**: tutte le versioni importate sono consultabili,
-ma una scelta esplicita con **Imposta predefinita** è necessaria per produrre.
-Non viene selezionata arbitrariamente una variante. Anche l'approvazione di una
-nuova versione lascia tale scelta manuale quando c'è una verifica in sospeso.
+ma occorre verificare e approvare una nuova versione prima di produrre.
+Non viene selezionata arbitrariamente una variante. L'approvazione della nuova
+versione risolve la verifica e attiva la configurazione.
 Le configurazioni precedenti senza snapshot anagrafici devono essere copiate
 e approvate nuovamente; non si inventano revisioni mancanti.
 

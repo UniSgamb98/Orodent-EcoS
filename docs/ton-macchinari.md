@@ -41,22 +41,25 @@ esiti e programmi. Il catalogo è sempre `TON.FORNI`: non esistono copie separat
 Gli identificativi dei forni e i collegamenti ai cicli già registrati restano
 conservati, anche quando si rinomina o archivia un forno.
 
-## Confini di questo primo passo
+## Diametro dello stampo e modelli disco
 
-I [modelli disco](ton-modelli-disco.md#stampi-e-scostamenti-teorici) usano ora
-il catalogo per scegliere, per ogni diametro articolo, lo stampo di riferimento
-e gli altri stampi ammessi manualmente. Ogni versione conserva le misure selezionate e mostra gli
-scostamenti teorici di sezione e peso; modificare lo stampo non riscrive i modelli.
+Le presse e i forni restano anagrafiche. Negli stampi codice, nome, note e stato
+rimangono modificabili; il **diametro** ha versioni tecniche separate nella scheda
+**Diametro**. La creazione dello stampo prepara la prima bozza di diametro.
+Per cambiare un diametro approvato occorre creare e approvare una nuova versione.
+Salvare la bozza non cambia il diametro effettivo.
 
-Si registrano le identità fisiche e le prime misure. Non vengono ancora definite
-compatibilità pressa/stampo, manutenzioni, formule di conversione della pressione,
-densità del verde o associazioni fra attrezzature e lotti. L’alesaggio non cambia
-la pressione target dei modelli disco. Il passaggio delle specifiche dall’articolo
-al prodotto rimane in pausa.
+I [modelli disco](ton-modelli-disco.md#stampi-e-scostamenti-teorici) conservano
+l'esatta versione di ogni diametro selezionato. L'approvazione di un nuovo
+diametro propaga revisioni ai modelli correnti, ai prodotti e agli articoli
+interessati. Il riepilogo indica le revisioni create. Cambiare nome o note dello
+stampo lascia valido il diametro già selezionato.
 
-Prima di collegare le attrezzature alle lavorazioni andrà registrata la fotografia
-della configurazione effettiva utilizzata: cambiare un’anagrafica in futuro non
-dovrà riscrivere le condizioni di una produzione già eseguita.
+Produzioni confermate e dischi mantengono le configurazioni originali. La scheda
+**Storico** distingue le versioni tecniche dall'audit anagrafico conservato.
+Non sono ancora definite compatibilità pressa/stampo, manutenzioni o formule di
+conversione della pressione. L'alesaggio non cambia la pressione target dei modelli.
+Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).
 
 ## Database
 
@@ -65,3 +68,6 @@ stato, revisione per i conflitti e timestamp. `TON.FORNI` rimane invariata.
 L’HOST effettua il normale backup prima della migrazione; i CLIENT verificano
 lo schema aggiornato in sola lettura. Nessun dato dimostrativo viene inserito
 nell’archivio dell’utente.
+
+La V36 aggiunge le versioni del diametro e i riferimenti esatti nei modelli disco.
+I diametri storici non noti non vengono dedotti dall’anagrafica corrente.

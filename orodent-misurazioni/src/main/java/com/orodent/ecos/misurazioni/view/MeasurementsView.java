@@ -18,6 +18,13 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 
 public final class MeasurementsView extends BorderPane {
+    private java.util.List<Integer> discNumbers;
+
+    public void discNumbers(java.util.List<Integer> numbers) {
+        discNumbers = numbers;
+        list.refresh();
+    }
+
     public final Button home = button("⌂ Home Orodent-EcoS", "measurements-home"),
             reset = button("Reset", "measurements-reset"),
             acquire = button("Acquisisci da\nmicrometro", "measurements-acquire"),
@@ -233,7 +240,13 @@ public final class MeasurementsView extends BorderPane {
                     setGraphic(null);
                     return;
                 }
-                number.setText((getIndex() + 1) + ".");
+                number.setText(
+                        discNumbers == null
+                                ? (getIndex() + 1) + "."
+                                : getIndex() < discNumbers.size()
+                                                && discNumbers.get(getIndex()) != null
+                                        ? discNumbers.get(getIndex()) + "."
+                                        : "—");
                 micrometer.setText(item.micrometer());
                 scale.setText(item.scale());
                 setGraphic(content);

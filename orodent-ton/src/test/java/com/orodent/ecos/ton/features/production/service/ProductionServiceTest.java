@@ -64,7 +64,55 @@ class ProductionServiceTest {
     }
 
     @Test
+    void aLongArticleCodeAndItsExactRevisionSurvivePhysicalDiscCreation() {
+        var catalog = new CatalogService(db, workers);
+        var original =
+                (Article)
+                        catalog.load(CatalogKind.ARTICLES, fixture.articles.get(14)).join().entry();
+        String code = "ARTICOLO-" + "X".repeat(65);
+        var article =
+                (Article)
+                        catalog.save(
+                                        original,
+                                        new ArticleDraft(
+                                                code,
+                                                original.name(),
+                                                original.product().id(),
+                                                original.diameter(),
+                                                original.height(),
+                                                original.meta().notes(),
+                                                original.active(),
+                                                original.gtin()))
+                                .join()
+                                .entry();
+        var prepared =
+                fixture.service
+                        .save(null, fixture.workspace(), fixture.request(false), true)
+                        .join();
+        db.withConnection(
+                c -> {
+                    try (var q =
+                            c.prepareStatement(
+                                    "SELECT d.articolo_codice,s.numero_revisione FROM"
+                                            + " TON.DISCHI_PRODOTTI d JOIN TON.ARTICOLO_STATI s ON"
+                                            + " s.articolo_stato_id=d.articolo_stato_id WHERE"
+                                            + " d.piano_id=? AND d.articolo_id=?")) {
+                        q.setLong(1, prepared.id());
+                        q.setLong(2, article.id());
+                        try (var r = q.executeQuery()) {
+                            assertTrue(r.next());
+                            assertEquals(code, r.getString(1));
+                            assertEquals(article.revision(), r.getInt(2));
+                        }
+                    }
+                    return null;
+                });
+    }
+
+    @Test
     void approvingAModelActivatesProductAndArticleRevisionsWhileConfirmedPlansKeepTheirSnapshot() {
+        var before = fixture.workspace();
+        var pending = fixture.service.save(null, before, fixture.request(false), false).join();
         var prepared =
                 fixture.service
                         .save(null, fixture.workspace(), fixture.request(false), true)
@@ -108,6 +156,18 @@ class ProductionServiceTest {
             assertNull(history.getFirst().version());
         }
         assertEquals(prepared, fixture.service.load(prepared.id()).join());
+        assertThrows(
+                CompletionException.class,
+                () -> fixture.service.save(pending, before, fixture.request(false), true).join());
+        assertEquals(pending, fixture.service.load(pending.id()).join());
+        var updated =
+                fixture.service
+                        .save(pending, fixture.workspace(), fixture.request(false), true)
+                        .join();
+        assertTrue(
+                updated.plan().formats().stream()
+                        .allMatch(f -> f.article().modelId() == approved.revision().id()));
+
         assertTrue(
                 fixture.workspace().articles().stream()
                         .filter(a -> a.id() == fixture.articles.get(14))
@@ -300,7 +360,7 @@ class ProductionServiceTest {
         var product =
                 (Product) catalog.load(CatalogKind.PRODUCTS, fixture.product.id()).join().entry();
         var original = specifications.page(product, 0, "", "").join().rows().getFirst();
-        specifications.copy(product, original).join();
+        product = (Product) specifications.copy(product, original).join().entry();
         var draft = specifications.page(product, 0, "", "").join().rows().getFirst();
         specifications
                 .save(

@@ -30,20 +30,23 @@ public final class SpecificationService {
             Product product, int offset, String compositionQuery, String modelQuery) {
         return async(
                 () ->
-                        connections.withConnection(
-                                c ->
-                                        new SpecificationRepository(c)
-                                                .page(
-                                                        (Product)
-                                                                new CatalogRepository(c)
-                                                                        .load(
-                                                                                CatalogKind
-                                                                                        .PRODUCTS,
-                                                                                product.id()),
-                                                        Math.max(0, offset),
-                                                        CatalogService.PAGE_SIZE,
-                                                        compositionQuery,
-                                                        modelQuery)));
+                        connections.withTransaction(
+                                c -> {
+                                    c.setTransactionIsolation(
+                                            Connection.TRANSACTION_REPEATABLE_READ);
+                                    TechnicalApprovals.readLock(c);
+                                    return new SpecificationRepository(c)
+                                            .page(
+                                                    (Product)
+                                                            new CatalogRepository(c)
+                                                                    .load(
+                                                                            CatalogKind.PRODUCTS,
+                                                                            product.id()),
+                                                    Math.max(0, offset),
+                                                    CatalogService.PAGE_SIZE,
+                                                    compositionQuery,
+                                                    modelQuery);
+                                }));
     }
 
     public CompletableFuture<Detail> save(
@@ -77,18 +80,17 @@ public final class SpecificationService {
                                                         + " selezionato.");
                                     if (version != null && current.revision() != version.revision())
                                         throw new Conflict();
-                                    repo.update(current, resolved, approve, line, product);
                                     var report =
                                             approve
-                                                    ? new TechnicalApprovals(c)
-                                                            .approve(
-                                                                    TechnicalEntity.PRODUCT,
-                                                                    current.id())
+                                                    ? ProductVersionSupport.approve(
+                                                            c, product, current, resolved)
                                                     : null;
-                                    if (!approve)
+                                    if (!approve) {
+                                        repo.update(current, resolved, false, line, product);
                                         new TechnicalHistory(c)
                                                 .captureDraft(
                                                         TechnicalEntity.PRODUCT, current.id());
+                                    }
                                     var detail =
                                             CatalogService.detail(
                                                     c,
@@ -120,18 +122,15 @@ public final class SpecificationService {
                                                         + " selezionato.");
                                     if (current.revision() != source.revision())
                                         throw new Conflict();
-                                    var draft =
-                                            new SpecificationDraft(
-                                                    current.compositionId(),
-                                                    current.modelId(),
-                                                    current.calculation(),
-                                                    current.notes(),
-                                                    current.calculationVersionId(),
-                                                    current.labelTemplateId(),
-                                                    current.markingVersionId());
-                                    long id = repo.insert(product, draft);
-                                    new TechnicalHistory(c)
-                                            .captureDraft(TechnicalEntity.PRODUCT, id);
+                                    var sourceVersion = ProductVersions.load(c, current.id());
+                                    ProductVersions.create(
+                                            c,
+                                            product.id(),
+                                            current.id(),
+                                            sourceVersion.metadata() == null
+                                                    ? ProductVersions.currentMetadata(
+                                                            c, product.id())
+                                                    : sourceVersion.metadata());
                                     return CatalogService.detail(
                                             c,
                                             new CatalogRepository(c)
@@ -177,26 +176,24 @@ public final class SpecificationService {
                                     if (Objects.equals(
                                             product.defaultSpecification(), current.id()))
                                         return CatalogService.detail(c, product);
-                                    var draft =
-                                            new SpecificationDraft(
-                                                    current.compositionId(),
-                                                    current.modelId(),
-                                                    current.calculation(),
-                                                    current.notes(),
-                                                    current.calculationVersionId(),
-                                                    current.labelTemplateId(),
-                                                    current.markingVersionId());
-                                    long id = repo.insert(product, draft);
-                                    var line =
-                                            (Line)
-                                                    new CatalogRepository(c)
-                                                            .load(
-                                                                    CatalogKind.LINES,
-                                                                    product.line().id());
-                                    repo.update(repo.load(id), draft, true, line, product);
+                                    var sourceVersion = ProductVersions.load(c, current.id());
+                                    long id =
+                                            ProductVersions.create(
+                                                            c,
+                                                            product.id(),
+                                                            current.id(),
+                                                            sourceVersion.metadata() == null
+                                                                    ? ProductVersions
+                                                                            .currentMetadata(
+                                                                                    c, product.id())
+                                                                    : sourceVersion.metadata())
+                                                    .id();
                                     var report =
-                                            new TechnicalApprovals(c)
-                                                    .approve(TechnicalEntity.PRODUCT, id);
+                                            ProductVersionSupport.approve(
+                                                    c,
+                                                    product,
+                                                    repo.load(id),
+                                                    ProductVersionSupport.specification(current));
                                     var detail =
                                             CatalogService.detail(
                                                     c,
@@ -262,7 +259,9 @@ public final class SpecificationService {
         repo.lock(CatalogKind.PRODUCTS, expected.id());
         Product current = (Product) repo.load(CatalogKind.PRODUCTS, expected.id());
         CatalogService.verifyExpected(current, expected);
-        if (requireAvailable && !current.available())
+        ProductVersionSupport.verify(c, expected);
+        if (requireAvailable
+                && (current.line() == null || !current.line().usable() || !expected.complete()))
             throw invalid(
                     "Completa e riattiva prodotto e linea prima di configurare una nuova"
                             + " produzione.");

@@ -22,7 +22,7 @@ L’elenco condivide pannelli bianchi, campi bordati e intestazioni azzurre con 
 altri cataloghi TON. **Aggiorna** è accanto alla ricerca; non ci sono pulsante
 di apertura, frecce di pagina o contatore in basso. Le colonne occupano tutta
 la larghezza in modo uniforme. Doppio clic o Invio aprono il modello.
-Le schede Versioni e Utilizzi usano l’elenco completo e scorrevole.
+Le schede Storico e Utilizzi usano l’elenco completo e scorrevole.
 
 La scheda modello usa la stessa palette della scheda polvere: codice
 nell'intestazione del modulo, **Torna ai modelli** a sinistra e **Aggiorna dati**
@@ -62,7 +62,7 @@ modello. Il numero della versione viene assegnato dal servizio.
   del prodotto, che condivide modello e composizione tra tutti gli articoli.
   Usa la stessa struttura degli Utilizzi delle polveri: Aggiorna a destra del
   titolo, tabella a tutta altezza e lista completa senza controlli in basso.
-- **Versioni**: elenco completo con stato e data, esteso all'altezza disponibile.
+- **Storico**: elenco completo con stato e data, esteso all'altezza disponibile.
   Doppio clic o Invio carica la versione selezionata. **Aggiorna** affianca il
   titolo a destra, senza pulsante di apertura, frecce o contatore in basso.
   Tutte le versioni, anche le più vecchie, si raggiungono da questa tabella;
@@ -128,12 +128,13 @@ ammettere; **non corregge il coefficiente g/mm né le pesate della produzione**.
 Non misura la densità reale del verde o i ritiri di cottura e non definisce
 la compatibilità con le presse.
 
-Ogni versione conserva ID, revisione, codice, nome e diametro degli stampi scelti.
-Cambiare successivamente un'anagrafica non riscrive questi dati. Se lo stampo di
-una bozza è stato aggiornato, prima di salvare occorre aggiornare l'elenco e
-riselezionarlo esplicitamente: per gli stampi aggiuntivi togliere e rimettere la
-spunta; per il riferimento scegliere la revisione corrente dal selettore.
-Uno stampo archiviato non si può approvare in una nuova configurazione.
+Ogni versione conserva diametri e riferimenti esatti degli stampi scelti.
+Il diametro dello stampo ha una propria versione tecnica: una nuova approvazione
+propaga revisioni ai modelli correnti, ai prodotti e agli articoli interessati.
+Codice, nome e note dell'anagrafica dello stampo sono modificabili separatamente
+senza invalidare il diametro tecnico scelto. I vecchi riferimenti rimangono intatti.
+Una bozza manuale in conflitto con la propagazione viene preservata e blocca
+l'approvazione. I nuovi salvataggi devono scegliere diametri approvati.
 
 Le versioni precedenti alla V20 conservano diametro fisico e g/mm storici,
 insieme agli eventuali stampi associati in V19. Non viene inventato il diametro
@@ -192,3 +193,6 @@ Contatori di modifica e blocchi impediscono sovrascritture di versioni concorren
 Ricerche con debounce, letture e pagine superate vengono rilasciate alla chiusura.
 Ogni risultato verifica che la richiesta sia ancora attuale prima di aggiornare
 JavaFX. Nessuna query o transazione viene eseguita sul thread grafico.
+
+Per la distinzione tra versione e revisione, la propagazione e la conservazione
+dei dati precedenti, vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

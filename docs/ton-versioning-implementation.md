@@ -1,6 +1,6 @@
 # TON: implementazione di versioni, revisioni e rintracciabilità
 
-Stato: in corso. L'utente ha autorizzato l'implementazione del riepilogo discusso
+Stato: implementato e verificato localmente. L'utente ha autorizzato il riepilogo discusso
 in conversazione. Nessuna GitHub Action deve essere avviata per questo lavoro.
 
 ## Regole approvate
@@ -53,90 +53,84 @@ in conversazione. Nessuna GitHub Action deve essere avviata per questo lavoro.
 
 ## Avanzamento verificato
 
-- Base iniziale: commit `00a0d4f`, schema database 35.
-- Letti i servizi di specifiche, modelli disco, attrezzature e marcature e i
-  vincoli SQL dei riferimenti. Le versioni correnti sono distribuite tra tabelle
-  diverse; le identità fisiche dei vecchi snapshot devono rimanere immutate.
-- In lavorazione (non ancora pubblicato): migrazione V36, registro degli eventi
-  con origine radice, snapshot aggregati, coordinatore transazionale delle
-  approvazioni. Gestiti percorsi convergenti, conflitti con bozze, rollback,
-  revisioni delle dipendenze e degli articoli. Nessun riferimento delle produzioni
-  precedenti viene sostituito.
-- Stampi: percorso completo anagrafica/diametro/Storico; selezione dei soli diametri
-  approvati nei modelli, riferimenti tecnici espliciti nelle quattro tabelle dei
-  gruppi. Modificare nome/note non invalida il diametro scelto. Rimosse Note
-  tecniche dall'editor modello, conservando i dati precedenti.
-- Collegati al coordinatore i servizi di polveri, composizioni, modelli disco,
-  marcature, regole di cubatura, documenti/etichette, programmi di cottura e
-  approvazione specifiche prodotto. Gli aggiornamenti transitivi copiano gli
-  aggregati invece di riscrivere i vecchi record. I decimali della copia sono
-  conservati esplicitamente (regressione scoperta dal test dello stampo 99,2 mm).
-- Bozze marcatura/regola/programma aggiornate sullo stesso ID e con la stessa data
-  di creazione; le vecchie revisioni presenti prima della migrazione restano.
-  Nome condiviso su identità marcatura/programma e anagrafica regola; modificabile
-  anche dopo l'approvazione. Modifiche tecniche richiedono una nuova versione.
-- Storico comune collegato a polveri, composizioni, modelli, stampi, marcature,
-  programmi e regole. In lavorazione anche cataloghi e finestra documenti.
-  Rapporto delle revisioni mostrato solo dopo commit e se sono state generate
-  revisioni; i casi senza revisioni mantengono la normale conferma della pagina.
-- Verificato: DatabaseSchemaTest (23), TechnicalApprovalsTest (14, inclusa concorrenza),
-  CompositionServiceTest (15), PowderServiceTest (17), DiskModelServiceTest (12),
-  ModelMouldServiceTest (4), EquipmentServiceTest (4), test migrazioni cubatura (5),
-  MarkingTemplateServiceTest (4), FiringProgramServiceTest (4), UI attrezzature e
-  UI programmi di cottura. Log principali sotto /workspace/ton-versioning-*.log.
-- Le regressioni della cancellazione dell'articolo inutilizzato e delle fixture
-  di migrazione sono risolte. Corretta anche lettura unica dei CLOB Derby negli
-  snapshot. Ultime integrazioni dei cataloghi/documenti e delle specifiche in
-  verifica: /workspace/ton-versioning-checkpoint.log.
-- Restano: versione prodotto unica comprendente anche l'anagrafica (ora l'origine
-  della versione è ancora la specifica), gestione dei cambi anagrafici prodotto,
-  rintracciabilità articolo/lotto/disco e marcatura finale persistita. Controllare
-  tutte le query di selezione per evitare duplicati vN con più rN, e rieseguire
-  migrazioni, test servizi, produzione/stampa e UI. Non è ancora una funzionalità
-  completa né distribuita. HEAD di partenza invariato: `00a0d4f`.
+- Base iniziale: `00a0d4f`, schema 35. Checkpoint locale della base tecnica:
+  `a0a4412`. Nessuna release o GitHub Action avviata.
+- V36: storico condiviso, origini radice, propagazione atomica e stampi con
+  diametro versionato. V37: versione unica anagrafica/specifiche prodotto. V38:
+  stato articolo congelato nei dischi, registro articolo/lotto, numerazione
+  stabile e conservazione delle elaborazioni e marcature.
+- Servizi collegati: polveri, composizioni, modelli disco, marcature, cubatura,
+  documenti/etichette, programmi, stampi e prodotti. Le bozze marcatura/regola/
+  programma mantengono ID e data. I nomi delle tre famiglie sono modificabili
+  senza riscrivere gli snapshot. Rimosse Note tecniche dall'editor modello.
+- Prodotti: prima bozza v1 anche senza riferimenti tecnici. Specifiche e
+  anagrafica completano e approvano lo stesso aggregato. I metadati in attesa
+  non sostituiscono quelli effettivi dopo l'approvazione della prima versione.
+  Verifica del token nativo e della bozza, anche tra i due pannelli. La linea
+  resta fissa, colore e altri dati appartengono alla nuova versione.
+- Propagazione: considera anche vecchie versioni ancora utilizzate. Le revisioni
+  ereditate sostituiscono solo riferimenti della stessa versione. Preservata la
+  testa più recente delle altre diramazioni. Protette le bozze manuali,
+  verificata la convergenza di più dipendenze e il rollback completo.
+- UI: Storico a quattro colonne in tutti gli editor coinvolti, report dopo il
+  commit, scheda Diametro negli stampi. Ricerca articolo/lotto/numero disco nella
+  sezione Tracciabilità, separando i dati comuni dal risultato del disco.
+- Produzione: nuovi dischi collegati allo stato articolo esatto della riga del
+  piano. Cottura: assegnazione numeri nel lotto e verifica omogeneità atomica.
+  Misurazioni: ingressi, calcoli, marcatura, mappatura, letture e operatore nella
+  stessa transazione. Formattatore condiviso tra editor e lavorazione reale.
+  Etichette: GTIN e revisione articolo congelati, con ristampa sui dati originali.
+- Mappatura concordata dall'utente il 1 dicembre: D = diametro medio,
+  Hmedia = altezza media, P = peso. Default micrometro colonne 1/2, peso bilancia.
+  Ordine configurabile, mappatura conservata per ogni elaborazione.
+- Migrazione conservativa: origini sconosciute non inventate, nessuna deduzione
+  del diametro storico dello stampo dalla sua anagrafica corrente. I numeri disco
+  storici non registrati restano null, salvo assegnazione al primo salvataggio
+  di un disco mai misurato. Lotti precedenti non omogenei conservano le varianti.
 
-Aggiornare questa sezione a ogni passaggio verificato con file, test eseguiti,
-risultati, commit e lavoro restante. Non presentare una fase parziale come
-implementazione completa all'utente.
+## Verifiche
 
-## Prossima fase: aggregato prodotto
+- `/workspace/ton-versioning-integrated-trace-v2.log`: reactor BUILD SUCCESS.
+  CatalogServiceTest 32, BulkCatalogServiceTest 10, ProductionServiceTest 11,
+  FiringServiceTest 9, CatalogDetailsUiTest 1, MeasurementJobsUiTest 1,
+  MeasurementJobsServiceTest 11, LabelServiceTest 2. Totale 77 controlli.
+  Screenshot della ricerca: `orodent-ton/target/disc-traceability.png`.
+- Verificati anche TonSchemaTest 17, TechnicalApprovalsTest 14, servizi polveri,
+  composizioni/modelli/stampi, programmi e marcature nei log precedenti. Il test
+  di aggiornamento V36→corrente conserva il JSON dello storico approvato.
+- `/workspace/ton-versioning-final-validation.log`: migrazioni e schema 40
+  controlli superati, produzione 12 e marcature 4 superati; editor catalogo,
+  composizioni, documenti, programmi, strumenti e cotture verificati con JavaFX.
+- `/workspace/ton-versioning-remaining-validation.log`: catalogo 34 e produzione
+  UI superati. Costi: tutti i 65 controlli superati dopo l'adeguamento delle
+  fixture alle nuove colonne dello schema.
+- Il controllo UI del CRM inizialmente andato in timeout è passato nel successivo
+  ambiente grafico isolato, senza modifiche al CRM. Anche il confronto sulla base
+  iniziale è passato: non è stata attribuita una regressione al codice CRM.
+- Verificato che cambiare nome e note dello stampo non invalidi il diametro
+  selezionato. Il confronto tecnico usa l'ID della versione del diametro, non la
+  revisione anagrafica dello stampo.
+- Prodotti: verificati anche archiviazione delle vecchie anagrafiche incomplete e
+  mantenimento dei metadati effettivi dopo il ritiro di una versione. Una nuova
+  bozza non diventa effettiva soltanto perché manca una versione predefinita.
+- Produzione: verificato il rifiuto delle schermate con specifiche superate, la
+  conferma dopo aggiornamento e il mantenimento dei riferimenti originali dei
+  piani già confermati. Codici articolo fino a 80 caratteri conservati nei dischi.
+- I dati comuni di lotto conservano riferimenti immutabili, espansi in lettura,
+  evitando di duplicare le immagini dei modelli documento in ciascun lotto.
+- `/workspace/ton-versioning-final-flows-v2.log`: stampi UI e servizio 5,
+  CRM UI 3, registro 4 e misurazioni 26 controlli superati, inclusi i 12 casi
+  di salvataggio, elaborazione, correzione e conservazione delle marcature.
+- Il test di avvio è stato aggiornato allo Storico comune e alle specifiche del
+  prodotto. Gli editor dettagliati restano coperti dai test UI del modulo TON.
+  La prova dell'applicazione usa il database condiviso in rete, approva le
+  specifiche, verifica il riepilogo e la catena stampo → modello → prodotto →
+  articolo, quindi legge i dati da Costi e Statistiche.
+- `/workspace/ton-versioning-app-final-v5.log`: reactor BUILD SUCCESS. Avvio
+  dell'applicazione superato; launcher 32 controlli, con un controllo nativo
+  Windows escluso sul sistema Linux. Verificati anche avvio con ripristino del
+  database, catalogo moduli e Home Registro nei log precedenti.
+- Nessun test con strumenti fisici, invio a Claricom o release eseguiti.
+  Workflow GitHub Actions mantenuti manuali e mai avviati.
 
-La versione del prodotto deve comprendere anagrafica e specifiche, con una sola
-numerazione. Evitare un secondo contatore indipendente e conservare gli ID delle
-configurazioni già utilizzate dai piani. Una soluzione da completare è estendere
-l'aggregato configurazione esistente con l'anagrafica della versione e consentire
-riferimenti tecnici incompleti esclusivamente durante la bozza. Le versioni
-approvate devono mantenere tutti i vincoli sui riferimenti tecnici.
-
-- Alla creazione prodotto, un'unica bozza v1 può esistere prima che siano pronte
-  composizione e modello; compilare le specifiche completa la stessa bozza.
-- Modifiche anagrafiche dopo l'approvazione preparano una nuova versione; i dati
-  effettivi cambiano all'approvazione. Proteggere eventuali bozze già aperte e
-  verificare anche il loro token, oltre al contatore dell'identità.
-- Lo stesso aggregato e gli stessi pulsanti devono gestire approvazione da
-  anagrafica e da specifiche. La linea del prodotto resta fissa.
-- Aggiornamenti ereditati copiano l'aggregato approvato nella stessa v e r+1;
-  anche gli articoli ricevono una revisione. Nessun piano precedente cambia.
-- Le vecchie anagrafiche non ricostruibili non vanno sostituite con valori
-  correnti presentati come storici. Restano disponibili i vecchi audit.
-- Adeguare la cancellazione del solo prodotto nuovo, mai utilizzato: l'eventuale
-  prima bozza tecnica non deve renderlo artificialmente "utilizzato"; non
-  eliminare dipendenze reali o più versioni già conservate.
-
-Dopo l'aggregato, completare riferimenti articolo-stato nei piani/dischi, identità
-univoca articolo/lotto/numero disco, omogeneità tecnica del lotto e conservazione
-atomica di misure, risultati e marcatura finale. La marcatura deve usare i valori
-congelati del lavoro, non l'anagrafica corrente. Questa fase NON è implementata.
-
-## Verifica al momento della ripresa
-
-- Reactor locale completato con successo: CatalogServiceTest (28),
-  CatalogDetailsUiTest (1), FiringServiceTest (9), MeasurementJobsServiceTest (7).
-  Log: /workspace/ton-versioning-integration-v5.log.
-- Verificati anche ProductionServiceTest (11), FiringProgramServiceTest (4),
-  TonSchemaTest (17), FiringLoadProgramSchemaTest (1), TechnicalApprovalsTest (14).
-- La propagazione include le versioni precedenti ancora usate dai prodotti: una
-  revisione ereditata aggiorna soltanto quella versione, senza sostituire la testa
-  più recente della famiglia. Il modello di produzione confermato resta immutato.
-- Storico comune completato anche per cataloghi e finestra documenti. Risolti
-  programma storico senza famiglia, fixture migrazioni e vecchi controlli UI.
+Guida funzionale: [ton-versioni-e-tracciabilita.md](ton-versioni-e-tracciabilita.md).

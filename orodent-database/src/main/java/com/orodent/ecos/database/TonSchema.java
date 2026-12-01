@@ -417,6 +417,9 @@ final class TonSchema {
                         ? column(declared.name(), Types.DECIMAL, 10, 3, false, false, null) : declared;
                 if (schemaVersion >= 32 && table.name().equals("PROGRAMMA_PASSI") && declared.name().equals("TEMPERATURA_OBIETTIVO_C"))
                     expected = column(declared.name(), Types.DECIMAL, 7, 2, true, false, null);
+                if (schemaVersion >= 37 && table.name().equals("CONFIGURAZIONI_PRODOTTO")
+                        && java.util.Set.of("COMPOSIZIONE_ID", "MODELLO_ID", "VERSIONE_CALCOLO").contains(declared.name()))
+                    expected = column(declared.name(), declared.type(), declared.precision(), declared.scale(), true, declared.identity(), declared.defaultExpression());
                 Column found = columns.get(expected.name());
                 if (found == null || found.type() != expected.type() || found.nullable() != expected.nullable()
                         || found.identity() != expected.identity()

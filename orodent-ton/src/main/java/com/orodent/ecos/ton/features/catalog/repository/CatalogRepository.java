@@ -218,6 +218,28 @@ public final class CatalogRepository {
 
     public void delete(Entry expected) throws SQLException {
         CatalogKind kind = expected.kind();
+        if (kind == CatalogKind.PRODUCTS) {
+            try (var q =
+                    connection.prepareStatement(
+                            "SELECT configurazione_id FROM TON.CONFIGURAZIONI_PRODOTTO WHERE"
+                                    + " prodotto_id=? AND stato='BOZZA'")) {
+                q.setLong(1, expected.id());
+                try (var r = q.executeQuery()) {
+                    while (r.next())
+                        new com.orodent.ecos.database.TechnicalHistory(connection)
+                                .deleteDraft(
+                                        com.orodent.ecos.database.TechnicalEntity.PRODUCT,
+                                        r.getLong(1));
+                }
+            }
+            try (var q =
+                    connection.prepareStatement(
+                            "DELETE FROM TON.CONFIGURAZIONI_PRODOTTO WHERE prodotto_id=? AND"
+                                    + " stato='BOZZA'")) {
+                q.setLong(1, expected.id());
+                q.executeUpdate();
+            }
+        }
         if (kind == CatalogKind.ARTICLES)
             com.orodent.ecos.database.TechnicalArticles.deleteUnused(connection, expected.id());
         try (var query =
@@ -297,7 +319,7 @@ public final class CatalogRepository {
  +(SELECT COUNT(*) FROM TON.COMPOSIZIONI c WHERE c.prodotto_id=b.prodotto_id)
  +(SELECT COUNT(*) FROM TON.LINEE_PRODOTTI c WHERE c.prodotto_id=b.prodotto_id)
  +(SELECT COUNT(*) FROM TON.PIANI_PRODUZIONE c WHERE c.prodotto_id=b.prodotto_id)
- +(SELECT COUNT(*) FROM TON.CONFIGURAZIONI_PRODOTTO c WHERE c.prodotto_id=b.prodotto_id)) AS uses_count
+ +(SELECT COUNT(*) FROM TON.CONFIGURAZIONI_PRODOTTO c WHERE c.prodotto_id=b.prodotto_id AND (c.numero_versione>1 OR c.stato<>'BOZZA' OR c.composizione_id IS NOT NULL OR c.modello_id IS NOT NULL))) AS uses_count
 """;
                     case ARTICLES ->
                             """

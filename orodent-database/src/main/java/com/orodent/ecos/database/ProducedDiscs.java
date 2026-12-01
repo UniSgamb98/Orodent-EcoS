@@ -13,7 +13,7 @@ public final class ProducedDiscs {
         try (var q =
                 c.prepareStatement(
                         "UPDATE TON.PIANI_PRODUZIONE SET versione_modifica=versione_modifica WHERE"
-                            + " piano_id=? AND stato='PREPARATA'")) {
+                                + " piano_id=? AND stato='PREPARATA'")) {
             q.setLong(1, planId);
             if (q.executeUpdate() != 1)
                 throw new IllegalArgumentException("La produzione non è confermata.");
@@ -57,13 +57,22 @@ public final class ProducedDiscs {
         }
         if (total != expected || total == 0)
             throw new IllegalArgumentException("Quantità del piano non coerenti.");
+        boolean traceability;
+        try (var columns =
+                c.getMetaData().getColumns(null, "TON", "DISCHI_PRODOTTI", "ARTICOLO_STATO_ID")) {
+            traceability = columns.next();
+        }
         long execution = 0;
         int row = 0, batch = 0;
         try (var insert =
                 c.prepareStatement(
                         "INSERT INTO"
-                            + " TON.DISCHI_PRODOTTI(esecuzione_id,piano_id,numero_riga,progressivo,articolo_id,prodotto_id,articolo_codice,prodotto_codice,linea_codice,colore,diametro_mm,altezza_mm,specifica_prodotto_id,specifica_articolo_id)"
-                            + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                            + " TON.DISCHI_PRODOTTI(esecuzione_id,piano_id,numero_riga,progressivo,articolo_id,prodotto_id,articolo_codice,prodotto_codice,linea_codice,colore,diametro_mm,altezza_mm,specifica_prodotto_id,specifica_articolo_id"
+                                + (traceability ? ",articolo_stato_id" : "")
+                                + ")"
+                                + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?"
+                                + (traceability ? ",?" : "")
+                                + ")")) {
             for (var value : formats) {
                 row++;
                 var format = value.getAsJsonObject();
@@ -73,7 +82,7 @@ public final class ProducedDiscs {
                 try (var q =
                         c.prepareStatement(
                                 "SELECT progressivo FROM TON.DISCHI_PRODOTTI WHERE piano_id=? AND"
-                                    + " numero_riga=?")) {
+                                        + " numero_riga=?")) {
                     q.setLong(1, planId);
                     q.setInt(2, row);
                     try (var r = q.executeQuery()) {
@@ -109,6 +118,40 @@ public final class ProducedDiscs {
                     long spec = article.get("specificationId").getAsLong();
                     insert.setObject(13, schema == 2 ? spec : null, Types.BIGINT);
                     insert.setObject(14, schema == 1 ? spec : null, Types.BIGINT);
+                    if (traceability) {
+                        Long state = null;
+                        try (var q =
+                                c.prepareStatement(
+                                        "SELECT s.articolo_stato_id FROM TON.PIANO_PRODOTTO_RIGHE r"
+                                                + " JOIN TON.ARTICOLO_STATI s ON"
+                                                + " s.articolo_id=r.articolo_id AND"
+                                                + " s.numero_revisione=r.articolo_revisione WHERE"
+                                                + " r.piano_id=? AND r.numero_riga=? AND"
+                                                + " r.articolo_id=?")) {
+                            q.setLong(1, planId);
+                            q.setInt(2, row);
+                            q.setLong(3, article.get("id").getAsLong());
+                            try (var r = q.executeQuery()) {
+                                if (r.next()) state = r.getLong(1);
+                            }
+                        }
+                        if (state == null && schema == 1)
+                            try (var q =
+                                    c.prepareStatement(
+                                            "SELECT s.articolo_stato_id FROM"
+                                                + " TON.CONFIGURAZIONI_ARTICOLO r JOIN"
+                                                + " TON.ARTICOLO_STATI s ON"
+                                                + " s.articolo_id=r.articolo_id AND"
+                                                + " s.numero_revisione=r.articolo_revisione WHERE"
+                                                + " r.configurazione_id=? AND r.articolo_id=?")) {
+                                q.setLong(1, spec);
+                                q.setLong(2, article.get("id").getAsLong());
+                                try (var r = q.executeQuery()) {
+                                    if (r.next()) state = r.getLong(1);
+                                }
+                            }
+                        insert.setObject(15, state, Types.BIGINT);
+                    }
                     insert.addBatch();
                     if (++batch == 1000) {
                         insert.executeBatch();
@@ -121,7 +164,7 @@ public final class ProducedDiscs {
         try (var q =
                 c.prepareStatement(
                         "UPDATE TON.PIANI_PRODUZIONE SET dischi_confermati_il=CURRENT_TIMESTAMP"
-                            + " WHERE piano_id=?")) {
+                                + " WHERE piano_id=?")) {
             q.setLong(1, planId);
             q.executeUpdate();
         }
@@ -132,7 +175,7 @@ public final class ProducedDiscs {
         try (var q =
                 c.prepareStatement(
                         "INSERT INTO TON.ESECUZIONI_PIANO(piano_id,data_produzione,note) VALUES"
-                            + " (?,?,?)",
+                                + " (?,?,?)",
                         Statement.RETURN_GENERATED_KEYS)) {
             q.setLong(1, planId);
             q.setDate(2, date);
@@ -151,7 +194,7 @@ public final class ProducedDiscs {
                 var r =
                         q.executeQuery(
                                 "SELECT piano_id,contenuto_piano FROM TON.PIANI_PRODUZIONE WHERE"
-                                    + " stato='PREPARATA'")) {
+                                        + " stato='PREPARATA'")) {
             while (r.next()) {
                 // Old imported placeholders have no executable plan. Preserve them verbatim.
                 try {

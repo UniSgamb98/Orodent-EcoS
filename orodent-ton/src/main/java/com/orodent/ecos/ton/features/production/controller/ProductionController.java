@@ -148,7 +148,7 @@ public final class ProductionController implements FeatureController {
                     if (selected == null) {
                         view.feedback(
                                 "Il prodotto non è disponibile per nuove produzioni. Verifica"
-                                    + " l’anagrafica.");
+                                        + " l’anagrafica.");
                         return;
                     }
                     preferredDiameter = selectedDiameter;
@@ -265,7 +265,7 @@ public final class ProductionController implements FeatureController {
                 || confirm(
                         "Cambiare la selezione?",
                         "Le quantità inserite appartengono al prodotto e al diametro correnti."
-                            + " Cambiando selezione riparti con le quantità a zero.");
+                                + " Cambiando selezione riparti con le quantità a zero.");
     }
 
     private void selectLine(LineChoice value) {
@@ -455,15 +455,7 @@ public final class ProductionController implements FeatureController {
                         view.plan(plan);
                         controls();
                     } else {
-                        var pinned = new HashMap<Long, Long>();
-                        if (plan.schemaVersion() >= 2)
-                            plan.formats()
-                                    .forEach(
-                                            f ->
-                                                    pinned.put(
-                                                            f.article().id(),
-                                                            f.article().specificationId()));
-                        loadWorkspace(plan.quantities(), pinned);
+                        loadWorkspace(plan.quantities(), Map.of());
                     }
                 });
     }
@@ -536,8 +528,7 @@ public final class ProductionController implements FeatureController {
                                 + ProductionDocumentData.number(plan.prepared())
                                 + " g, maggiorazione compresa.\n"
                                 + "I dischi saranno registrati e disponibili in Cotture. Le"
-                                + " specifiche e le dosi verranno conservate."))
-            return;
+                                + " specifiche e le dosi verranno conservate.")) return;
         Request request = request();
         saving.set(true);
         controls();
@@ -563,7 +554,7 @@ public final class ProductionController implements FeatureController {
                                             view.feedback(
                                                     prepare
                                                             ? "Produzione confermata. Dischi"
-                                                                  + " disponibili in Cotture."
+                                                                    + " disponibili in Cotture."
                                                             : "Bozza salvata nel database"
                                                                     + " condiviso.",
                                                     false);

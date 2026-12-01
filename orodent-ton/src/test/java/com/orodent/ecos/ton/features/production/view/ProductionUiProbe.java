@@ -273,7 +273,7 @@ public final class ProductionUiProbe {
                                         "Anagrafica",
                                         "Articoli",
                                         "Specifiche di produzione",
-                                        "Revisioni"),
+                                        "Storico"),
                                 tabs.getTabs().stream().map(Tab::getText).toList());
                         tabs.getSelectionModel().select(2);
                         return null;
@@ -362,19 +362,19 @@ public final class ProductionUiProbe {
                                     && ((TableView<?>) node("ton-cubature-rules-versions-table"))
                                                     .getItems()
                                                     .size()
-                                            == 4);
+                                            == 2);
             fx(
                     () -> {
                         ((TabPane) node("ton-cubature-rules-tabs")).getSelectionModel().select(2);
                         screenshot("target/cubature-rule-versions.png");
                         var table =
-                                (TableView<com.orodent.ecos.database.CubatureRuleVersions.Version>)
+                                (TableView<com.orodent.ecos.database.TechnicalHistory.Entry>)
                                         node("ton-cubature-rules-versions-table");
                         var old =
                                 table.getItems().stream()
                                         .filter(
                                                 v ->
-                                                        v.number() == 1
+                                                        v.version() == 1
                                                                 && v.state().equals("APPROVATA"))
                                         .findFirst()
                                         .orElseThrow();

@@ -189,7 +189,7 @@ public final class MarkingTemplateRepository {
         var detail = load(expected.id(), source.id());
         if (detail.entry().latest().editable())
             throw new IllegalArgumentException(
-                    "Esiste già una bozza. Aprila dalla scheda Versioni.");
+                    "Esiste già una bozza. Aprila dalla scheda Storico.");
         var v = detail.selected();
         var draft =
                 new Draft(

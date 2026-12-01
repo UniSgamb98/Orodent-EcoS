@@ -132,11 +132,21 @@ unità 255, registri 3–4 per il peso e 1102 per i decimali, conservando la con
 di Marzia 1.0.1. Il micrometro attende un nuovo dato dopo la richiesta; timeout e
 disconnessioni sono mostrati senza aggiungere zeri o `NaN` all'elenco.
 
-Questa fase conserva le letture originali dei due strumenti e il riferimento alla
-regola di cubaggio. L'interpretazione delle colonne del micrometro in D/Hmedia,
-l'esecuzione delle formule sulle letture, il numero batch e l'invio a
-Clarinet rimangono passaggi successivi. **Completati** indica entrambe le letture
-salvate per ogni disco, senza attestare questi passaggi successivi.
+Il salvataggio conserva letture originali, mappatura delle colonne, ingressi D,
+Hmedia e P, risultati della regola e testo finale della marcatura assegnata. D è
+il diametro medio e Hmedia l'altezza media del micrometro (colonne iniziali 1 e 2),
+P è il peso della bilancia. L'ordine delle due colonne è configurabile tramite
+`misurazioni.micrometro.colonna.diametro` e
+`misurazioni.micrometro.colonna.altezza`, numerate da 1. Ogni elaborazione conserva
+la mappatura effettiva. Un errore che impedisce la marcatura assegnata annulla
+l'intero salvataggio. Le letture parziali restano salvabili.
+
+Il numero del disco è stabile per articolo e lotto; un numero storico sconosciuto
+è mostrato come “—”. La consultazione è disponibile nella ricerca di TON.
+L'invio a Claricom rimane escluso. **Completati** conta le coppie di letture
+salvate e non attesta l'esecuzione di un'incisione fisica.
+Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).
+
 Le verifiche automatiche usano strumenti TCP simulati; la prova
 con gli strumenti fisici va eseguita sulla postazione di misurazione.
 

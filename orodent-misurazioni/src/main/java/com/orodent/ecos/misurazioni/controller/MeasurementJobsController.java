@@ -54,7 +54,11 @@ public final class MeasurementJobsController implements ModuleSession {
     public MeasurementJobsController(ModuleContext context, MeasurementSettings settings) {
         this(
                 context,
-                new MeasurementJobsService(context.connections(), context.workers()),
+                new MeasurementJobsService(
+                        context.connections(),
+                        context.workers(),
+                        java.time.Clock.systemDefaultZone(),
+                        settings.mapping()),
                 DeviceConnections.fromSettings(settings));
     }
 
@@ -193,6 +197,10 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 return;
                                             }
                                             baseline = detail;
+                                            acquisition.view.discNumbers(
+                                                    detail.job().readings().stream()
+                                                            .map(Reading::discNumber)
+                                                            .toList());
                                             unsaved = false;
                                             acquisition
                                                     .view
@@ -244,6 +252,10 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 return;
                                             }
                                             baseline = detail;
+                                            acquisition.view.discNumbers(
+                                                    detail.job().readings().stream()
+                                                            .map(Reading::discNumber)
+                                                            .toList());
                                             unsaved = false;
                                             view.remaining(detail.job().remaining());
                                             var canonical =

@@ -395,3 +395,6 @@ se la sposti, aggiorna anche le istruzioni dell'ambiente che usano percorsi asso
 
 Il modulo **CRM**, trasferito da Clients `DEPLOYIED`, usa operatori e database di
 EcoS: [funzioni, schema e limiti della prima integrazione](docs/crm.md).
+
+La gestione TON di versioni, revisioni automatiche e rintracciabilità è descritta
+in [Versioni e tracciabilità](docs/ton-versioni-e-tracciabilita.md).

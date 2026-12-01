@@ -57,6 +57,249 @@ class MeasurementJobsServiceTest {
         return values;
     }
 
+    void assignMarking() {
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "INSERT INTO TON.MODELLI_MARCATURA(codice,nome) VALUES"
+                                        + " ('DORSO','Dorso')");
+                    }
+                    try (var q =
+                            c.prepareStatement(
+                                    "INSERT INTO"
+                                        + " TON.MARCATURA_VERSIONI(modello_id,numero_versione,numero_revisione,stato,nome,descrizione,attivo,testo,calcolo_versione_id,decimali,separatore)"
+                                        + " VALUES"
+                                        + " (1,1,1,'APPROVATA','Dorso','',TRUE,?,1,?,',')")) {
+                        q.setString(
+                                1,
+                                "{codice_articolo}|{descrizione_articolo}|{lotto}|{numero_batch}|{D}|{Hmedia}|{P}|{fattore}");
+                        q.setString(2, "{\"D\":2,\"Hmedia\":2,\"P\":1,\"fattore\":3}");
+                        q.executeUpdate();
+                    }
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET marcatura_versione_id=1"
+                                        + " WHERE configurazione_id=1");
+                        q.executeUpdate("DELETE FROM TON.ARTICOLO_LOTTO_DISCHI");
+                        q.executeUpdate("DELETE FROM TON.LOTTO_ARTICOLI");
+                    }
+                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
+                    com.orodent.ecos.database.DiscTraceability.registerLoad(c, 1);
+                    com.orodent.ecos.database.DiscTraceability.registerLoad(c, 2);
+                    return null;
+                });
+    }
+
+    @Test
+    void aMarkingWithoutItsOwnRuleCanUseAnIntentionallyEmptyArticleDescription() {
+        assignMarking();
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.ARTICOLI_REVISIONI SET descrizione=NULL WHERE"
+                                        + " articolo_id=1 AND numero_revisione=1");
+                        q.executeUpdate(
+                                "UPDATE TON.MARCATURA_VERSIONI SET"
+                                    + " calcolo_versione_id=NULL,testo='{codice_articolo}|{descrizione_articolo}|{numero_batch}',decimali='{}'"
+                                    + " WHERE marcatura_versione_id=1");
+                    }
+                    return null;
+                });
+        var detail = first();
+        service.save(detail, changed(detail, 0, "98\t14", "330"), null).join();
+        var lookup =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), 1)
+                                        .orElseThrow());
+        var result =
+                com.google.gson.JsonParser.parseString(lookup.measurements().getFirst())
+                        .getAsJsonObject();
+        assertEquals("ZR9814MSTA1||1", result.get("MARCATURA").getAsString());
+        assertEquals("COMPLETA", result.get("STATO").getAsString());
+        assertEquals(
+                0,
+                new java.math.BigDecimal("7")
+                        .compareTo(
+                                com.google.gson.JsonParser.parseString(
+                                                result.get("RISULTATI").getAsString())
+                                        .getAsJsonObject()
+                                        .get("fattore")
+                                        .getAsBigDecimal()));
+    }
+
+    @Test
+    void articleAndLotExposeCommonFactsAndDiscNumberAddsTheExactMarking() {
+        assignMarking();
+        var detail = first();
+        assertEquals(1, detail.job().readings().getFirst().discNumber());
+        var saved =
+                service.save(
+                                detail,
+                                changed(detail, 0, "98,100\t14,200", "330,0"),
+                                new Operator("OP", "Operatore"))
+                        .join();
+        var common =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), null)
+                                        .orElseThrow());
+        assertTrue(common.homogeneous());
+        assertEquals(3, common.count());
+        assertTrue(common.measurements().isEmpty());
+        assertNull(common.discId());
+        var lookup =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), 1)
+                                        .orElseThrow());
+        assertEquals(saved.job().readings().getFirst().discId(), lookup.discId());
+        assertEquals(1, lookup.measurements().size());
+        var result =
+                com.google.gson.JsonParser.parseString(lookup.measurements().getFirst())
+                        .getAsJsonObject();
+        assertEquals("COMPLETA", result.get("STATO").getAsString());
+        assertEquals(
+                "ZR9814MSTA1|Articolo ZR9814MSTA1|L-01|1|98,10|14,20|330,0|6,908",
+                result.get("MARCATURA").getAsString());
+        assertEquals("98,100\t14,200", result.get("MICROMETRO").getAsString());
+        assertEquals("1", result.get("CALCOLO_VERSIONE_ID").getAsString());
+        assertEquals(
+                1,
+                com.google.gson.JsonParser.parseString(result.get("MAPPATURA").getAsString())
+                        .getAsJsonObject()
+                        .get("D")
+                        .getAsInt());
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.ARTICOLI SET descrizione='Nome di oggi' WHERE"
+                                        + " articolo_id=1");
+                        q.executeUpdate(
+                                "UPDATE TON.PRODOTTI SET descrizione='Nome prodotto di oggi' WHERE"
+                                        + " prodotto_id=1");
+                    }
+                    return null;
+                });
+        var reopened =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), 1)
+                                        .orElseThrow());
+        assertEquals(lookup, reopened);
+        assertEquals("Thor A1", service.load(detail.job().key()).join().job().name());
+    }
+
+    @Test
+    void aCorrectionWithAnotherColumnMappingKeepsTheOriginalInputsAndText() {
+        assignMarking();
+        var detail = first();
+        var first = service.save(detail, changed(detail, 0, "98\t14", "330"), null).join();
+        var original =
+                db.withConnection(
+                                c ->
+                                        com.orodent.ecos.database.DiscTraceability.lookup(
+                                                        c,
+                                                        detail.job().article(),
+                                                        detail.job().lot(),
+                                                        1)
+                                                .orElseThrow())
+                        .measurements()
+                        .getFirst();
+        var swapped =
+                new MeasurementJobsService(
+                        db,
+                        workers,
+                        MeasurementJobsFixture.CLOCK,
+                        new com.orodent.ecos.database.DiscMeasurements.Mapping(2, 1));
+        swapped.save(first, changed(first, 0, "14\t98", "331"), null).join();
+        var result =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), 1)
+                                        .orElseThrow());
+        assertEquals(2, result.measurements().size());
+        assertEquals(original, result.measurements().get(1));
+        var latest =
+                com.google.gson.JsonParser.parseString(result.measurements().getFirst())
+                        .getAsJsonObject();
+        assertTrue(latest.get("MARCATURA").getAsString().endsWith("|98,00|14,00|331,0|7,000"));
+        assertEquals(
+                2,
+                com.google.gson.JsonParser.parseString(latest.get("MAPPATURA").getAsString())
+                        .getAsJsonObject()
+                        .get("D")
+                        .getAsInt());
+        assertEquals(1, first.job().readings().getFirst().discNumber());
+    }
+
+    @Test
+    void anInvalidMarkedDiscRollsBackEveryReadingAndCalculatedMarkingInTheBatch() {
+        assignMarking();
+        var detail = first();
+        var values = changed(detail, 0, "98\t14", "330");
+        values.set(1, new Measurement("ER\tT1\t03", "331"));
+        assertThrows(CompletionException.class, () -> service.save(detail, values, null).join());
+        assertEquals(0, service.load(detail.job().key()).join().job().done());
+        db.withConnection(
+                c -> {
+                    try (var q = c.createStatement();
+                            var r = q.executeQuery("SELECT COUNT(*) FROM TON.DISCO_ELABORAZIONI")) {
+                        r.next();
+                        assertEquals(0, r.getInt(1));
+                    }
+                    return null;
+                });
+        assertEquals(1, first().job().readings().getFirst().discNumber());
+    }
+
+    @Test
+    void aNewArticleLotCannotMixDifferentProductConfigurations() {
+        var detail = first();
+        var original =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), null)
+                                        .orElseThrow());
+        assertThrows(
+                RuntimeException.class,
+                () ->
+                        db.withTransaction(
+                                c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
+                                    try (var q = c.createStatement()) {
+                                        q.executeUpdate(
+                                                "INSERT INTO"
+                                                    + " TON.CONFIGURAZIONI_PRODOTTO(prodotto_id,numero_versione,composizione_id,modello_id,versione_calcolo,calcolo_versione_id,stato,approvato_il)"
+                                                    + " VALUES"
+                                                    + " (1,2,1,1,'RITIRO',1,'APPROVATA',CURRENT_TIMESTAMP)");
+                                        q.executeUpdate(
+                                                "UPDATE TON.DISCHI_PRODOTTI SET"
+                                                    + " specifica_prodotto_id=3 WHERE disco_id=2");
+                                        q.executeUpdate("DELETE FROM TON.ARTICOLO_LOTTO_DISCHI");
+                                        q.executeUpdate("DELETE FROM TON.LOTTO_ARTICOLI");
+                                    }
+                                    com.orodent.ecos.database.DiscTraceability.registerLoad(c, 1);
+                                    return null;
+                                }));
+        assertEquals(
+                original,
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), null)
+                                        .orElseThrow()));
+    }
+
     @Test
     void onlyFinishedLoadsAreProposedAndDifferentArticlesAndProductionsStayDistinct() {
         var jobs = service.list().join();

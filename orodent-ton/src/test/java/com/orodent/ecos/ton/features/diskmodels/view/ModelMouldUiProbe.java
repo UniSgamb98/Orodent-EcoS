@@ -68,14 +68,18 @@ public final class ModelMouldUiProbe {
         var workers = Executors.newFixedThreadPool(3);
         var equipment = new EquipmentService(db, workers);
         var models = new DiskModelService(db, workers);
-        for (String[] value : new String[][] {{"S99", "99"}, {"S992", "99.2"}, {"S988", "98.8"}})
-            equipment
-                    .save(
-                            Equipment.Kind.MOULDS,
-                            null,
-                            new Equipment.Draft(
-                                    value[0], value[0], new BigDecimal(value[1]), "", true))
-                    .join();
+        for (String[] value : new String[][] {{"S99", "99"}, {"S992", "99.2"}, {"S988", "98.8"}}) {
+            var stamp =
+                    equipment
+                            .save(
+                                    Equipment.Kind.MOULDS,
+                                    null,
+                                    new Equipment.Draft(
+                                            value[0], value[0], new BigDecimal(value[1]), "", true))
+                            .join();
+            var diameter = equipment.mouldDetails(stamp.id()).join().versions().getFirst();
+            equipment.approveDiameter(diameter).join();
+        }
         Platform.startup(() -> {});
         Platform.setImplicitExit(false);
         try {
@@ -227,13 +231,8 @@ public final class ModelMouldUiProbe {
                         return null;
                     });
             var old = equipment.list(Equipment.Kind.MOULDS, "S992", false).join().getFirst();
-            equipment
-                    .save(
-                            Equipment.Kind.MOULDS,
-                            old,
-                            new Equipment.Draft(
-                                    old.code(), old.name(), new BigDecimal("100"), "", true))
-                    .join();
+            var newDiameter = equipment.newDiameter(old.id(), new BigDecimal("100")).join();
+            equipment.saveAndApproveDiameter(newDiameter, new BigDecimal("100")).join();
             fx(
                     () -> {
                         button("ton-model-reload").fire();
@@ -324,6 +323,40 @@ public final class ModelMouldUiProbe {
                         screenshot("target/model-diameters-comparison.png");
                         return null;
                     });
+            var metadataOnly =
+                    equipment.list(Equipment.Kind.MOULDS, "S992", false).join().getFirst();
+            equipment
+                    .save(
+                            Equipment.Kind.MOULDS,
+                            metadataOnly,
+                            new Equipment.Draft(
+                                    metadataOnly.code(),
+                                    "Nome aggiornato",
+                                    metadataOnly.dimension(),
+                                    "Note aggiornate",
+                                    true))
+                    .join();
+            fx(
+                    () -> {
+                        button("ton-model-moulds-refresh").fire();
+                        return null;
+                    });
+            await(
+                    () ->
+                            cell("S992", 7).equals("Ammesso")
+                                    && reference().getItems().stream()
+                                            .anyMatch(
+                                                    m ->
+                                                            m.code().equals("S992")
+                                                                    && m.name()
+                                                                            .equals(
+                                                                                    "Nome aggiornato")));
+            fx(
+                    () -> {
+                        assertTrue(check("S992").isSelected());
+                        assertEquals("+2,0304", cell("S992", 6));
+                        return null;
+                    });
             db.withTransaction(
                     c -> {
                         try (var q =
@@ -336,6 +369,15 @@ public final class ModelMouldUiProbe {
                                 q.addBatch();
                             }
                             q.executeBatch();
+                        }
+                        try (var statement = c.createStatement()) {
+                            statement.executeUpdate(
+                                    "INSERT INTO"
+                                        + " TON.STAMPO_VERSIONI(stampo_id,numero_versione,diametro_mm,stato,approvato_il)"
+                                        + " SELECT"
+                                        + " s.stampo_id,1,s.diametro_mm,'APPROVATA',CURRENT_TIMESTAMP"
+                                        + " FROM TON.STAMPI s WHERE NOT EXISTS(SELECT 1 FROM"
+                                        + " TON.STAMPO_VERSIONI v WHERE v.stampo_id=s.stampo_id)");
                         }
                         return null;
                     });

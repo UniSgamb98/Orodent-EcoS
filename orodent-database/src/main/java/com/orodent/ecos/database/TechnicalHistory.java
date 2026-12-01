@@ -316,6 +316,10 @@ public final class TechnicalHistory {
         }
     }
 
+    public JsonObject snapshotData(TechnicalEntity type, long id) throws SQLException {
+        return snapshot(type, id, row(type, id));
+    }
+
     private JsonObject snapshot(TechnicalEntity type, long id, JsonObject root)
             throws SQLException {
         JsonObject data = new JsonObject();
@@ -345,6 +349,25 @@ public final class TechnicalHistory {
                     if (r.next()) data.add("anagrafica", json(r));
                 }
             }
+        }
+        if (type == TechnicalEntity.PRODUCT
+                && root.has("ANAGRAFICA_JSON")
+                && !root.get("ANAGRAFICA_JSON").isJsonNull()) {
+            var metadata =
+                    JsonParser.parseString(root.get("ANAGRAFICA_JSON").getAsString())
+                            .getAsJsonObject();
+            var frozen = new JsonObject();
+            String[][] fields = {
+                {"code", "CODICE"},
+                {"description", "DESCRIZIONE"},
+                {"lineId", "LINEA_ID"},
+                {"color", "COLORE_COMMERCIALE"},
+                {"notes", "NOTE"},
+                {"active", "ATTIVO"}
+            };
+            for (var field : fields)
+                if (metadata.has(field[0])) frozen.add(field[1], metadata.get(field[0]));
+            data.add("anagrafica", frozen);
         }
         for (var child : type.children) {
             var ordered = new ArrayList<JsonObject>();

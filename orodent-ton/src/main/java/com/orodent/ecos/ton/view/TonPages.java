@@ -96,48 +96,63 @@ final class TonPages {
         page.getChildren()
                 .add(
                         label(
-                                section == TonSection.EQUIPMENT
-                                        ? "Le anagrafiche di presse, stampi, forni e fornitori sono"
-                                                + " disponibili."
-                                        : section == TonSection.TECHNICAL
-                                                ? "I cataloghi tecnici sono operativi."
-                                                : section == TonSection.PRODUCTION
-                                                        ? "La preparazione delle produzioni e le"
-                                                              + " bozze sono disponibili. Scarti ed"
-                                                              + " esecuzione fisica saranno"
-                                                              + " collegati successivamente."
-                                                        : section == TonSection.FIRING
-                                                                ? "I dischi prodotti, i carichi e i"
-                                                                      + " programmi di cottura sono"
-                                                                      + " disponibili. Gli esiti"
-                                                                      + " saranno collegati"
+                                section == TonSection.TRACEABILITY
+                                        ? "Cerca articolo e lotto per i dati comuni. Il numero"
+                                                + " disco permette di consultare le misure e la"
+                                                + " marcatura conservata."
+                                        : section == TonSection.EQUIPMENT
+                                                ? "Le anagrafiche di presse, stampi, forni e"
+                                                        + " fornitori sono disponibili."
+                                                : section == TonSection.TECHNICAL
+                                                        ? "I cataloghi tecnici sono operativi."
+                                                        : section == TonSection.PRODUCTION
+                                                                ? "La preparazione delle produzioni"
+                                                                      + " e le bozze sono"
+                                                                      + " disponibili. Scarti ed"
+                                                                      + " esecuzione fisica saranno"
+                                                                      + " collegati"
                                                                       + " successivamente."
-                                                                : section == TonSection.DOCUMENTS
-                                                                        ? "L’editor dei modelli è"
-                                                                              + " disponibile."
-                                                                              + " L’archivio dei"
-                                                                              + " documenti emessi"
-                                                                              + " sarà collegato"
-                                                                              + " alle produzioni."
+                                                                : section == TonSection.FIRING
+                                                                        ? "I dischi prodotti, i"
+                                                                              + " carichi e i"
+                                                                              + " programmi di"
+                                                                              + " cottura sono"
+                                                                              + " disponibili. Gli"
+                                                                              + " esiti saranno"
+                                                                              + " collegati"
+                                                                              + " successivamente."
                                                                         : section
                                                                                         == TonSection
-                                                                                                .CUBING
-                                                                                ? "Le regole"
-                                                                                      + " saranno"
-                                                                                      + " richiamate"
-                                                                                      + " dalle"
-                                                                                      + " Specifiche"
-                                                                                      + " di produzione"
-                                                                                      + " dei prodotti."
-                                                                                : "Area in"
-                                                                                      + " preparazione."
-                                                                                      + " Qui trovi"
-                                                                                      + " le funzioni"
-                                                                                      + " previste;"
-                                                                                      + " le operazioni"
-                                                                                      + " non sono"
-                                                                                      + " ancora"
-                                                                                      + " disponibili.",
+                                                                                                .DOCUMENTS
+                                                                                ? "L’editor dei"
+                                                                                      + " modelli è"
+                                                                                      + " disponibile."
+                                                                                      + " L’archivio"
+                                                                                      + " dei documenti"
+                                                                                      + " emessi"
+                                                                                      + " sarà"
+                                                                                      + " collegato"
+                                                                                      + " alle"
+                                                                                      + " produzioni."
+                                                                                : section
+                                                                                                == TonSection
+                                                                                                        .CUBING
+                                                                                        ? "Le regole"
+                                                                                              + " saranno"
+                                                                                              + " richiamate"
+                                                                                              + " dalle"
+                                                                                              + " Specifiche"
+                                                                                              + " di produzione"
+                                                                                              + " dei prodotti."
+                                                                                        : "Area in"
+                                                                                              + " preparazione."
+                                                                                              + " Qui trovi"
+                                                                                              + " le funzioni"
+                                                                                              + " previste;"
+                                                                                              + " le operazioni"
+                                                                                              + " non sono"
+                                                                                              + " ancora"
+                                                                                              + " disponibili.",
                                 "ton-area-status"));
         List<Node> cards =
                 TonFeature.in(section).stream()
@@ -152,23 +167,30 @@ final class TonPages {
         card.getChildren()
                 .addAll(
                         badge(
-                                section == TonSection.TECHNICAL || section == TonSection.EQUIPMENT
-                                        ? "Catalogo disponibile"
-                                        : section == TonSection.DOCUMENTS
-                                                ? "Editor disponibile"
-                                                : section == TonSection.PRODUCTION
-                                                        ? "Preparazione disponibile"
-                                                        : section == TonSection.FIRING
-                                                                ? "Carichi disponibili"
-                                                                : section == TonSection.CUBING
-                                                                        ? "Pagina disponibile"
-                                                                        : "In preparazione",
+                                section == TonSection.TRACEABILITY
+                                        ? "Ricerca disponibile"
+                                        : section == TonSection.TECHNICAL
+                                                        || section == TonSection.EQUIPMENT
+                                                ? "Catalogo disponibile"
+                                                : section == TonSection.DOCUMENTS
+                                                        ? "Editor disponibile"
+                                                        : section == TonSection.PRODUCTION
+                                                                ? "Preparazione disponibile"
+                                                                : section == TonSection.FIRING
+                                                                        ? "Carichi disponibili"
+                                                                        : section
+                                                                                        == TonSection
+                                                                                                .CUBING
+                                                                                ? "Pagina"
+                                                                                      + " disponibile"
+                                                                                : "In preparazione",
                                 section == TonSection.TECHNICAL
                                         || section == TonSection.CUBING
                                         || section == TonSection.EQUIPMENT
                                         || section == TonSection.DOCUMENTS
                                         || section == TonSection.PRODUCTION
-                                        || section == TonSection.FIRING),
+                                        || section == TonSection.FIRING
+                                        || section == TonSection.TRACEABILITY),
                         label(section.title(), "ton-card-title"),
                         label(section.description(), "ton-description"));
         Region space = new Region();
@@ -196,6 +218,7 @@ final class TonPages {
         if (feature.available()) {
             String title =
                     switch (feature) {
+                        case LOTS -> "Cerca lotti e articoli";
                         case AVAILABILITY -> "Apri disponibilità";
                         case PRODUCTIONS -> "Apri produzioni";
                         case PLANNING -> "Apri dischi da caricare";

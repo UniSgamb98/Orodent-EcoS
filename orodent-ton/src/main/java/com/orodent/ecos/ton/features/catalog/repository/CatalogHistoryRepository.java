@@ -51,6 +51,12 @@ public final class CatalogHistoryRepository {
             query.setLong(2, entry.id());
             query.executeUpdate();
         }
+        if (entry instanceof Product p && "CREAZIONE".equals(source))
+            com.orodent.ecos.database.ProductVersions.create(
+                    connection,
+                    p.id(),
+                    null,
+                    com.orodent.ecos.database.ProductVersions.currentMetadata(connection, p.id()));
         if (entry.kind() == CatalogKind.ARTICLES)
             com.orodent.ecos.database.TechnicalArticles.capture(connection, entry.id());
     }

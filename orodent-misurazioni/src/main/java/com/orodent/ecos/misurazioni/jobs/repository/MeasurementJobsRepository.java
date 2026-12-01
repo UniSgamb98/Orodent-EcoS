@@ -12,27 +12,37 @@ import java.util.*;
 /** Raw readings are append-only, including partial pairs, corrections and clearing a value. */
 public final class MeasurementJobsRepository {
     private final Connection c;
+    private final com.orodent.ecos.database.DiscMeasurements.Mapping mapping;
     private static final String SELECT =
             """
 SELECT d.*,c.ciclo_id,c.data_prevista,c.terminato_il,c.programma_id,c.forno_codice,c.forno_nome,c.temperatura_finale_c,
-       l.codice AS lotto,COALESCE(p.descrizione,d.prodotto_codice) AS prodotto_nome,
-       COALESCE(li.nome,d.linea_codice) AS linea_nome,
+       l.codice AS lotto,COALESCE(ph.descrizione,d.prodotto_codice) AS prodotto_nome,
+       COALESCE(lh.nome,d.linea_codice) AS linea_nome,
        COALESCE(m.calcolo_versione_id,cp.calcolo_versione_id) AS regola_versione,
-       m.numero_revisione,m.micrometro,m.bilancia
+       m.numero_revisione,m.micrometro,m.bilancia,ns.numero_disco
 FROM TON.DISCHI_PRODOTTI d
 JOIN TON.CARICO_DISCHI a ON a.disco_id=d.disco_id
 JOIN TON.CICLI_COTTURA c ON c.ciclo_id=a.ciclo_id
 JOIN TON.LOTTI_COTTURA l ON l.lotto_id=a.lotto_id
 JOIN TON.PRODOTTI p ON p.prodotto_id=d.prodotto_id
+LEFT JOIN TON.ARTICOLO_LOTTO_DISCHI ns ON ns.disco_id=d.disco_id
 LEFT JOIN TON.LINEE li ON li.codice=d.linea_codice
 LEFT JOIN TON.CONFIGURAZIONI_PRODOTTO cp ON cp.configurazione_id=d.specifica_prodotto_id
+LEFT JOIN TON.PRODOTTI_REVISIONI ph ON ph.prodotto_id=d.prodotto_id AND ph.numero_revisione=cp.prodotto_revisione
+LEFT JOIN TON.LINEE_REVISIONI lh ON lh.linea_id=cp.linea_id AND lh.numero_revisione=cp.linea_revisione
 LEFT JOIN TON.DISCO_MISURE_REVISIONI m ON m.disco_id=d.disco_id
   AND NOT EXISTS(SELECT 1 FROM TON.DISCO_MISURE_REVISIONI n WHERE n.disco_id=m.disco_id AND n.numero_revisione>m.numero_revisione)
 WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
 """;
 
     public MeasurementJobsRepository(Connection c) {
+        this(c, com.orodent.ecos.database.DiscMeasurements.Mapping.standard());
+    }
+
+    public MeasurementJobsRepository(
+            Connection c, com.orodent.ecos.database.DiscMeasurements.Mapping mapping) {
         this.c = c;
+        this.mapping = mapping;
     }
 
     public List<Job> list(LocalDate today) throws SQLException {
@@ -114,6 +124,7 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                         canonical = byId.get(baseline.discId());
                 if (canonical == null || canonical.revision() != baseline.revision())
                     throw new Conflict();
+                com.orodent.ecos.database.DiscTraceability.numberUnmeasured(c, canonical.discId());
                 q.setLong(1, canonical.discId());
                 q.setInt(2, canonical.revision() + 1);
                 q.setString(3, values.get(i).micrometer());
@@ -124,6 +135,18 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                 q.addBatch();
             }
             q.executeBatch();
+        }
+        for (int i : changed) {
+            var baseline = expected.job().readings().get(i);
+            var canonical = byId.get(baseline.discId());
+            com.orodent.ecos.database.DiscElaborations.append(
+                    c,
+                    canonical.discId(),
+                    canonical.revision() + 1,
+                    values.get(i).micrometer(),
+                    values.get(i).scale(),
+                    canonical.ruleVersionId(),
+                    mapping);
         }
         return load(expected.job().key(), today);
     }
@@ -171,7 +194,8 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                                                             r.getString("micrometro"), ""),
                                                     Objects.requireNonNullElse(
                                                             r.getString("bilancia"), "")),
-                                            rule == null ? null : rule.longValue()));
+                                            rule == null ? null : rule.longValue(),
+                                            (Integer) r.getObject("numero_disco")));
                     if (!headers.containsKey(identity)) {
                         Long minutes = durations.get(r.getLong("programma_id"));
                         LocalDate end =

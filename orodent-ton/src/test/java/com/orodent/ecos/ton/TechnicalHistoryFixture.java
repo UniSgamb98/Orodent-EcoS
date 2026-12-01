@@ -16,7 +16,55 @@ public final class TechnicalHistoryFixture {
         }
     }
 
+    static void beforeV38(Connection c) throws SQLException {
+        try (var q = c.createStatement()) {
+            for (String table :
+                    List.of("DISCO_ELABORAZIONI", "ARTICOLO_LOTTO_DISCHI", "LOTTO_ARTICOLI"))
+                q.executeUpdate("DROP TABLE TON." + table);
+            var keys = new ArrayList<String>();
+            try (var r = c.getMetaData().getImportedKeys(null, "TON", "DISCHI_PRODOTTI")) {
+                while (r.next())
+                    if ("ARTICOLO_STATO_ID".equals(r.getString("FKCOLUMN_NAME")))
+                        keys.add(r.getString("FK_NAME"));
+            }
+            for (String key : keys)
+                q.executeUpdate(
+                        "ALTER TABLE TON.DISCHI_PRODOTTI DROP CONSTRAINT \""
+                                + key.replace("\"", "\"\"")
+                                + "\"");
+            q.executeUpdate("ALTER TABLE TON.DISCHI_PRODOTTI DROP COLUMN articolo_stato_id");
+            q.executeUpdate("DELETE FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version=38");
+        }
+    }
+
+    public static void beforeV37(Connection c) throws SQLException {
+        beforeV38(c);
+        try (var q = c.createStatement()) {
+            q.executeUpdate(
+                    "DELETE FROM TON.STORICO_TECNICO WHERE tipo='PRODUCT' AND entita_id IN (SELECT"
+                        + " configurazione_id FROM TON.CONFIGURAZIONI_PRODOTTO WHERE"
+                        + " composizione_id IS NULL OR modello_id IS NULL OR versione_calcolo IS"
+                        + " NULL)");
+            q.executeUpdate(
+                    "DELETE FROM TON.CONFIGURAZIONI_PRODOTTO WHERE composizione_id IS NULL OR"
+                            + " modello_id IS NULL OR versione_calcolo IS NULL");
+            q.executeUpdate(
+                    "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO DROP CONSTRAINT ck_ton_cfg_complete");
+            q.executeUpdate("ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO DROP COLUMN anagrafica_json");
+            q.executeUpdate(
+                    "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ALTER COLUMN composizione_id NOT"
+                            + " NULL");
+            q.executeUpdate(
+                    "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ALTER COLUMN modello_id NOT NULL");
+            q.executeUpdate(
+                    "ALTER TABLE TON.CONFIGURAZIONI_PRODOTTO ALTER COLUMN versione_calcolo NOT"
+                            + " NULL");
+            q.executeUpdate("DELETE FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version=37");
+        }
+    }
+
     public static void beforeV36(Connection c) throws SQLException {
+        beforeV37(c);
         try (var q = c.createStatement()) {
             for (String table :
                     List.of(

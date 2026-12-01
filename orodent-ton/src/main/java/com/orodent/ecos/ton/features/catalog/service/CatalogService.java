@@ -50,7 +50,12 @@ public final class CatalogService {
         return read(
                 () ->
                         connections.withTransaction(
-                                c -> detail(c, new CatalogRepository(c).load(kind, id))));
+                                c -> {
+                                    c.setTransactionIsolation(
+                                            Connection.TRANSACTION_REPEATABLE_READ);
+                                    com.orodent.ecos.database.TechnicalApprovals.readLock(c);
+                                    return detail(c, new CatalogRepository(c).load(kind, id));
+                                }));
     }
 
     public CompletableFuture<List<com.orodent.ecos.database.TechnicalHistory.Entry>>
@@ -115,6 +120,10 @@ public final class CatalogService {
     }
 
     public CompletableFuture<Detail> save(Entry expected, Draft draft) {
+        return save(expected, draft, false);
+    }
+
+    public CompletableFuture<Detail> save(Entry expected, Draft draft, boolean approve) {
         if (expected.kind() != draft.kind()) throw invalid("Tipo di anagrafica non coerente.");
         requireComplete(draft);
         return command(
@@ -127,12 +136,60 @@ public final class CatalogService {
                                     repo.lock(expected.kind(), expected.id());
                                     Entry current = repo.load(expected.kind(), expected.id());
                                     verifyExpected(current, expected);
+                                    if (expected instanceof Product p)
+                                        ProductVersionSupport.verify(c, p);
                                     new CatalogHistoryRepository(c).verifyCurrent(current);
                                     validateParents(repo, current, draft);
-                                    Draft resolved = resolveProduct(repo, current, draft);
+                                    Draft resolved =
+                                            resolveProduct(
+                                                    repo,
+                                                    expected instanceof Product
+                                                            ? expected
+                                                            : current,
+                                                    draft);
                                     validateStructure(current, resolved);
                                     verifyCode(
                                             repo, resolved.kind(), expected.id(), resolved.code());
+                                    if (current instanceof Product product
+                                            && resolved instanceof ProductDraft changes) {
+                                        if (draft(expected).equals(resolved)
+                                                && (!approve
+                                                        || expected instanceof Product p
+                                                                && p.version() != null
+                                                                && !p.version().draft()))
+                                            return detail(c, current);
+                                        var v = ProductVersionSupport.stage(c, product, changes);
+                                        com.orodent.ecos.database.TechnicalApprovals.Report report =
+                                                null;
+                                        if (approve) {
+                                            var spec = new SpecificationRepository(c).load(v.id());
+                                            report =
+                                                    ProductVersionSupport.approve(
+                                                            c,
+                                                            product,
+                                                            spec,
+                                                            ProductVersionSupport.specification(
+                                                                    spec));
+                                        } else if (!com.orodent.ecos.database.ProductVersions
+                                                .hasPublished(c, product.id())) {
+                                            // No effective technical version exists yet. Bootstrap
+                                            // the identity
+                                            // so compositions and articles can be prepared for this
+                                            // same draft.
+                                            ProductVersionSupport.applyMetadata(c, product, v.id());
+                                        }
+                                        var result =
+                                                detail(
+                                                        c,
+                                                        repo.load(
+                                                                CatalogKind.PRODUCTS,
+                                                                product.id()));
+                                        return new Detail(
+                                                result.entry(),
+                                                result.deletable(),
+                                                result.previousLines(),
+                                                report);
+                                    }
                                     if (draft(current).equals(resolved)) return detail(c, current);
                                     repo.update(current, resolved);
                                     Entry result = repo.load(current.kind(), current.id());
@@ -142,6 +199,18 @@ public final class CatalogService {
     }
 
     public CompletableFuture<Detail> setActive(Entry expected, boolean active) {
+        if (expected instanceof Product p && !p.complete())
+            return changeIncompleteProductState(p, active);
+        if (expected instanceof Product p)
+            return save(
+                    expected,
+                    new ProductDraft(
+                            p.code(),
+                            p.name(),
+                            p.line() == null ? null : p.line().id(),
+                            p.color(),
+                            p.meta().notes(),
+                            active));
         return command(
                 () ->
                         connections.withTransaction(
@@ -161,6 +230,52 @@ public final class CatalogService {
                                     history.record(
                                             result, active ? "RIATTIVAZIONE" : "ARCHIVIAZIONE");
                                     return detail(c, result);
+                                }));
+    }
+
+    /** Legacy identities can be archived without inventing their missing line or colour. */
+    private CompletableFuture<Detail> changeIncompleteProductState(
+            Product expected, boolean active) {
+        return command(
+                () ->
+                        connections.withTransaction(
+                                c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
+                                    var repo = new CatalogRepository(c);
+                                    lockParents(repo, expected, draft(expected));
+                                    repo.lock(CatalogKind.PRODUCTS, expected.id());
+                                    Product current =
+                                            (Product)
+                                                    repo.load(CatalogKind.PRODUCTS, expected.id());
+                                    verifyExpected(current, expected);
+                                    ProductVersionSupport.verify(c, expected);
+                                    var history = new CatalogHistoryRepository(c);
+                                    history.verifyCurrent(current);
+                                    ProductVersionSupport.stage(
+                                            c,
+                                            current,
+                                            new ProductDraft(
+                                                    expected.code(),
+                                                    expected.name(),
+                                                    expected.line() == null
+                                                            ? null
+                                                            : expected.line().id(),
+                                                    expected.color(),
+                                                    expected.meta().notes(),
+                                                    active));
+                                    if (!com.orodent.ecos.database.ProductVersions.hasPublished(
+                                                    c, current.id())
+                                            && current.active() != active) {
+                                        repo.active(current, active);
+                                        current =
+                                                (Product)
+                                                        repo.load(
+                                                                CatalogKind.PRODUCTS, current.id());
+                                        history.record(
+                                                current,
+                                                active ? "RIATTIVAZIONE" : "ARCHIVIAZIONE");
+                                    }
+                                    return detail(c, current);
                                 }));
     }
 
@@ -190,7 +305,9 @@ public final class CatalogService {
                 entry instanceof Product p && !p.complete()
                         ? new CatalogRepository(c).previousLines(p.id())
                         : List.<Choice>of();
-        return new Detail(entry, deletable(c, entry), previous);
+        boolean deletable = deletable(c, entry);
+        if (entry instanceof Product p) entry = ProductVersionSupport.editing(c, p);
+        return new Detail(entry, deletable, previous);
     }
 
     static boolean deletable(Connection c, Entry entry) throws SQLException {
@@ -294,6 +411,11 @@ public final class CatalogService {
             throw invalid(
                     "Il prodotto di appartenenza di un articolo salvato non può essere cambiato."
                             + " Crea un nuovo articolo nel prodotto corretto.");
+        if (current instanceof Product p
+                && draft instanceof ProductDraft d
+                && p.line() != null
+                && !Objects.equals(p.line().id(), d.lineId()))
+            throw invalid("La linea di un prodotto salvato non può essere cambiata.");
         if (!current.used()) return;
         if (current instanceof Line l
                 && draft instanceof LineDraft d
@@ -302,13 +424,6 @@ public final class CatalogService {
             throw invalid(
                     "La linea è già utilizzata. Per cambiare tecnologia o materia prima crea una"
                             + " nuova linea.");
-        if (current instanceof Product p && draft instanceof ProductDraft d) {
-            if (p.line() != null && !Objects.equals(p.line().id(), d.lineId())
-                    || p.color() != null && !Objects.equals(p.color(), d.color()))
-                throw invalid(
-                        "Il prodotto è già utilizzato. Per cambiare linea o colore crea un nuovo"
-                                + " prodotto.");
-        }
         if (current instanceof Article a
                 && draft instanceof ArticleDraft d
                 && (a.diameter().compareTo(d.diameter()) != 0
@@ -318,7 +433,7 @@ public final class CatalogService {
                             + " articolo.");
     }
 
-    private static void verifyCode(CatalogRepository repo, CatalogKind kind, long id, String code)
+    static void verifyCode(CatalogRepository repo, CatalogKind kind, long id, String code)
             throws SQLException {
         if (repo.count(
                         "SELECT COUNT(*) FROM "

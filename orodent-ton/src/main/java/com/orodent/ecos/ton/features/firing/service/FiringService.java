@@ -29,6 +29,12 @@ public final class FiringService {
 
     public CompletableFuture<Load> create(Request request) {
         return CompletableFuture.supplyAsync(
-                () -> db.withTransaction(c -> new FiringRepository(c).create(request)), workers);
+                () ->
+                        db.withTransaction(
+                                c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
+                                    return new FiringRepository(c).create(request);
+                                }),
+                workers);
     }
 }

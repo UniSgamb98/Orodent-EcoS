@@ -1,7 +1,7 @@
 # Programmi di cottura
 
 In **TON → Cotture → Programmi di cottura**, **Nuovo programma** apre una scheda
-con dati generali, ciclo di sinterizzazione e versioni. L'elenco permette ricerca
+con dati generali, ciclo di sinterizzazione e storico. L'elenco permette ricerca
 per codice o nome e apertura con doppio clic o Invio.
 
 ## Step e tempi
@@ -38,24 +38,23 @@ effettiva dipenderà dal forno al momento dell'esecuzione.
 
 ## Versioni e conservazione
 
-**Salva bozza** aggiunge una revisione senza riscrivere i salvataggi precedenti.
-**Salva e approva** conserva una revisione approvata, in sola lettura.
+**Salva bozza** aggiorna la stessa bozza, mantenendo identificativo, numero e
+data di creazione. **Salva e approva** rende la versione di sola lettura.
 **Crea nuova versione** copia il ciclo selezionato in una nuova bozza. Non possono
 coesistere due bozze correnti dello stesso programma. Il codice non cambia dopo
-il primo salvataggio; nome, note, stato di disponibilità e step sono conservati
-insieme a ogni revisione.
+il primo salvataggio. Il nome è comune alla famiglia e modificabile anche con una
+versione approvata; note, disponibilità e step appartengono alla versione.
 
-La scheda comune **Versioni** mostra versione, revisione, stato e istante di
-salvataggio. Doppio clic o Invio aprono la revisione scelta. Le revisioni precedenti,
-comprese quelle di bozza, rimangono consultabili in sola lettura. In caso di
-modifiche simultanee da più postazioni, un salvataggio obsoleto viene respinto
-senza sovrascrivere il lavoro dell'altro operatore.
+I programmi hanno **sole versioni**. La scheda comune **Storico** mostra
+**Versione | Revisione | Origine | Data**, con Revisione vuota. Doppio clic o Invio
+aprono lo stato scelto. In caso di modifiche simultanee da più postazioni, un
+salvataggio obsoleto viene respinto senza sovrascrivere l'altro operatore.
 
-La migrazione **V31** aggiunge le famiglie dei programmi e le revisioni alle
-tabelle già esistenti `TON.PROGRAMMI_COTTURA` e `TON.PROGRAMMA_PASSI`. Ogni
-revisione ha un proprio `programma_id`: i programmi precedenti conservano ID,
-step e riferimenti già presenti nei cicli di cottura. I nuovi salvataggi aggiungono
-record e non modificano il contenuto dei programmi già registrati.
+La V31 aveva introdotto le famiglie e l'audit dei salvataggi nelle tabelle
+`TON.PROGRAMMI_COTTURA` e `TON.PROGRAMMA_PASSI`. La V36 separa questo audit storico
+dalle versioni funzionali: non interpreta i vecchi salvataggi di bozza come nuove
+revisioni tecniche. Gli ID, gli step e i riferimenti dei cicli già registrati
+rimangono conservati. Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).
 
 ## Programma nel carico
 

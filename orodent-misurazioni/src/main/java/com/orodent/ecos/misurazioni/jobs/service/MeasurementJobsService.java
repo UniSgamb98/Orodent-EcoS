@@ -14,12 +14,22 @@ public final class MeasurementJobsService {
     private final ConnectionProvider db;
     private final Executor workers;
     private final Clock clock;
+    private final com.orodent.ecos.database.DiscMeasurements.Mapping mapping;
 
     public MeasurementJobsService(ConnectionProvider db, Executor workers) {
         this(db, workers, Clock.systemDefaultZone());
     }
 
     public MeasurementJobsService(ConnectionProvider db, Executor workers, Clock clock) {
+        this(db, workers, clock, com.orodent.ecos.database.DiscMeasurements.Mapping.standard());
+    }
+
+    public MeasurementJobsService(
+            ConnectionProvider db,
+            Executor workers,
+            Clock clock,
+            com.orodent.ecos.database.DiscMeasurements.Mapping mapping) {
+        this.mapping = mapping;
         this.db = db;
         this.workers = workers;
         this.clock = clock;
@@ -49,13 +59,15 @@ public final class MeasurementJobsService {
         return CompletableFuture.supplyAsync(
                 () ->
                         db.withTransaction(
-                                c ->
-                                        new MeasurementJobsRepository(c)
-                                                .save(
-                                                        baseline,
-                                                        snapshot,
-                                                        operator,
-                                                        LocalDate.now(clock))),
+                                c -> {
+                                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
+                                    return new MeasurementJobsRepository(c, mapping)
+                                            .save(
+                                                    baseline,
+                                                    snapshot,
+                                                    operator,
+                                                    LocalDate.now(clock));
+                                }),
                 workers);
     }
 }

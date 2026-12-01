@@ -140,6 +140,50 @@ public final class MeasurementJobsFixture {
                                             + (id == 6 ? "2,2" : "1,1")
                                             + ",CURRENT_TIMESTAMP)");
                     }
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.ARTICOLI SET gtin='09506000134352' WHERE"
+                                        + " articolo_id=1");
+                        q.executeUpdate(
+                                "UPDATE TON.ARTICOLI SET descrizione='Articolo ' || codice");
+                        q.executeUpdate(
+                                "INSERT INTO"
+                                    + " TON.LINEE_REVISIONI(linea_id,numero_revisione,codice,nome,attivo,origine)"
+                                    + " SELECT"
+                                    + " linea_id,versione_modifica,codice,nome,attivo,'CREAZIONE'"
+                                    + " FROM TON.LINEE");
+                        q.executeUpdate(
+                                "INSERT INTO"
+                                    + " TON.PRODOTTI_REVISIONI(prodotto_id,numero_revisione,codice,descrizione,linea_id,linea_codice,colore_commerciale,attivo,origine)"
+                                    + " SELECT"
+                                    + " p.prodotto_id,p.versione_modifica,p.codice,p.descrizione,p.linea_id,l.codice,p.colore_commerciale,p.attivo,'CREAZIONE'"
+                                    + " FROM TON.PRODOTTI p JOIN TON.LINEE l ON"
+                                    + " l.linea_id=p.linea_id");
+                        q.executeUpdate(
+                                "INSERT INTO"
+                                    + " TON.ARTICOLI_REVISIONI(articolo_id,numero_revisione,codice,descrizione,prodotto_id,prodotto_codice,linea_id,linea_codice,colore_commerciale,diametro_mm,altezza_mm,attivo,gtin,origine)"
+                                    + " SELECT"
+                                    + " a.articolo_id,a.versione_modifica,a.codice,a.descrizione,a.prodotto_id,p.codice,p.linea_id,l.codice,p.colore_commerciale,a.diametro_mm,a.altezza_mm,a.attivo,a.gtin,'CREAZIONE'"
+                                    + " FROM TON.ARTICOLI a JOIN TON.PRODOTTI p ON"
+                                    + " p.prodotto_id=a.prodotto_id JOIN TON.LINEE l ON"
+                                    + " l.linea_id=p.linea_id");
+                        q.executeUpdate(
+                                "INSERT INTO"
+                                    + " TON.ARTICOLO_STATI(articolo_id,numero_revisione,specifica_prodotto_id)"
+                                    + " SELECT articolo_id,versione_modifica,prodotto_id FROM"
+                                    + " TON.ARTICOLI");
+                        q.executeUpdate(
+                                "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET"
+                                        + " linea_id=1,linea_revisione=1,prodotto_revisione=1");
+                        q.executeUpdate(
+                                "UPDATE TON.DISCHI_PRODOTTI SET articolo_stato_id=(SELECT"
+                                        + " s.articolo_stato_id FROM TON.ARTICOLO_STATI s WHERE"
+                                        + " s.articolo_id=TON.DISCHI_PRODOTTI.articolo_id AND"
+                                        + " s.numero_revisione=1)");
+                    }
+                    com.orodent.ecos.database.TechnicalApprovals.lock(c);
+                    com.orodent.ecos.database.DiscTraceability.registerLoad(c, 1);
+                    com.orodent.ecos.database.DiscTraceability.registerLoad(c, 2);
                     return null;
                 });
     }
