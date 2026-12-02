@@ -31,7 +31,7 @@ ancora richiedere una distribuzione iniziale aggiornata: il runtime applicativo
 è distinto dal runtime che ospita il bootstrap.
 
 Il contratto dati resta `database.schema=1`; il contatore interno delle migrazioni
-è distinto e attualmente vale **14**. `ReleaseTool` legge `database/version.properties`
+è distinto e attualmente vale **38**. `ReleaseTool` legge `database/version.properties`
 dal JAR database e firma `database.migration.minimum` e `database.migration.target`.
 Le migrazioni supportate sono eseguite dall’HOST con backup, senza cambiare il
 config: vedere il [passaggio allo schema corrente](database-schema.md).
@@ -109,7 +109,10 @@ gh workflow run release.yml --ref master -f release_tag=v0.1.0
 
 Il workflow `.github/workflows/release.yml` esegue il checkout del tag indicato e
 usa un runner Windows con Temurin 21, imposta la versione Maven dal tag, abilita gli aggiornamenti nella sola build CI,
-esegue test e packaging, firma il catalogo di componenti e runtime e crea una **bozza** in GitHub Releases.
+compila e crea i pacchetti **senza eseguire i test** (`-SkipTests`), firma il catalogo
+di componenti e runtime e crea una **bozza** in GitHub Releases. La procedura conserva
+i controlli di integrità e compatibilità del runtime incluso. I test si eseguono
+localmente; il workflow separato `Windows tests` non viene avviato dal rilascio.
 Non modifica o sposta tag esistenti; per correzioni pubblicare una nuova versione.
 Se manca il secret o la chiave non corrisponde, non viene pubblicata una release utilizzabile.
 

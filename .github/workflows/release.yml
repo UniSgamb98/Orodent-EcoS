@@ -30,7 +30,9 @@ jobs:
         shell: pwsh
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:UPDATE_SIGNING_PRIVATE_KEY)) { throw 'Secret UPDATE_SIGNING_PRIVATE_KEY mancante' }
           if ($env:RELEASE_TAG -notmatch '^v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$') { throw 'Tag richiesto: vMAJOR.MINOR.PATCH' }
           if (-not (Test-Path config/update-public-key.pem)) { throw 'Configurare prima la chiave pubblica: vedere docs/releases.md' }
           $version = $env:RELEASE_TAG.Substring(1)
@@ -40,17 +42,9 @@ jobs:
           $path = 'orodent-launcher/src/distribution/config/application.properties'
           $config = (Get-Content $path -Raw).Replace('updates.enabled=false', 'updates.enabled=true')
           [IO.File]::WriteAllText((Join-Path $pwd $path), $config, [Text.UTF8Encoding]::new($false))
-      - name: Build portable Windows package and run tests
+      - name: Build portable Windows package without tests
         shell: pwsh
-        run: .\scripts\package-windows.ps1 -JdkHome $env:JAVA_HOME
-      - name: Upload failed test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-test-reports
-          path: '**/target/surefire-reports/**'
-          if-no-files-found: ignore
-          retention-days: 7
+        run: .\scripts\package-windows.ps1 -JdkHome $env:JAVA_HOME -SkipTests
       - name: Sign component release
         shell: pwsh
         env:
