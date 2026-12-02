@@ -1,13 +1,15 @@
 package com.orodent.ecos.statistiche.features.sales.customers.view;
 
-import com.orodent.ecos.statistiche.features.sales.projection.model.*;
+import static com.orodent.ecos.statistiche.core.components.TableColumns.*;
 
-import com.orodent.ecos.statistiche.features.sales.analysis.model.*;
 import com.orodent.ecos.statistiche.core.components.ChartPointTooltip;
 import com.orodent.ecos.statistiche.core.components.ContentSizedTabPane;
+import com.orodent.ecos.statistiche.features.sales.analysis.model.*;
 import com.orodent.ecos.statistiche.features.sales.analysis.view.AnalysisView;
+import com.orodent.ecos.statistiche.features.sales.customers.export.CustomerExports;
 import com.orodent.ecos.statistiche.features.sales.customers.model.*;
-import static com.orodent.ecos.statistiche.core.components.TableColumns.*;
+import com.orodent.ecos.statistiche.features.sales.projection.model.*;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.chart.*;
@@ -24,47 +26,69 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
     private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.ITALY);
     private final NumberFormat number = NumberFormat.getNumberInstance(Locale.ITALY);
     private final TextField search = new TextField();
+    private final Button exportList = new Button("Esporta CSV");
+    private final Button exportDetail = new Button("Esporta scheda Excel");
+    private final Label exportStatus = new Label();
+    private boolean listExportReady, detailExportReady, exporting;
     private final VBox detail = new VBox(14);
     private final ScrollPane detailScroll = new ScrollPane(detail);
-    private final CustomerDetailScrollState detailScrollState = new CustomerDetailScrollState(detailScroll);
+    private final CustomerDetailScrollState detailScrollState =
+            new CustomerDetailScrollState(detailScroll);
     private String detailCustomerCode;
     private boolean detailAvailable;
     private final List<ChartPointTooltip<String, Number>> yearlyTooltips = new ArrayList<>();
     private final Label detailTitle = new Label("Seleziona un cliente");
-    private final Label detailSubtitle = new Label("Clicca una riga per aprire storico, prodotti e frequenza di acquisto.");
+    private final Label detailSubtitle =
+            new Label("Clicca una riga per aprire storico, prodotti e frequenza di acquisto.");
     private final CustomerKpiPane detailMetrics = new CustomerKpiPane();
     private final CustomerMonthlyPane monthlyPane = new CustomerMonthlyPane();
-    private final StackedBarChart<String, Number> yearlyChart = new StackedBarChart<>(new CategoryAxis(), new NumberAxis());
+    private final StackedBarChart<String, Number> yearlyChart =
+            new StackedBarChart<>(new CategoryAxis(), new NumberAxis());
     private final TableView<CustomerProductItem> products = new TableView<>();
     private final ProgressIndicator detailLoading = new ProgressIndicator();
     private final TabPane detailTabs = new ContentSizedTabPane();
     private final CustomerTrendPane trendPane = new CustomerTrendPane();
     private final Label projectionNote = new Label();
-    private Consumer<CustomerAnalysisItem> selected = item -> { };
+    private Consumer<CustomerAnalysisItem> selected = item -> {};
     private List<CustomerAnalysisItem> allCustomers = List.of();
     private boolean notifyCustomerSelection = true;
     private final CustomerFollowUpPane customerList;
     private boolean notifyYearSelection = true;
-    private Consumer<Integer> yearSelected = year -> { };
+    private Consumer<Integer> yearSelected = year -> {};
 
     public CustomersView() {
         super("Analisi clienti", "Fatturato, comportamento d'acquisto e storico per cliente");
+        table.setId("stats-customers-table");
+        exportList.setId("stats-customers-export-list");
+        exportDetail.setId("stats-customer-export-detail");
+        exportStatus.setId("stats-customers-export-status");
+        exportList.setDisable(true);
+        exportDetail.setDisable(true);
+        exportStatus.setWrapText(true);
+        exportStatus.setVisible(false);
+        exportStatus.setManaged(false);
         configureFilters();
         configureDetail();
 
         detailScroll.setFitToWidth(true);
         detailScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         detailScroll.getStyleClass().add("customer-detail-scroll");
-        customerList = new CustomerFollowUpPane(table, item -> {
-            if (notifyCustomerSelection) selected.accept(item);
-        });
+        customerList =
+                new CustomerFollowUpPane(
+                        table,
+                        item -> {
+                            if (notifyCustomerSelection) selected.accept(item);
+                        },
+                        exportList);
+        customerList.onRowsChanged(this::updateExportButtons);
         SplitPane split = new SplitPane(customerList, detailScroll);
         split.setDividerPositions(0.55);
         split.setMinHeight(480);
         split.setPrefHeight(620);
         VBox.setVgrow(split, Priority.ALWAYS);
         content().getChildren().remove(table);
-        content().getChildren().add(2, split);
+        content().getChildren().add(2, exportStatus);
+        content().getChildren().add(3, split);
         setCenter(null);
         ScrollPane pageScroll = new ScrollPane(content());
         pageScroll.setFitToWidth(true);
@@ -73,13 +97,61 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
         setCenter(pageScroll);
     }
 
+    public Button exportListButton() {
+        return exportList;
+    }
+
+    public Button exportDetailButton() {
+        return exportDetail;
+    }
+
+    public CustomerExports.CustomerList exportListSnapshot() {
+        return customerList.exportSnapshot();
+    }
+
+    public void detailExportReady(boolean ready) {
+        detailExportReady = ready;
+        updateExportButtons();
+    }
+
+    public void exporting(boolean busy) {
+        exporting = busy;
+        updateExportButtons();
+    }
+
+    public void exportMessage(String message) {
+        exportStatus.setText(message);
+        exportStatus.setVisible(!message.isBlank());
+        exportStatus.setManaged(!message.isBlank());
+    }
+
+    private void updateExportButtons() {
+        exportList.setDisable(
+                exporting || !listExportReady || customerList.exportSnapshot().rows().isEmpty());
+        exportDetail.setDisable(exporting || !detailExportReady);
+    }
+
+    @Override
+    public void showLoading() {
+        listExportReady = false;
+        detailExportReady = false;
+        updateExportButtons();
+        super.showLoading();
+    }
+
     private void configureFilters() {
         filterBar.getChildren().remove(refreshButton());
-        yearBox().valueProperty().addListener((observable, previous, current) -> {
-            if (notifyYearSelection && current != null && !Objects.equals(previous, current)) {
-                yearSelected.accept(current);
-            }
-        });
+        yearBox()
+                .valueProperty()
+                .addListener(
+                        (observable, previous, current) -> {
+                            if (notifyYearSelection
+                                    && current != null
+                                    && !Objects.equals(previous, current)) {
+                                yearSelected.accept(current);
+                            }
+                        });
+        search.setId("stats-customers-search");
         search.setPromptText("Codice o ragione sociale");
         search.setPrefWidth(260);
         Label searchLabel = new Label("Cerca cliente");
@@ -103,8 +175,13 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
         projectionNote.setWrapText(true);
         VBox yearlyContent = new VBox(8, yearlyChart, projectionNote);
         VBox.setVgrow(yearlyChart, Priority.ALWAYS);
-        detailTabs.getTabs().setAll(new Tab("Trend recente", trendPane), new Tab("Storico annuale", yearlyContent),
-                new Tab("Andamento mensile", monthlyPane), new Tab("Prodotti", products));
+        detailTabs
+                .getTabs()
+                .setAll(
+                        new Tab("Trend recente", trendPane),
+                        new Tab("Storico annuale", yearlyContent),
+                        new Tab("Andamento mensile", monthlyPane),
+                        new Tab("Prodotti", products));
         detailTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         detailTabs.setPrefHeight(Region.USE_COMPUTED_SIZE);
         detailTabs.setMinHeight(Region.USE_PREF_SIZE);
@@ -112,7 +189,7 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
         detailTabs.setVisible(false);
         detailTabs.setManaged(false);
         VBox.setVgrow(detailTabs, Priority.ALWAYS);
-        HBox detailHeading = new HBox(10, detailTitle, detailLoading);
+        HBox detailHeading = new HBox(10, detailTitle, detailLoading, exportDetail);
         detailHeading.setAlignment(Pos.CENTER_LEFT);
         detailHeading.setMinHeight(34);
         HBox.setHgrow(detailTitle, Priority.ALWAYS);
@@ -122,55 +199,81 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
         detailMetrics.setManaged(false);
     }
 
-    @Override protected void configureTable(TableView<CustomerAnalysisItem> table) {
-        table.getColumns().addAll(text("Codice", CustomerAnalysisItem::code),
-                text("Ragione sociale", CustomerAnalysisItem::name),
-                value("Fatturato", item -> item.revenue(), amount -> currency.format(amount)),
-                value("Quantità", item -> item.quantity(), amount -> number.format(amount)),
-                text("PriceList", item -> item.priceList() == null || item.priceList().isBlank() ? "—" : item.priceList()));
+    @Override
+    protected void configureTable(TableView<CustomerAnalysisItem> table) {
+        table.getColumns()
+                .addAll(
+                        text("Codice", CustomerAnalysisItem::code),
+                        text("Ragione sociale", CustomerAnalysisItem::name),
+                        value(
+                                "Fatturato",
+                                item -> item.revenue(),
+                                amount -> currency.format(amount)),
+                        value("Quantità", item -> item.quantity(), amount -> number.format(amount)),
+                        text(
+                                "PriceList",
+                                item ->
+                                        item.priceList() == null || item.priceList().isBlank()
+                                                ? "—"
+                                                : item.priceList()));
     }
 
     public void showOverview(CustomerOverviewData overview) {
         notifyYearSelection = false;
         try {
-            updateSelectionSilently(() -> {
-                showData(overview.customers());
-                allCustomers = overview.customers().items();
-                customerList.show(allCustomers, overview.followUp());
-                customerList.search(search.getText());
-            });
+            updateSelectionSilently(
+                    () -> {
+                        showData(overview.customers());
+                        allCustomers = overview.customers().items();
+                        customerList.show(allCustomers, overview.followUp());
+                        customerList.search(search.getText());
+                    });
         } finally {
             notifyYearSelection = true;
         }
+        listExportReady = true;
+        updateExportButtons();
     }
 
-    public void onYearChanged(Consumer<Integer> handler) { yearSelected = handler; }
+    public void onYearChanged(Consumer<Integer> handler) {
+        yearSelected = handler;
+    }
 
     private void filterCustomers(String text) {
         if (customerList != null) updateSelectionSilently(() -> customerList.search(text));
     }
 
-    public void onCustomerSelected(Consumer<CustomerAnalysisItem> handler) { selected = handler; }
-    public int comparisonYears() { return monthlyPane.comparisonYears(); }
-    public void onComparisonYearsChanged(Runnable handler) { monthlyPane.onComparisonYearsChanged(handler); }
+    public void onCustomerSelected(Consumer<CustomerAnalysisItem> handler) {
+        selected = handler;
+    }
+
+    public int comparisonYears() {
+        return monthlyPane.comparisonYears();
+    }
+
+    public void onComparisonYearsChanged(Runnable handler) {
+        monthlyPane.onComparisonYearsChanged(handler);
+    }
 
     public void selectCustomerSilently(CustomerAnalysisItem customer) {
-        updateSelectionSilently(() -> {
-            customerList.select(customer);
-            if (table.getItems().contains(customer)) {
-                table.getSelectionModel().select(customer);
-                table.scrollTo(customer);
-            } else {
-                table.getSelectionModel().clearSelection();
-            }
-        });
+        updateSelectionSilently(
+                () -> {
+                    customerList.select(customer);
+                    if (table.getItems().contains(customer)) {
+                        table.getSelectionModel().select(customer);
+                        table.scrollTo(customer);
+                    } else {
+                        table.getSelectionModel().clearSelection();
+                    }
+                });
     }
 
     public void clearCustomerSelection() {
-        updateSelectionSilently(() -> {
-            table.getSelectionModel().clearSelection();
-            customerList.clearSelection();
-        });
+        updateSelectionSilently(
+                () -> {
+                    table.getSelectionModel().clearSelection();
+                    customerList.clearSelection();
+                });
     }
 
     public void showCustomerUnavailable(String customerName, String customerCode, int year) {
@@ -182,8 +285,10 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
         detailMetrics.setManaged(false);
         detailTabs.setVisible(false);
         detailTabs.setManaged(false);
-        detailTitle.setText(customerName == null || customerName.isBlank() ? customerCode : customerName);
-        detailSubtitle.setText("Il cliente " + customerCode + " non ha vendite disponibili per il " + year + ".");
+        detailTitle.setText(
+                customerName == null || customerName.isBlank() ? customerCode : customerName);
+        detailSubtitle.setText(
+                "Il cliente " + customerCode + " non ha vendite disponibili per il " + year + ".");
     }
 
     private void updateSelectionSilently(Runnable update) {
@@ -196,7 +301,8 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
     }
 
     public void showDetailLoading(CustomerAnalysisItem customer) {
-        boolean preserveDetail = detailAvailable && Objects.equals(detailCustomerCode, customer.code());
+        boolean preserveDetail =
+                detailAvailable && Objects.equals(detailCustomerCode, customer.code());
         if (preserveDetail) {
             detailScrollState.capture();
         } else {
@@ -236,11 +342,17 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
         detailScrollState.restoreAfterLayout();
     }
 
-    public void showMonthlyLoading() { monthlyPane.showLoading(); }
+    public void showMonthlyLoading() {
+        monthlyPane.showLoading();
+    }
 
-    public void showMonthlyHistory(List<CustomerMonthlyValue> values) { monthlyPane.showHistory(values); }
+    public void showMonthlyHistory(List<CustomerMonthlyValue> values) {
+        monthlyPane.showHistory(values);
+    }
 
-    public void showMonthlyError(Throwable error) { monthlyPane.showError(error); }
+    public void showMonthlyError(Throwable error) {
+        monthlyPane.showError(error);
+    }
 
     public void dispose() {
         yearlyTooltips.forEach(ChartPointTooltip::close);
@@ -254,8 +366,10 @@ public final class CustomersView extends AnalysisView<CustomerAnalysisItem> {
     public void showDetailError(Throwable error) {
         detailScrollState.restoreAfterLayout();
         detailLoading.setVisible(false);
-        detailSubtitle.setText(error == null || error.getMessage() == null
-                ? "Impossibile caricare il cliente." : error.getMessage());
+        detailSubtitle.setText(
+                error == null || error.getMessage() == null
+                        ? "Impossibile caricare il cliente."
+                        : error.getMessage());
     }
 
     @Override protected void updateSummary(AnalysisPageData<CustomerAnalysisItem> data) {

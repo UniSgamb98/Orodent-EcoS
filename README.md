@@ -68,6 +68,9 @@ minime in kg o giorni sono versionate dalla V9.
 L'esportazione CSV condivisa in `orodent-core` offre mapper per modulo e un profilo
 Excel italiano. [Contratto e utilizzo](docs/csv-export.md).
 
+In Analisi clienti si possono esportare l’elenco filtrato in CSV e la scheda
+completa in Excel con più fogli. [Contenuti e utilizzo](docs/statistiche-clienti-export.md).
+
 ## Moduli
 
 | Modulo | Responsabilità |

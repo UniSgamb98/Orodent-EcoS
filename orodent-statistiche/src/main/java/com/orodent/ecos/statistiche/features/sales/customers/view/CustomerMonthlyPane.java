@@ -46,6 +46,7 @@ final class CustomerMonthlyPane extends VBox {
 
     CustomerMonthlyPane() {
         super(8);
+        comparisonYears.setId("stats-customer-comparison-years");
         comparisonYears.setItems(FXCollections.observableArrayList(1, 2, 3, 4, 5));
         comparisonYears.setValue(1);
         metric.setItems(FXCollections.observableArrayList(Metric.values()));

@@ -814,6 +814,11 @@ class ApplicationSmokeTest {
                     .anyMatch(point -> point.getYValue() instanceof Number value && value.doubleValue() > 0);
         }, "Il dettaglio cliente non mostra il trend degli ordini importati");
 
+        runFx(() -> {
+            assertFalse(button(stage, "stats-customers-export-list").isDisabled());
+            assertFalse(button(stage, "stats-customer-export-detail").isDisabled());
+        });
+
         selectCustomerTab(stage, "Storico annuale");
         awaitFx(() -> customerChartHasPoint(stage, ".customer-yearly-chart", "Fatturato registrato",
                 Integer.toString(Year.now().getValue() - 1), new BigDecimal("280")),
@@ -823,6 +828,16 @@ class ApplicationSmokeTest {
         awaitFx(() -> customerChartHasPoint(stage, ".customer-monthly-chart",
                 Integer.toString(Year.now().getValue() - 1), "feb", new BigDecimal("180")),
                 "Il grafico mensile cliente non mostra le vendite di febbraio");
+        runFx(() -> {
+            var years = (javafx.scene.control.ComboBox<Integer>) stage.getScene()
+                    .lookup("#stats-customer-comparison-years");
+            years.setValue(3);
+            assertTrue(buttonUnchecked(stage, "stats-customer-export-detail").isDisabled(),
+                    "L'export deve attendere i nuovi dati del confronto mensile");
+        });
+        awaitFx(() -> !buttonUnchecked(stage, "stats-customer-export-detail").isDisabled(),
+                "L'export deve riattivarsi dopo l'aggiornamento del confronto");
+
     }
 
     private static void selectCustomerTab(Stage stage, String title) throws Exception {

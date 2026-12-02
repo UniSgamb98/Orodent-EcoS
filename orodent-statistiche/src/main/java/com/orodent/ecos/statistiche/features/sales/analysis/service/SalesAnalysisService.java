@@ -191,6 +191,34 @@ public final class SalesAnalysisService {
         }), executor);
     }
 
+    public CompletableFuture<java.nio.file.Path> exportCustomers(
+            java.nio.file.Path path,
+            com.orodent.ecos.statistiche.features.sales.customers.export.CustomerExports
+                            .CustomerList
+                    data) {
+        return CompletableFuture.supplyAsync(
+                () ->
+                        new com.orodent.ecos.core.csv.CsvExporter<>(
+                                        new com.orodent.ecos.core.csv.CsvWriter(), data.mapper())
+                                .exportFile(
+                                        path,
+                                        data.rows(),
+                                        com.orodent.ecos.core.csv.CsvWriteOptions.excelItalian())
+                                .path(),
+                executor);
+    }
+
+    public CompletableFuture<java.nio.file.Path> exportCustomer(
+            java.nio.file.Path path, CustomerDetailData data, int comparisonYears) {
+        java.time.LocalDateTime capturedAt = java.time.LocalDateTime.now();
+        return CompletableFuture.supplyAsync(
+                () ->
+                        com.orodent.ecos.statistiche.features.sales.customers.export.CustomerExports
+                                .workbook(data, comparisonYears, capturedAt)
+                                .save(path),
+                executor);
+    }
+
     private int selectYear(Integer requested, List<Integer> years) {
         if (requested != null && years.contains(requested)) return requested;
         return years.isEmpty() ? Year.now().getValue() : years.getFirst();
