@@ -129,8 +129,15 @@ misurazioni.timeout.ms=2000
 
 Il micrometro usa TCP e comando `T1\r`. La bilancia usa Modbus TCP con j2mod 3.1.1,
 unità 255, registri 3–4 per il peso e 1102 per i decimali, conservando la conversione
-di Marzia 1.0.1. Il micrometro attende un nuovo dato dopo la richiesta; timeout e
-disconnessioni sono mostrati senza aggiungere zeri o `NaN` all'elenco.
+di Marzia 1.0.1. Per il Keyence, **Acquisisci** usa l'ultima riga numerica ricevuta
+non ancora acquisita, anche se arrivata prima del clic, mantenendo il comando
+`T1\r` di Marzia. Se non c'è una riga disponibile attende una misura fino al
+timeout configurato. Una riga già acquisita non viene riutilizzata: una nuova
+riga con valori identici rimane acquisibile. Le risposte come `ER,T1,03`, gli
+acknowledgement e le righe non numeriche non sostituiscono la misura disponibile
+e non entrano nell'elenco. Se manca una misura numerica viene mostrata l'ultima
+risposta non numerica, quando presente; timeout e disconnessioni rimangono errori
+espliciti. La coda appartiene alla connessione e viene scartata alla chiusura.
 
 Il salvataggio conserva letture originali, mappatura delle colonne, ingressi D,
 Dmax, Hmedia e P, risultati della regola e testo finale della marcatura assegnata. D è

@@ -115,6 +115,147 @@ class MeasurementDevicesTest {
     }
 
     @Test
+    void keyenceUsesTheUnreadPreClickMeasurementEvenWhenT1ReturnsAnError() throws Exception {
+        try (var server =
+                new InstrumentServer(
+                        socket -> {
+                            var in = socket.getInputStream();
+                            var out = socket.getOutputStream();
+                            out.write(
+                                    "98.123,98.250,14.200\r\nER,T1,03\r\n"
+                                            .getBytes(StandardCharsets.US_ASCII));
+                            out.flush();
+                            for (int request = 0; request < 2; request++) {
+                                assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
+                                out.write("ER,T1,03\r\n".getBytes(StandardCharsets.US_ASCII));
+                                out.flush();
+                            }
+                            assertEquals(-1, in.read());
+                        })) {
+            try (var device = new KeyenceDevice(server.endpoint(), 200)) {
+                // Ensure both the autonomous measurement and following ER preceded the click.
+                awaitReceived(device, "lastInvalidResponse", value -> "ER,T1,03".equals(value));
+                assertEquals("98,123\t98,250\t14,200", device.measure());
+                var error = assertThrows(IOException.class, device::measure);
+                assertTrue(error.getMessage().contains("ER,T1,03"));
+            }
+            server.verify();
+        }
+    }
+
+    @Test
+    void identicalValuesInANewFrameCanBeAcquiredBeforeTheNextRequest() throws Exception {
+        var sendNext = new CountDownLatch(1);
+        try (var server =
+                new InstrumentServer(
+                        socket -> {
+                            var in = socket.getInputStream();
+                            var out = socket.getOutputStream();
+                            assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
+                            out.write(
+                                    "98.123,98.250,14.200\r\n".getBytes(StandardCharsets.US_ASCII));
+                            out.flush();
+                            assertTrue(sendNext.await(2, TimeUnit.SECONDS));
+                            out.write(
+                                    "98.123,98.250,14.200\r\n".getBytes(StandardCharsets.US_ASCII));
+                            out.flush();
+                            assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
+                            out.write("ER,T1,03\r\n".getBytes(StandardCharsets.US_ASCII));
+                            out.flush();
+                            assertEquals(-1, in.read());
+                        })) {
+            try (var device = new KeyenceDevice(server.endpoint(), 1000)) {
+                assertEquals("98,123\t98,250\t14,200", device.measure());
+                sendNext.countDown();
+                awaitReceived(device, "sequence", value -> ((Long) value) == 2);
+                assertEquals("98,123\t98,250\t14,200", device.measure());
+            }
+            server.verify();
+        }
+    }
+
+    @Test
+    void keyenceErrorWithoutAnyNumericMeasurementIsReportedInsteadOfReturnedAsData()
+            throws Exception {
+        try (var server =
+                new InstrumentServer(
+                        socket -> {
+                            var in = socket.getInputStream();
+                            assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
+                            socket.getOutputStream()
+                                    .write("ER,T1,03\r\n".getBytes(StandardCharsets.US_ASCII));
+                            socket.getOutputStream().flush();
+                            assertEquals(-1, in.read());
+                        })) {
+            try (var device = new KeyenceDevice(server.endpoint(), 200)) {
+                var error = assertThrows(IOException.class, device::measure);
+                assertTrue(error.getMessage().contains("ER,T1,03"));
+                assertTrue(error.getMessage().contains("Nessuna nuova misura numerica"));
+            }
+            server.verify();
+        }
+    }
+
+    @Test
+    void keyenceKeepsWaitingPastStatusAndMalformedFramesForNumericMeasurements() throws Exception {
+        try (var server =
+                new InstrumentServer(
+                        socket -> {
+                            var in = socket.getInputStream();
+                            assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
+                            socket.getOutputStream()
+                                    .write(
+                                            ("ER,T1,03\r\nT1\r\nNaN\r\n98.123,,14.200\r\n"
+                                                            + "98.123,98.250,14.200\r\n")
+                                                    .getBytes(StandardCharsets.US_ASCII));
+                            socket.getOutputStream().flush();
+                            assertEquals(-1, in.read());
+                        })) {
+            try (var device = new KeyenceDevice(server.endpoint(), 1000)) {
+                assertEquals("98,123\t98,250\t14,200", device.measure());
+            }
+            server.verify();
+        }
+    }
+
+    @Test
+    void disconnectedKeyenceDoesNotReturnItsBufferedMeasurement() throws Exception {
+        try (var server =
+                new InstrumentServer(
+                        socket -> {
+                            socket.getOutputStream()
+                                    .write(
+                                            "98.123,98.250,14.200\r\n"
+                                                    .getBytes(StandardCharsets.US_ASCII));
+                            socket.getOutputStream().flush();
+                        })) {
+            try (var device = new KeyenceDevice(server.endpoint(), 1000)) {
+                awaitReceived(device, "failure", value -> value != null);
+                assertThrows(EOFException.class, device::measure);
+            }
+            server.verify();
+        }
+    }
+
+    /** Synchronize pre-click wire tests with the background reader, without timing sleeps. */
+    private static void awaitReceived(
+            KeyenceDevice device, String name, java.util.function.Predicate<Object> expected)
+            throws Exception {
+        var monitor = KeyenceDevice.class.getDeclaredField("readings");
+        monitor.setAccessible(true);
+        var field = KeyenceDevice.class.getDeclaredField(name);
+        field.setAccessible(true);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        synchronized (monitor.get(device)) {
+            while (!expected.test(field.get(device))) {
+                long remaining = deadline - System.nanoTime();
+                assertTrue(remaining > 0, "Keyence reader did not receive expected frame");
+                TimeUnit.NANOSECONDS.timedWait(monitor.get(device), remaining);
+            }
+        }
+    }
+
+    @Test
     void scaleUsesTheOriginalModbusRegistersUnitAndGramConversion() throws Exception {
         try (var server = scaleServer(12345, 4)) {
             try (var device = new ScaleDevice(server.endpoint(), 1000)) {
