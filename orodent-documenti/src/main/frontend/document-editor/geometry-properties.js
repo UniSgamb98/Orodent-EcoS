@@ -1,3 +1,4 @@
+import { clearGs1Fields } from './gs1-field-bindings.js';
 import { NodeSelection } from '@tiptap/pm/state';
 import { selectedObject, updateObject } from './canvas-object.js';
 import { pagePixels, clampGeometry, mm } from './canvas-model.js';
@@ -16,7 +17,7 @@ export function mountGeometryProperties(editor, model, { uniqueId, refresh }) {
   function duplicate() {
     const o = selectedObject(editor.state);
     if (!o) return;
-    const copy = o.node.toJSON();
+    const copy = clearGs1Fields(o.node.toJSON());
     copy.attrs = clampGeometry(
       {
         ...copy.attrs,

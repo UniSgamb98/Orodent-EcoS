@@ -127,6 +127,31 @@ class DocumentTemplateServiceTest {
     }
 
     @Test
+    void persistsCheckedGs1OccurrencesAndRejectsAmbiguousOrUnusableLinks() {
+        String label =
+                """
+{"schemaVersion":9,"purpose":"ETICHETTA","title":"GS1 collegato","page":{"format":"custom","width":100,"height":65,"orientation":"portrait","margin":3},"content":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"labelField","attrs":{"key":"gtin","gs1":true}},{"type":"labelField","attrs":{"key":"lot","gs1":true}},{"type":"labelField","attrs":{"key":"productionDate","dateFormat":"mm/yy"}},{"type":"labelField","attrs":{"key":"productionDate","dateFormat":"yymm00","gs1":true}}]},{"type":"gs1Matrix","attrs":{"gtin":"{{gtin}}","lot":"{{lot}}","productionDate":"","expiryDate":"","size":20,"useFields":true}}]}}
+""";
+        var saved = service.create(new Draft("GS1_LINK", label), true).join();
+        assertEquals(label, service.load(saved.template().id()).join().content());
+        assertEquals(label, service.newVersion(saved.template()).join().content());
+        for (String invalid :
+                List.of(
+                        label.replace("yymm00", "mm/yy"),
+                        label.replace("\"gs1\":true", "\"gs1\":\"true\""),
+                        label.replace("\"key\":\"lot\"", "\"key\":\"gtin\""),
+                        label.replace("\"key\":\"lot\"", "\"key\":\"article\""),
+                        label.replace("\"schemaVersion\":9", "\"schemaVersion\":8"),
+                        label.replace("\"useFields\":true", "\"useFields\":null")))
+            assertThrows(IllegalArgumentException.class, () -> new Draft("BAD", invalid));
+        String missing =
+                label.replace("\"key\":\"gtin\",\"gs1\":true", "\"key\":\"gtin\",\"gs1\":false");
+        var draft = new Draft("MISSING", missing);
+        assertThrows(IllegalArgumentException.class, draft::requireApprovable);
+        assertEquals(label, service.load(saved.template().id()).join().content());
+    }
+
+    @Test
     void labelPaperRemainsFrozenAcrossVersions() {
         String label =
                 """
@@ -273,7 +298,7 @@ class DocumentTemplateServiceTest {
                         payload.replace("[60,40]", "[5,95]"),
                         payload.replace("[60,40]", "[100]"),
                         payload.replace("\"gap\":4", "\"gap\":13"),
-                        payload.replace("\"schemaVersion\":3", "\"schemaVersion\":9")))
+                        payload.replace("\"schemaVersion\":3", "\"schemaVersion\":10")))
             assertThrows(IllegalArgumentException.class, () -> new Draft("BAD", invalid));
         assertEquals(payload, service.load(saved.template().id()).join().content());
     }

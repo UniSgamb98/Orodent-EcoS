@@ -108,7 +108,7 @@ public final class DocumentTemplates {
             JsonObject envelope = parse(content);
             if (!envelope.get("schemaVersion").isJsonPrimitive()
                     || !envelope.getAsJsonPrimitive("schemaVersion").isNumber()
-                    || !Set.of("2", "3", "4", "5", "6", "7", "8")
+                    || !Set.of("2", "3", "4", "5", "6", "7", "8", "9")
                             .contains(envelope.get("schemaVersion").getAsString()))
                 throw new IllegalArgumentException();
             JsonPrimitive title = envelope.getAsJsonPrimitive("title");
@@ -126,6 +126,7 @@ public final class DocumentTemplates {
             com.orodent.ecos.documents.DocumentLayout.validate(envelope);
             var present = new HashSet<String>();
             inspect(doc, present, 0, new int[] {0}, envelope.get("schemaVersion").getAsInt());
+            validateGs1Sources(doc, envelope.get("schemaVersion").getAsInt(), approve);
             if (purpose.equals("ETICHETTA")
                     && present.stream().anyMatch(k -> !Set.of("label", "content").contains(k)))
                 throw new IllegalArgumentException(
@@ -154,6 +155,59 @@ public final class DocumentTemplates {
                             + " contenuto.",
                     invalid);
         }
+    }
+
+    private static void validateGs1Sources(JsonObject doc, int schema, boolean approve) {
+        var fields = new HashSet<String>();
+        boolean[] linked = {false};
+        collectGs1Sources(doc, schema, fields, linked);
+        if (approve && linked[0] && !fields.contains("gtin"))
+            throw new IllegalArgumentException(
+                    "GS1: contrassegna il campo GTIN prima di approvare.");
+    }
+
+    private static boolean gs1Flag(JsonObject attrs, String key, int schema) {
+        if (!attrs.has(key)) return false;
+        JsonElement value = attrs.get(key);
+        if (!value.isJsonPrimitive()
+                || !value.getAsJsonPrimitive().isBoolean()
+                || (value.getAsBoolean() && schema < 9))
+            throw new IllegalArgumentException("Collegamento GS1 non valido.");
+        return value.getAsBoolean();
+    }
+
+    private static void collectGs1Sources(
+            JsonObject node, int schema, Set<String> fields, boolean[] linked) {
+        String type = node.get("type").getAsString();
+        if (Set.of("labelField", "labelValue", "gs1Matrix").contains(type)) {
+            var attrs = node.getAsJsonObject("attrs");
+            if (type.equals("gs1Matrix")) linked[0] |= gs1Flag(attrs, "useFields", schema);
+            else if (gs1Flag(attrs, "gs1", schema)) {
+                String key = attrs.get("key").getAsString();
+                if (!Set.of("gtin", "lot", "productionDate", "expiryDate").contains(key))
+                    throw new IllegalArgumentException("Campo GS1 non supportato.");
+                if (!fields.add(key))
+                    throw new IllegalArgumentException(
+                            "Seleziona un solo campo per ogni dato GS1.");
+                if (Set.of("productionDate", "expiryDate").contains(key)) {
+                    String format =
+                            attrs.has("dateFormat") ? attrs.get("dateFormat").getAsString() : "";
+                    String sample =
+                            format.toLowerCase(Locale.ROOT)
+                                    .replace("yyyy", "2026")
+                                    .replace("yy", "26")
+                                    .replace("mm", "09")
+                                    .replace("dd", "22");
+                    if (!sample.matches("[0-9]{6}"))
+                        throw new IllegalArgumentException(
+                                "Per il GS1 usa una data di sei cifre, ad esempio yymmdd o"
+                                    + " yymm00.");
+                }
+            }
+        }
+        if (node.has("content"))
+            for (var child : node.getAsJsonArray("content"))
+                collectGs1Sources(child.getAsJsonObject(), schema, fields, linked);
     }
 
     private static void inspect(

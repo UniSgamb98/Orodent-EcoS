@@ -1,3 +1,4 @@
+import { gs1Fields } from './gs1-field-bindings.js';
 import { formatDate, isDateField, validateFieldDateFormat } from './date-format.js';
 import { Node } from '@tiptap/core';
 import bwipjs from 'bwip-js';
@@ -57,7 +58,19 @@ export function labelValueText(attrs) {
   const value = String(data[key] ?? '');
   return isDateField(key) ? formatDate(value, attrs.dateFormat) : value;
 }
-export function gs1Text(attrs, resolve = resolveLabel) {
+export function gs1Text(attrs, resolve = resolveLabel, sources = {}) {
+  if (attrs.useFields) {
+    if (!sources.gtin) throw Error('GS1: contrassegna il campo GTIN con “Usa nel GS1 DataMatrix”.');
+    const value = (key) => (sources[key] ? labelValueText(sources[key]) : '');
+    attrs = {
+      ...attrs,
+      gtin: value('gtin'),
+      lot: value('lot'),
+      productionDate: value('productionDate'),
+      expiryDate: value('expiryDate'),
+    };
+    resolve = (value) => value;
+  }
   const gtin = resolve(attrs.gtin),
     lot = attrs.lot ? resolve(attrs.lot) : '',
     made = attrs.productionDate ? resolve(attrs.productionDate) : '',
@@ -89,23 +102,25 @@ export function gs1Text(attrs, resolve = resolveLabel) {
     (expires ? '(17)' + expires : '')
   );
 }
-export function matrixOptions(attrs) {
+export function matrixOptions(attrs, doc = null) {
   return {
     bcid: 'gs1datamatrix',
-    text: gs1Text(attrs),
+    text: gs1Text(attrs, resolveLabel, attrs.useFields ? gs1Fields(doc) : {}),
     scale: 5,
     padding: attrs.tight ? 0 : 5,
     includetext: false,
   };
 }
-export function matrixDimensions(attrs) {
-  const options = matrixOptions(attrs),
+export function matrixDimensions(attrs, doc = null) {
+  const options = matrixOptions(attrs, doc),
     [raw] = bwipjs.raw(options);
   const svg = bwipjs.toSVG(options),
     box = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
   return { width: Number(box[1]), height: Number(box[2]), columns: raw.pixx, rows: raw.pixy };
 }
 export function validateMatrix(attrs) {
+  if (attrs.useFields !== undefined && typeof attrs.useFields !== 'boolean')
+    throw new Error('Il collegamento del DataMatrix non è valido.');
   if (attrs.tight !== undefined && typeof attrs.tight !== 'boolean')
     throw new Error('Formato del DataMatrix non valido.');
   for (const key of ['gtin', 'lot', 'productionDate', 'expiryDate'])
@@ -114,26 +129,27 @@ export function validateMatrix(attrs) {
   if (!Number.isFinite(attrs.size) || attrs.size < 8 || attrs.size > 80)
     throw new Error('Dimensione GS1: da 8 a 80 mm.');
 }
-function matrixElement(attrs) {
+function matrixElement(attrs, doc = null) {
   validateMatrix(attrs);
   const wrapper = document.createElement('div');
   wrapper.className = 'gs1-matrix';
   wrapper.style.cssText = `width:${attrs.size}mm;max-width:100%;break-inside:avoid;`;
   const canvas = document.createElement('canvas');
   try {
-    bwipjs.toCanvas(canvas, matrixOptions(attrs));
+    const options = matrixOptions(attrs, doc);
+    bwipjs.toCanvas(canvas, options);
     const img = document.createElement('img');
     img.src = canvas.toDataURL('image/png');
     img.style.cssText = 'display:block;width:100%;height:auto;image-rendering:pixelated;';
     if (attrs.tight) {
       wrapper.classList.add('gs1-tight');
-      const [raw] = bwipjs.raw(matrixOptions(attrs));
+      const [raw] = bwipjs.raw(options);
       // Paint a one-module quiet zone outside the selectable code bounds.
       // Shadows do not create scroll overflow or change snap geometry.
       img.style.background = '#fff';
       img.style.boxShadow = `0 0 0 calc(var(--object-width, ${attrs.size}mm) / ${raw.pixx}) #fff`;
     }
-    img.alt = gs1Text(attrs);
+    img.alt = options.text;
     wrapper.append(img);
   } catch (error) {
     const warning = document.createElement('span');
@@ -157,6 +173,7 @@ export const Gs1Matrix = Node.create({
       expiryDate: { default: '' },
       size: { default: 20 },
       tight: { default: false },
+      useFields: { default: false },
     };
   },
   parseHTML() {
@@ -174,7 +191,38 @@ export const Gs1Matrix = Node.create({
     ];
   },
   renderHTML({ node }) {
-    return matrixElement(node.attrs);
+    return matrixElement(node.attrs, this.editor?.state.doc);
+  },
+  addNodeView() {
+    return ({ node, editor }) => {
+      const dom = document.createElement('div');
+      let signature = '';
+      function refresh() {
+        let fields;
+        try {
+          fields = node.attrs.useFields ? gs1Fields(editor.state.doc) : {};
+        } catch (error) {
+          fields = { error: error.message };
+        }
+        const next = JSON.stringify([node.attrs, fields, data]);
+        if (signature === next) return;
+        signature = next;
+        dom.replaceChildren(matrixElement(node.attrs, editor.state.doc));
+      }
+      refresh();
+      editor.on('transaction', refresh);
+      return {
+        dom,
+        update(next) {
+          if (next.type !== node.type) return false;
+          node = next;
+          refresh();
+          return true;
+        },
+        ignoreMutation() { return true; },
+        destroy() { editor.off('transaction', refresh); },
+      };
+    };
   },
 });
 export const LabelField = Node.create({
@@ -183,13 +231,13 @@ export const LabelField = Node.create({
   inline: true,
   atom: true,
   addAttributes() {
-    return { key: { default: 'article' }, dateFormat: { default: '' } };
+    return { key: { default: 'article' }, dateFormat: { default: '' }, gs1: { default: false } };
   },
   parseHTML() {
     return [
       {
         tag: 'span[data-label-field]',
-        getAttrs: (e) => ({ key: e.dataset.labelField, dateFormat: e.dataset.dateFormat ?? '' }),
+        getAttrs: (e) => ({ key: e.dataset.labelField, dateFormat: e.dataset.dateFormat ?? '', gs1: e.dataset.gs1Source === 'true' }),
       },
     ];
   },
@@ -202,6 +250,7 @@ export const LabelField = Node.create({
         class: 'label-field',
         'data-label-field': key,
         'data-date-format': node.attrs.dateFormat ?? '',
+        'data-gs1-source': String(node.attrs.gs1 ?? false),
         title: labelFields[key],
       },
       labelValueText(node.attrs),
@@ -215,13 +264,13 @@ export const LabelValue = Node.create({
   atom: true,
   selectable: false,
   addAttributes() {
-    return { key: { default: 'article' }, dateFormat: { default: '' } };
+    return { key: { default: 'article' }, dateFormat: { default: '' }, gs1: { default: false } };
   },
   parseHTML() {
     return [
       {
         tag: 'div[data-label-value]',
-        getAttrs: (e) => ({ key: e.dataset.labelValue, dateFormat: e.dataset.dateFormat ?? '' }),
+        getAttrs: (e) => ({ key: e.dataset.labelValue, dateFormat: e.dataset.dateFormat ?? '', gs1: e.dataset.gs1Source === 'true' }),
       },
     ];
   },
@@ -234,6 +283,7 @@ export const LabelValue = Node.create({
         class: 'label-value',
         'data-label-value': key,
         'data-date-format': node.attrs.dateFormat ?? '',
+        'data-gs1-source': String(node.attrs.gs1 ?? false),
       },
       labelValueText(node.attrs),
     ];
@@ -285,10 +335,11 @@ export function upgradeLabelObjects(doc) {
 }
 
 export function validateLabelNodes(doc) {
+  gs1Fields(doc);
   doc.descendants((n) => {
     if (n.type.name === 'gs1Matrix') {
       validateMatrix(n.attrs);
-      bwipjs.toSVG(matrixOptions(n.attrs));
+      bwipjs.toSVG(matrixOptions(n.attrs, doc));
     }
     if (['labelField', 'labelValue'].includes(n.type.name)) {
       resolveLabel('{{' + n.attrs.key + '}}');

@@ -1,3 +1,4 @@
+import { validateGs1Field } from './gs1-field-bindings.js';
 import { defaultDateFormat, validateFieldDateFormat } from './date-format.js';
 import { labelValueText } from './label-elements.js';
 import { escape } from './laboratory-blocks.js';
@@ -16,6 +17,7 @@ export const dateFieldProperties = {
     function apply() {
       validateFieldDateFormat(node.attrs.key, input.value);
       const attrs = { ...node.attrs, dateFormat: input.value };
+      validateGs1Field(attrs);
       const value = labelValueText(attrs);
       if (editor.isEditable)
         editor.commands.updateAttributes(node.type.name, { dateFormat: input.value });

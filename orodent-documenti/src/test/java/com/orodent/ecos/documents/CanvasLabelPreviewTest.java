@@ -55,6 +55,96 @@ class CanvasLabelPreviewTest {
                 .doubleValue();
     }
 
+    private static void linkedGs1Fields(DocumentEditorPane editor) throws Exception {
+        String saved =
+                fx(
+                        () -> {
+                            var engine = ((WebView) editor.getCenter()).getEngine();
+                            engine.executeScript(
+                                    """
+(() => {
+  const api = window.OrodentDocumentEditor;
+  function change(id,value) {
+    const input=document.getElementById(id);
+    if (!input) throw Error('Missing control: '+id);
+    input.value=value; input.dispatchEvent(new Event('change'));
+  }
+  function check() {
+    const input=document.getElementById('field-gs1');
+    if (!input) throw Error('Missing GS1 checkbox');
+    input.checked=true; input.dispatchEvent(new Event('change'));
+  }
+  api.newModel('ETICHETTA'); api.setEditable(true);
+  api.insert('gs1');
+  api.insert('label:gtin'); check();
+  api.insert('label:lot'); check();
+  api.insert('label:productionDate'); change('date-format','mm/yy');
+  api.insert('label:expiryDate'); change('date-format','mm/yy');
+  api.insert('label:productionDate'); change('date-format','yymm00'); check();
+  api.insert('label:expiryDate'); change('date-format','yymm00'); check();
+})()
+""");
+                            assertEquals(
+                                    "(01)09506000134352(10)260922(11)260900(17)310900",
+                                    engine.executeScript(
+                                            "document.querySelector('.gs1-matrix img').alt"));
+                            // Change the selected expiry occurrence: the unchanged matrix node must
+                            // rerender.
+                            engine.executeScript(
+                                    "document.getElementById('date-format').value='yymmdd';document.getElementById('date-format').dispatchEvent(new"
+                                        + " Event('change'))");
+                            assertEquals(
+                                    "(01)09506000134352(10)260922(11)260900(17)310930",
+                                    engine.executeScript(
+                                            "document.querySelector('.gs1-matrix img').alt"));
+                            engine.executeScript(
+                                    "document.getElementById('date-format').value='mm/yy';document.getElementById('date-format').dispatchEvent(new"
+                                        + " Event('input'))");
+                            assertEquals(
+                                    "true",
+                                    engine.executeScript(
+                                            "document.getElementById('date-format').getAttribute('aria-invalid')"));
+                            assertEquals(
+                                    "310930",
+                                    engine.executeScript(
+                                            "document.querySelectorAll('[data-label-value=expiryDate]')[1].textContent"));
+                            engine.executeScript(
+                                    "document.getElementById('date-format').value='yymm00';document.getElementById('date-format').dispatchEvent(new"
+                                        + " Event('change'))");
+                            // A duplicate has the same date mask, but must not duplicate the GS1
+                            // source.
+                            engine.executeScript(
+                                    "document.querySelector('[data-object=duplicate]').click()");
+                            assertEquals(
+                                    false,
+                                    engine.executeScript(
+                                            "document.getElementById('field-gs1').checked"));
+                            engine.executeScript(
+                                    "document.querySelector('[data-object=delete]').click()");
+                            return editor.serialize();
+                        });
+        var json = JsonParser.parseString(saved).getAsJsonObject();
+        assertEquals(9, json.get("schemaVersion").getAsInt());
+        fx(
+                () -> {
+                    editor.restore(saved);
+                    var engine = ((WebView) editor.getCenter()).getEngine();
+                    assertEquals(
+                            "(01)09506000134352(10)260922(11)260900(17)310900",
+                            engine.executeScript("document.querySelector('.gs1-matrix img').alt"));
+                    String payload =
+                            """
+{"gtin":"08054154272228","lot":"260922","productionDate":"05/12/2026","expiryDate":"05/12/2031","productionDateGs1":"261205","expiryDateGs1":"311205"}
+""";
+                    String printed = editor.renderLabel(saved, payload);
+                    assertTrue(
+                            printed.contains("(01)08054154272228(10)260922(11)261200(17)311200"));
+                    assertTrue(printed.contains(">12/26<"));
+                    assertTrue(printed.contains(">12/31<"));
+                    return null;
+                });
+    }
+
     @Test
     void editorAndPrintHonorTheSameLineHeightAndDetectRealClipping() throws Exception {
         var started = new CompletableFuture<Void>();
@@ -133,6 +223,7 @@ class CanvasLabelPreviewTest {
                     });
             fixed.get(20, TimeUnit.SECONDS);
             assertTrue(fx(preview::printable));
+            linkedGs1Fields(editor);
         } finally {
             fx(
                     () -> {

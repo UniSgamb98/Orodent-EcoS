@@ -1,3 +1,4 @@
+import { gs1Fields } from './gs1-field-bindings.js';
 import { validateFieldDateFormat } from './date-format.js';
 import { labelFields, validateMatrix } from './label-elements.js';
 import { optionDefaults, blockFontSizes, validateBlockOptions } from './block-options.js';
@@ -121,6 +122,7 @@ export const LocalImage = Image.extend({
 
 export function validateDocument(node) {
   node.check();
+  gs1Fields(node);
   node.descendants(child => {
     if (child.type.name === 'tonColumns') validateLayout(child);
     if (child.type.name === 'tonBlock') validateBlockOptions(child.attrs);

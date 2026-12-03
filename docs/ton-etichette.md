@@ -31,6 +31,34 @@ Inserisci **GS1 DataMatrix** e selezionalo per modificarne i campi:
 
 Le date nel codice sono facoltative: lascia il campo vuoto per omettere l’AI. FNC1 iniziale e separatori tra gli AI sono inseriti dall’encoder GS1. Una stringa numerica concatenata non viene suddivisa automaticamente: il lotto ha lunghezza variabile e renderebbe ambigua la lettura.
 
+### Usare il formato di uno specifico campo automatico
+
+Nelle proprietà di un campo **GTIN**, **Lotto di cottura**, **Data produzione** o
+**Data scadenza** è disponibile **Usa nel GS1 DataMatrix**. La spunta appartiene
+alla singola occorrenza del campo: puoi quindi mostrare le date a sinistra in
+`mm/yy`, senza spunta, e contrassegnare le copie a destra in `yymm00`.
+Per il 05/12/2026, il campo contrassegnato e l'AI 11 contengono entrambi `261200`;
+la data completa del lavoro rimane 05/12/2026. Eventuali prefissi fissi come
+`(11)` aggiunti accanto al campo non entrano nel suo valore.
+
+La prima spunta attiva **Usa i campi contrassegnati** sui DataMatrix presenti;
+un DataMatrix inserito dopo eredita questa modalità. Selezionando il codice,
+le proprietà indicano il collegamento. Il GTIN contrassegnato è obbligatorio;
+lotto e date non contrassegnati vengono omessi. L'encoder continua a inserire
+AI 01/10/11/17, FNC1 e il separatore dopo il lotto.
+
+Ogni tipo di dato ha una sola sorgente: contrassegnare un'altra occorrenza dello
+stesso campo toglie la spunta alla precedente. **Duplica** mantiene il formato
+ma lascia la nuova copia senza spunta. Le date collegate richiedono sei cifre,
+ad esempio `yymmdd` o `yymm00`; formati come `mm/yy` vengono segnalati e non
+sostituiscono il formato valido di un campo già collegato. Anche i valori
+risultanti vengono controllati prima della stampa.
+
+I modelli preesistenti mantengono le impostazioni del DataMatrix finché non
+attivi il collegamento. La modalità originale è disponibile togliendo
+**Usa i campi contrassegnati** dalle proprietà del codice. Il collegamento e
+le spunte appartengono alla versione del modello, come gli altri formati.
+
 ## Stampa da Misurazioni
 
 Apri un lavoro e premi **Stampa etichetta**. Le misure possono essere ancora vuote. L’anteprima usa i codici, formato, lotto, forno, temperatura e data di produzione del lavoro. La scadenza viene calcolata automaticamente: **data di produzione + 5 anni**. Si usa la data registrata nella produzione, non il giorno di stampa o di fine cottura. Per il 29 febbraio, in un anno di scadenza non bisestile si usa il 28 febbraio. I campi di testo e l'AI 17 ricevono la stessa scadenza.

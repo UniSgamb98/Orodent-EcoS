@@ -1,3 +1,4 @@
+import { gs1Fields } from './gs1-field-bindings.js';
 import { editorKey } from './keyboard.js';
 import { CanvasMultiSelection, mountCanvasSelection } from './canvas-selection.js';
 import { GapCursor } from '@tiptap/pm/gapcursor';
@@ -135,7 +136,7 @@ export function mountEditorUI(editor, model) {
         symbolSize(symbol, px(8)),
       );
     }
-    if (kind === 'gs1') return add({ type: 'gs1Matrix', attrs: { tight: true } }, 'matrix');
+    if (kind === 'gs1') return add({ type: 'gs1Matrix', attrs: { tight: true, useFields: Object.keys(gs1Fields(editor.state.doc)).length > 0 } }, 'matrix');
     if (Object.hasOwn(blockTypes, kind))
       return add(
         {
