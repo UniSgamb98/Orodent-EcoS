@@ -34,7 +34,8 @@ public final class MarkingContentPane extends VBox {
             batch = TechnicalUi.input(ID + "-sample-batch", "Numero batch del disco"),
             nominalDiameter = TechnicalUi.input(ID + "-sample-nominal-d", "Diametro nominale · mm"),
             nominalHeight = TechnicalUi.input(ID + "-sample-nominal-h", "Altezza nominale · mm"),
-            diameter = TechnicalUi.input(ID + "-sample-d", "D misurato · mm"),
+            diameter = TechnicalUi.input(ID + "-sample-d", "D medio misurato · mm"),
+            maximumDiameter = TechnicalUi.input(ID + "-sample-dmax", "Dmax misurato · mm"),
             height = TechnicalUi.input(ID + "-sample-h", "Hmedia misurata · mm"),
             weight = TechnicalUi.input(ID + "-sample-p", "P · g");
     private final TextArea preview = new TextArea();
@@ -138,6 +139,7 @@ public final class MarkingContentPane extends VBox {
         nominalDiameter.setText("98");
         nominalHeight.setText("16");
         diameter.setText("98");
+        maximumDiameter.setText("98.2");
         height.setText("16");
         weight.setText("400");
         var samples = new FlowPane(12, 10);
@@ -150,7 +152,8 @@ public final class MarkingContentPane extends VBox {
                         Map.entry("Numero batch del disco", batch),
                         Map.entry("Diametro nominale · mm", nominalDiameter),
                         Map.entry("Altezza nominale · mm", nominalHeight),
-                        Map.entry("D misurato · mm", diameter),
+                        Map.entry("D medio misurato · mm", diameter),
+                        Map.entry("Dmax misurato · mm", maximumDiameter),
                         Map.entry("Hmedia misurata · mm", height),
                         Map.entry("P · g", weight))) {
             pair.getValue().setPrefWidth(170);
@@ -231,16 +234,19 @@ public final class MarkingContentPane extends VBox {
             BigDecimal
                     nominalD = TechnicalUi.decimal(nominalDiameter.getText(), "Diametro nominale"),
                     nominalH = TechnicalUi.decimal(nominalHeight.getText(), "Altezza nominale");
-            BigDecimal d = TechnicalUi.decimal(diameter.getText(), "Diametro"),
+            BigDecimal d = TechnicalUi.decimal(diameter.getText(), "Diametro medio"),
+                    dmax = TechnicalUi.decimal(maximumDiameter.getText(), "Diametro massimo"),
                     h = TechnicalUi.decimal(height.getText(), "Altezza media"),
                     p = TechnicalUi.decimal(weight.getText(), "Peso");
             if (d.signum() <= 0
+                    || dmax.signum() <= 0
                     || h.signum() <= 0
                     || p.signum() <= 0
                     || nominalD.signum() <= 0
                     || nominalH.signum() <= 0)
                 throw new IllegalArgumentException("Usa valori di prova positivi.");
             if (d.precision() > 100
+                    || dmax.precision() > 100
                     || h.precision() > 100
                     || p.precision() > 100
                     || nominalD.precision() > 100
@@ -249,10 +255,12 @@ public final class MarkingContentPane extends VBox {
             sample.put("diametro_nominale", nominalD);
             sample.put("altezza_nominale", nominalH);
             sample.put("D", d);
+            sample.put("Dmax", dmax);
             sample.put("Hmedia", h);
             sample.put("P", p);
             if (rule.getValue() != null)
-                sample.putAll(FormulaProgram.compile(rule.getValue().formulas()).evaluate(d, h, p));
+                sample.putAll(
+                        FormulaProgram.compile(rule.getValue().formulas()).evaluate(d, dmax, h, p));
             values = sample;
             if (!text.getText().isBlank())
                 preview.setText(

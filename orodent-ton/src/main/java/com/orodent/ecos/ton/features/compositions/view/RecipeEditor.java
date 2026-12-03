@@ -33,6 +33,8 @@ public final class RecipeEditor extends GridPane {
                     TechnicalUi.button(
                             "+ Aggiungi polvere", "ton-composition-ingredient-add", false),
             copy = TechnicalUi.button("Copia da strato…", "ton-composition-layer-copy", false),
+            copyProduct =
+                    TechnicalUi.button("Copia da prodotto…", "ton-composition-product-copy", false),
             up = TechnicalUi.button("↑ Sposta su", "ton-composition-layer-up", false),
             down = TechnicalUi.button("↓ Sposta giù", "ton-composition-layer-down", false),
             remove = TechnicalUi.button("Rimuovi strato", "ton-composition-layer-remove", false);
@@ -85,7 +87,7 @@ public final class RecipeEditor extends GridPane {
         header.setFillHeight(false);
         var actions = new GridPane();
         actions.setHgap(12);
-        var left = new FlowPane(10, 8, addPowder, copy);
+        var left = new FlowPane(10, 8, addPowder, copy, copyProduct);
         var right = new FlowPane(8, 8, up, down, remove);
         right.setAlignment(Pos.TOP_RIGHT);
         left.setMinWidth(0);
@@ -563,6 +565,15 @@ public final class RecipeEditor extends GridPane {
         return selected;
     }
 
+    public Button copyProduct() {
+        return copyProduct;
+    }
+
+    public void replaced() {
+        selected = 0;
+        show(false);
+    }
+
     public Button copy() {
         return copy;
     }
@@ -582,7 +593,8 @@ public final class RecipeEditor extends GridPane {
 
     public void dispose() {
         unbind();
-        for (Button b : List.of(addLayer, addPowder, copy, up, down, remove)) b.setOnAction(null);
+        for (Button b : List.of(addLayer, addPowder, copy, copyProduct, up, down, remove))
+            b.setOnAction(null);
         rows.getChildren().clear();
         navigation.getChildren().clear();
     }

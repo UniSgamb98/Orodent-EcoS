@@ -13,6 +13,24 @@ class FormulaProgramTest {
     }
 
     @Test
+    void allFourInputsAreIndependentAndMissingMaximumIsNotInvented() {
+        var program =
+                FormulaProgram.compile("Dmax - D = differenza\nD + Dmax + Hmedia + P = totale");
+        var values = program.evaluate(n("98"), n("98.25"), n("14"), n("330"));
+        assertEquals(0, n("0.25").compareTo(values.get("differenza")));
+        assertEquals(0, n("540.25").compareTo(values.get("totale")));
+        assertTrue(
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> program.evaluate(n("98"), n("14"), n("330")))
+                        .getMessage()
+                        .contains("Dmax"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> program.evaluate(n("98"), n("0"), n("14"), n("330")));
+    }
+
+    @Test
     void namedResultsCanBeReusedAndBothAssignmentDirectionsWork() {
         var program =
                 FormulaProgram.compile(
@@ -29,10 +47,10 @@ class FormulaProgramTest {
         var values =
                 FormulaProgram.compile(
                                 "-2^2 = negativo\n"
-                                    + "2^3^2 = potenza\n"
-                                    + "sqrt(16) + cbrt(8) + abs(-2,5) = funzioni\n"
-                                    + "(D/2)^2 * PI * Hmedia = volume\n"
-                                    + "P / volume = densita")
+                                        + "2^3^2 = potenza\n"
+                                        + "sqrt(16) + cbrt(8) + abs(-2,5) = funzioni\n"
+                                        + "(D/2)^2 * PI * Hmedia = volume\n"
+                                        + "P / volume = densita")
                         .evaluate(n("2"), n("3"), n("12"));
         assertEquals(0, n("-4").compareTo(values.get("negativo")));
         assertEquals(0, n("512").compareTo(values.get("potenza")));

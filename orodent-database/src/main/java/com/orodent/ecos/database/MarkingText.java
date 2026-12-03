@@ -48,6 +48,7 @@ public final class MarkingText {
                                 new Field(
                                         "altezza_nominale", "Altezza nominale articolo · mm", true),
                                 new Field("D", "Diametro medio misurato · mm", true),
+                                new Field("Dmax", "Diametro massimo misurato · mm", true),
                                 new Field("Hmedia", "Altezza media misurata · mm", true),
                                 new Field("P", "Peso · g", true)));
         if (rule != null) {

@@ -282,6 +282,36 @@ public final class Compositions {
         }
     }
 
+    /** Exact composition selected by the source product's effective production configuration. */
+    public record CopySource(
+            long productId,
+            String code,
+            String name,
+            long lineId,
+            String lineCode,
+            String lineName,
+            long configurationId,
+            int productVersion,
+            int productRevision,
+            long compositionId,
+            int compositionVersion,
+            int compositionRevision) {
+        @Override
+        public String toString() {
+            return code
+                    + " · "
+                    + name
+                    + " · prodotto v"
+                    + productVersion
+                    + " r"
+                    + productRevision
+                    + " · composizione v"
+                    + compositionVersion
+                    + " r"
+                    + compositionRevision;
+        }
+    }
+
     public record Summary(
             long id,
             long productId,

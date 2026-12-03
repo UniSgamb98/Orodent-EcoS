@@ -7,7 +7,7 @@ import java.util.*;
 public final class FormulaProgram {
     private static final MathContext MC = MathContext.DECIMAL128;
     private static final BigDecimal PI = new BigDecimal("3.141592653589793238462643383279502884");
-    private static final Set<String> INPUTS = Set.of("D", "Hmedia", "P", "PI", "pi");
+    private static final Set<String> INPUTS = Set.of("D", "Dmax", "Hmedia", "P", "PI", "pi");
 
     private record Step(int line, String name, Node expression) {}
 
@@ -66,8 +66,17 @@ public final class FormulaProgram {
 
     public Map<String, BigDecimal> evaluate(
             BigDecimal diameter, BigDecimal meanHeight, BigDecimal weight) {
+        return evaluate(diameter, null, meanHeight, weight);
+    }
+
+    public Map<String, BigDecimal> evaluate(
+            BigDecimal diameter,
+            BigDecimal maximumDiameter,
+            BigDecimal meanHeight,
+            BigDecimal weight) {
         var values = new LinkedHashMap<String, BigDecimal>();
-        values.put("D", input(diameter, "Diametro"));
+        values.put("D", input(diameter, "Diametro medio"));
+        if (maximumDiameter != null) values.put("Dmax", input(maximumDiameter, "Diametro massimo"));
         values.put("Hmedia", input(meanHeight, "Altezza media"));
         values.put("P", input(weight, "Peso"));
         values.put("PI", PI);
@@ -220,7 +229,12 @@ public final class FormulaProgram {
                 };
             }
             if (!known.contains(name)) fail("variabile non disponibile: " + name);
-            return values -> values.get(name);
+            return values -> {
+                BigDecimal value = values.get(name);
+                if (value == null)
+                    throw new IllegalArgumentException("Valore mancante: " + name + ".");
+                return value;
+            };
         }
 
         boolean take(char c) {

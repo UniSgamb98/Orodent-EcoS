@@ -9,24 +9,29 @@ import java.util.*;
 public final class DiscMeasurements {
     private DiscMeasurements() {}
 
-    public record Mapping(int diameterColumn, int heightColumn) {
+    public record Mapping(int diameterColumn, Integer maximumDiameterColumn, int heightColumn) {
+        /** Explicit legacy/two-column mapping; no maximum diameter is invented. */
+        public Mapping(int diameterColumn, int heightColumn) {
+            this(diameterColumn, null, heightColumn);
+        }
+
         public Mapping {
-            if (diameterColumn < 1
-                    || heightColumn < 1
-                    || diameterColumn > 32
-                    || heightColumn > 32
-                    || diameterColumn == heightColumn)
+            var columns = new ArrayList<Integer>(List.of(diameterColumn, heightColumn));
+            if (maximumDiameterColumn != null) columns.add(maximumDiameterColumn);
+            if (columns.stream().anyMatch(c -> c < 1 || c > 32)
+                    || new HashSet<>(columns).size() != columns.size())
                 throw new IllegalArgumentException(
-                        "Le colonne di D e Hmedia devono essere diverse, tra 1 e 32.");
+                        "Le colonne di D, Dmax e Hmedia devono essere diverse, tra 1 e 32.");
         }
 
         public static Mapping standard() {
-            return new Mapping(1, 2);
+            return new Mapping(1, 2, 3);
         }
 
         public String json() {
             var j = new JsonObject();
             j.addProperty("D", diameterColumn);
+            if (maximumDiameterColumn != null) j.addProperty("Dmax", maximumDiameterColumn);
             j.addProperty("Hmedia", heightColumn);
             j.addProperty("P", "bilancia");
             return j.toString();
@@ -34,17 +39,23 @@ public final class DiscMeasurements {
 
         public Map<String, BigDecimal> inputs(String micrometer, String scale) {
             String[] columns = micrometer.split("\\t", -1);
-            if (columns.length < Math.max(diameterColumn, heightColumn))
+            int last =
+                    Math.max(
+                            diameterColumn,
+                            Math.max(
+                                    heightColumn,
+                                    maximumDiameterColumn == null ? 0 : maximumDiameterColumn));
+            if (columns.length < last)
                 throw new IllegalArgumentException(
-                        "La lettura del micrometro non contiene le colonne di diametro e altezza"
-                                + " media configurate.");
-            return Map.of(
-                    "D",
-                    number(columns[diameterColumn - 1], "Diametro medio"),
-                    "Hmedia",
-                    number(columns[heightColumn - 1], "Altezza media"),
-                    "P",
-                    number(scale, "Peso"));
+                        "La lettura del micrometro non contiene tutte le colonne configurate di"
+                            + " diametro medio, massimo e altezza media.");
+            var values = new LinkedHashMap<String, BigDecimal>();
+            values.put("D", number(columns[diameterColumn - 1], "Diametro medio"));
+            if (maximumDiameterColumn != null)
+                values.put("Dmax", number(columns[maximumDiameterColumn - 1], "Diametro massimo"));
+            values.put("Hmedia", number(columns[heightColumn - 1], "Altezza media"));
+            values.put("P", number(scale, "Peso"));
+            return Collections.unmodifiableMap(values);
         }
     }
 

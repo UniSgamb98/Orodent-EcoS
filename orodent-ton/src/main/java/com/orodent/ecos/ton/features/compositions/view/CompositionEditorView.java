@@ -264,6 +264,13 @@ public final class CompositionEditorView extends TechnicalDetailView {
         }
     }
 
+    public void importRecipe(Detail source) {
+        state.show(source.revision().data().layers(), source.powders());
+        notes.setText(source.revision().data().notes());
+        recipe.replaced();
+        sheet(Sheet.RECIPE);
+    }
+
     public Draft draft() {
         return new Draft(product.id() == null ? 0 : product.id(), notes.getText(), state.data());
     }

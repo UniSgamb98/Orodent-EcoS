@@ -28,7 +28,8 @@ I campi disponibili sono:
   dall'ID interno del database.
 - `diametro_nominale` e `altezza_nominale`: dimensioni nominali in mm
   specificate nell'articolo, distinte dalle letture degli strumenti.
-- `D` (diametro medio misurato in mm), `Hmedia` (altezza media misurata in mm)
+- `D` (diametro medio misurato in mm), `Dmax` (diametro massimo misurato in mm),
+  `Hmedia` (altezza media misurata in mm)
   e `P` (peso misurato in g).
 
 La regola di cubatura è facoltativa: scegliendo una **versione approvata**,
@@ -42,10 +43,10 @@ Il separatore decimale può essere punto o virgola. L'arrotondamento usa la
 regola aritmetica HALF_UP e riguarda solo la scritta; non modifica i risultati
 dei calcoli. Gli zeri finali sono mantenuti secondo il formato scelto.
 
-L'anteprima calcola i risultati della regola usando D, Hmedia e P di esempio.
+L'anteprima calcola i risultati della regola usando D, Dmax, Hmedia e P di esempio.
 Puoi modificare anche descrizione, numero batch, dimensioni nominali, codice
 articolo, codice prodotto e lotto di esempio. Le formule continuano a usare
-le sole letture D, Hmedia e P; le dimensioni nominali non le sostituiscono.
+le sole letture D, Dmax, Hmedia e P; le dimensioni nominali non le sostituiscono.
 Cambiare testo, regola, decimali o valori aggiorna l'anteprima. In presenza di
 errori la scritta precedente viene cancellata. I dati di esempio non vengono
 salvati e non sono misurazioni reali.

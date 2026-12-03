@@ -267,7 +267,7 @@ public final class MeasurementJobsUiProbe {
             fx(
                     () -> {
                         assertEquals(
-                                "98,100\t14,200",
+                                "98,100\t98,200\t14,200",
                                 session.acquisition.view.list.getItems().getFirst().micrometer());
                         assertEquals(
                                 "330,20", session.acquisition.view.list.getItems().get(2).scale());
@@ -500,7 +500,7 @@ public final class MeasurementJobsUiProbe {
                                 new MeasurementDevice() {
                                     public String measure() {
                                         return instrument == Instrument.MICROMETER
-                                                ? "98,100\t14,200"
+                                                ? "98,100\t98,200\t14,200"
                                                 : "330,20";
                                     }
 

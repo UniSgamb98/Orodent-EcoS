@@ -133,10 +133,11 @@ di Marzia 1.0.1. Il micrometro attende un nuovo dato dopo la richiesta; timeout 
 disconnessioni sono mostrati senza aggiungere zeri o `NaN` all'elenco.
 
 Il salvataggio conserva letture originali, mappatura delle colonne, ingressi D,
-Hmedia e P, risultati della regola e testo finale della marcatura assegnata. D è
-il diametro medio e Hmedia l'altezza media del micrometro (colonne iniziali 1 e 2),
-P è il peso della bilancia. L'ordine delle due colonne è configurabile tramite
-`misurazioni.micrometro.colonna.diametro` e
+Dmax, Hmedia e P, risultati della regola e testo finale della marcatura assegnata. D è
+il diametro medio, Dmax il diametro massimo e Hmedia l'altezza media del micrometro
+(colonne iniziali 1, 2 e 3), P è il peso della bilancia. L'ordine delle tre colonne
+è configurabile tramite `misurazioni.micrometro.colonna.diametro`,
+`misurazioni.micrometro.colonna.diametro_massimo` e
 `misurazioni.micrometro.colonna.altezza`, numerate da 1. Ogni elaborazione conserva
 la mappatura effettiva. Un errore che impedisce la marcatura assegnata annulla
 l'intero salvataggio. Le letture parziali restano salvabili.

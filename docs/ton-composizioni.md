@@ -44,6 +44,14 @@ non vengono aggiornati automaticamente.
   definite nel modello disco.
 - **Copia da strato** sostituisce gli ingredienti dello strato selezionato dopo
   conferma. I nuovi campi sono indipendenti: modificarli non cambia lo strato origine.
+- **Copia da prodotto…** apre la scelta di linea e prodotto. Usa la composizione
+  approvata collegata alla versione/revisione predefinita del prodotto scelto,
+  mostrandone entrambi i riferimenti; una bozza più recente non la sostituisce.
+  Copia tutti gli strati, i nomi, le note, le percentuali e gli esatti riferimenti
+  alle polveri. Sostituisce la ricetta corrente senza cambiare il prodotto di
+  destinazione. Su una composizione approvata o ritirata crea una nuova bozza;
+  occorre poi salvare esplicitamente le modifiche. La copia rimane indipendente
+  dalla ricetta origine. Prodotti o linee archiviati non sono selezionabili.
 - Le bianche restano sempre manuali; modificare il totale di una rosa/gialla
   non cambia le quantità delle altre polveri.
 - I campi accettano virgola o punto e mostrano al massimo un decimale. Le vecchie

@@ -307,6 +307,138 @@ public final class CompositionChromaUiProbe {
                         screenshot("target/composition-chroma-compact.png");
                         return null;
                     });
+            var sourceProduct =
+                    (CatalogModels.Product)
+                            catalog.create(
+                                            CatalogModels.ProductDraft.configured(
+                                                    line.id(), "A3", "", true))
+                                    .join()
+                                    .entry();
+            var imported =
+                    service.create(
+                                    new Draft(
+                                            sourceProduct.id(),
+                                            "Note importate",
+                                            List.of(
+                                                    new Layer(
+                                                            1,
+                                                            "Superiore importato",
+                                                            List.of(
+                                                                    new Ingredient(
+                                                                            refs.get(0),
+                                                                            new BigDecimal("50")),
+                                                                    new Ingredient(
+                                                                            refs.get(1),
+                                                                            new BigDecimal("10")),
+                                                                    new Ingredient(
+                                                                            refs.get(2),
+                                                                            new BigDecimal("30")),
+                                                                    new Ingredient(
+                                                                            refs.get(3),
+                                                                            new BigDecimal("10")))),
+                                                    new Layer(
+                                                            2,
+                                                            "Base importata",
+                                                            List.of(
+                                                                    new Ingredient(
+                                                                            refs.get(0),
+                                                                            new BigDecimal(
+                                                                                    "100")))))),
+                                    true)
+                            .join();
+            db.withTransaction(
+                    c -> {
+                        com.orodent.ecos.ton.CubatureTestRules.register(c, "copy-source");
+                        try (var q = c.createStatement()) {
+                            q.executeUpdate(
+                                    "INSERT INTO"
+                                        + " TON.MODELLI_DISCO(codice,numero_versione,diametro_pressatura_mm,pressione_kg_cm2,grammi_per_mm,sovramateriale_superiore_mm,sovramateriale_inferiore_mm,stato,approvato_il)"
+                                        + " VALUES"
+                                        + " ('MODEL-COPY',1,98,1000,20,1,1,'APPROVATA',CURRENT_TIMESTAMP)");
+                            q.executeUpdate(
+                                    "INSERT INTO TON.MODELLO_STRATI SELECT modello_id,1,50 FROM"
+                                            + " TON.MODELLI_DISCO WHERE codice='MODEL-COPY'");
+                            q.executeUpdate(
+                                    "INSERT INTO TON.MODELLO_STRATI SELECT modello_id,2,50 FROM"
+                                            + " TON.MODELLI_DISCO WHERE codice='MODEL-COPY'");
+                            q.executeUpdate(
+                                    "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET"
+                                        + " numero_versione=3,numero_revisione=4,composizione_id="
+                                            + imported.revision().id()
+                                            + ",modello_id=(SELECT modello_id FROM"
+                                            + " TON.MODELLI_DISCO WHERE"
+                                            + " codice='MODEL-COPY'),versione_calcolo='copy-source',calcolo_versione_id=(SELECT"
+                                            + " calcolo_versione_id FROM"
+                                            + " TON.REGOLA_CUBATURA_VERSIONI WHERE"
+                                            + " codice='copy-source'),stato='APPROVATA',approvato_il=CURRENT_TIMESTAMP"
+                                            + " WHERE configurazione_id="
+                                            + sourceProduct.version().id());
+                            q.executeUpdate(
+                                    "UPDATE TON.PRODOTTI SET configurazione_predefinita_id="
+                                            + sourceProduct.version().id()
+                                            + " WHERE prodotto_id="
+                                            + sourceProduct.id());
+                        }
+                        return null;
+                    });
+            var dialogClosed = new CompletableFuture<Void>();
+            Platform.runLater(
+                    () -> {
+                        try {
+                            button("ton-composition-product-copy").fire();
+                            dialogClosed.complete(null);
+                        } catch (Throwable error) {
+                            dialogClosed.completeExceptionally(error);
+                        }
+                    });
+            await(
+                    () ->
+                            copyDialog() != null
+                                    && copyDialog().lookup("#ton-composition-copy-source")
+                                            instanceof ComboBox<?> box
+                                    && box.getItems().size() == 1);
+            fx(
+                    () -> {
+                        var dialog = copyDialog();
+                        var box = (ComboBox<?>) dialog.lookup("#ton-composition-copy-source");
+                        assertTrue(box.getItems().getFirst().toString().contains("prodotto v3 r4"));
+                        box.getSelectionModel().selectFirst();
+                        var copyButton =
+                                dialog.getButtonTypes().stream()
+                                        .filter(
+                                                t ->
+                                                        t.getButtonData()
+                                                                == ButtonBar.ButtonData.OK_DONE)
+                                        .findFirst()
+                                        .orElseThrow();
+                        ((Button) dialog.lookupButton(copyButton)).fire();
+                        return null;
+                    });
+            dialogClosed.get(10, TimeUnit.SECONDS);
+            await(
+                    () ->
+                            node("ton-composition-layer-select-2") != null
+                                    && text("ton-composition-status").contains("Bozza"));
+            fx(
+                    () -> {
+                        assertFalse(field("ton-composition-ppm").isDisabled());
+                        assertEquals(
+                                "Note importate",
+                                ((TextArea) node("ton-composition-notes")).getText());
+                        assertTrue(((ComboBox<?>) node("ton-composition-product")).isDisabled());
+                        button("ton-composition-save").fire();
+                        return null;
+                    });
+            await(() -> text("ton-composition-feedback").contains("Bozza salvata"));
+            var copied =
+                    service.load(service.allVersions(product.id()).join().getFirst().id()).join();
+            assertEquals(2, copied.revision().number());
+            assertEquals(State.BOZZA, copied.revision().state());
+            assertEquals(product.id(), copied.product().id());
+            assertEquals(imported.revision().data().layers(), copied.revision().data().layers());
+            assertEquals(
+                    saved.revision().data().layers(),
+                    service.load(comp.revision().id()).join().revision().data().layers());
             assertTrue(errors.isEmpty(), errors::toString);
         } finally {
             fx(
@@ -323,6 +455,17 @@ public final class CompositionChromaUiProbe {
             } catch (SQLException ignored) {
             }
         }
+    }
+
+    DialogPane copyDialog() {
+        return List.copyOf(javafx.stage.Window.getWindows()).stream()
+                .filter(javafx.stage.Window::isShowing)
+                .filter(w -> w.getScene() != null)
+                .map(w -> w.getScene().getRoot().lookup("#ton-composition-copy-product-dialog"))
+                .filter(DialogPane.class::isInstance)
+                .map(DialogPane.class::cast)
+                .findFirst()
+                .orElse(null);
     }
 
     void answer() {

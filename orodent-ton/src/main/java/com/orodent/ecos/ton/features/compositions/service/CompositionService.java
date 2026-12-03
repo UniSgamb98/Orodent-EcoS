@@ -49,6 +49,45 @@ public final class CompositionService {
                                                 .choices(CatalogKind.PRODUCTS, query, selected)));
     }
 
+    public CompletableFuture<List<CopySource>> copySources(long targetProduct) {
+        return async(
+                () ->
+                        connections.withTransaction(
+                                c -> {
+                                    c.setTransactionIsolation(
+                                            Connection.TRANSACTION_REPEATABLE_READ);
+                                    TechnicalApprovals.readLock(c);
+                                    return new com.orodent.ecos.ton.features.compositions.repository
+                                                    .CompositionCopySources(c)
+                                            .list(targetProduct);
+                                }));
+    }
+
+    public CompletableFuture<Detail> recipeFromProduct(CopySource expected) {
+        return async(
+                () ->
+                        connections.withTransaction(
+                                c -> {
+                                    c.setTransactionIsolation(
+                                            Connection.TRANSACTION_REPEATABLE_READ);
+                                    TechnicalApprovals.readLock(c);
+                                    var actual =
+                                            new com.orodent.ecos.ton.features.compositions
+                                                            .repository.CompositionCopySources(c)
+                                                    .current(expected.productId());
+                                    if (actual == null
+                                            || actual.configurationId()
+                                                    != expected.configurationId()
+                                            || actual.compositionId() != expected.compositionId())
+                                        throw invalid(
+                                                "La specifica predefinita del prodotto di origine è"
+                                                    + " cambiata o non è più disponibile. Riapri la"
+                                                    + " selezione.");
+                                    return detail(
+                                            new CompositionRepository(c), actual.compositionId());
+                                }));
+    }
+
     public CompletableFuture<List<PowderRef>> powders(String query) {
         return powderPage(query, 0).thenApply(Page::rows);
     }

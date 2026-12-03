@@ -161,6 +161,7 @@ public final class CompositionsController implements FeatureController {
                     }
                 });
         on(e.recipe().copy(), this::copyLayer);
+        on(e.recipe().copyProduct(), this::copyFromProduct);
         e.versions()
                 .setOnAction(
                         event -> {
@@ -226,6 +227,63 @@ public final class CompositionsController implements FeatureController {
         alert.setHeaderText(title);
         if (view.getScene() != null) alert.initOwner(view.getScene().getWindow());
         return alert.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;
+    }
+
+    private record Imported(Detail target, Detail source) {}
+
+    private void copyFromProduct() {
+        if (disposed || saving.get()) return;
+        var e = view.editor();
+        var target = e.product().value();
+        if (target == null) {
+            e.feedback("Seleziona prima il prodotto di destinazione.", true);
+            return;
+        }
+        boolean frozen = original != null && original.revision().frozen();
+        var chosen =
+                CopyFromProductDialog.show(
+                        view.getScene() == null ? null : view.getScene().getWindow(),
+                        service,
+                        target.id(),
+                        target.lineId(),
+                        frozen);
+        if (chosen.isEmpty()) return;
+        var expected = original;
+        saving.set(true);
+        view.setDisable(true);
+        e.feedback("Copia della composizione in corso…", false);
+        service.recipeFromProduct(chosen.get())
+                .thenCompose(
+                        source ->
+                                frozen
+                                        ? service.copy(expected.revision())
+                                                .thenApply(draft -> new Imported(draft, source))
+                                        : CompletableFuture.completedFuture(
+                                                new Imported(expected, source)))
+                .whenComplete(
+                        (imported, error) ->
+                                Platform.runLater(
+                                        () -> {
+                                            if (disposed) return;
+                                            saving.set(false);
+                                            view.setDisable(false);
+                                            if (error != null) {
+                                                e.feedback(message(error), true);
+                                                return;
+                                            }
+                                            if (frozen) render(imported.target(), Sheet.RECIPE);
+                                            e.importRecipe(imported.source());
+                                            e.feedback(
+                                                    "Ricetta copiata da "
+                                                            + chosen.get().code()
+                                                            + " · composizione v"
+                                                            + chosen.get().compositionVersion()
+                                                            + " r"
+                                                            + chosen.get().compositionRevision()
+                                                            + ". Controlla la bozza e salva le"
+                                                            + " modifiche.",
+                                                    false);
+                                        }));
     }
 
     private void copyLayer() {

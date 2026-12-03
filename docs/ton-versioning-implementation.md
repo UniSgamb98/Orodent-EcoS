@@ -80,8 +80,9 @@ in conversazione. Nessuna GitHub Action deve essere avviata per questo lavoro.
   Misurazioni: ingressi, calcoli, marcatura, mappatura, letture e operatore nella
   stessa transazione. Formattatore condiviso tra editor e lavorazione reale.
   Etichette: GTIN e revisione articolo congelati, con ristampa sui dati originali.
-- Mappatura concordata dall'utente il 1 dicembre: D = diametro medio,
-  Hmedia = altezza media, P = peso. Default micrometro colonne 1/2, peso bilancia.
+- Mappatura definitiva precisata dall'utente il 2 dicembre: D = diametro medio,
+  Dmax = diametro massimo, Hmedia = altezza media, P = peso. Default micrometro
+  colonne 1/2/3, peso bilancia.
   Ordine configurabile, mappatura conservata per ogni elaborazione.
 - Migrazione conservativa: origini sconosciute non inventate, nessuna deduzione
   del diametro storico dello stampo dalla sua anagrafica corrente. I numeri disco

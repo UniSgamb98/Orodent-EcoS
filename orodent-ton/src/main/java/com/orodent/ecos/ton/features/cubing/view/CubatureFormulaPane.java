@@ -11,7 +11,8 @@ import java.math.BigDecimal;
 public final class CubatureFormulaPane extends VBox {
     private static final String ID = "ton-cubature-rules";
     public final TextArea source = new TextArea();
-    public final TextField diameter = TechnicalUi.input(ID + "-test-d", "Diametro"),
+    public final TextField diameter = TechnicalUi.input(ID + "-test-d", "Diametro medio"),
+            maximumDiameter = TechnicalUi.input(ID + "-test-dmax", "Diametro massimo"),
             height = TechnicalUi.input(ID + "-test-h", "Altezza media"),
             weight = TechnicalUi.input(ID + "-test-p", "Peso");
     public final Button test = TechnicalUi.button("Prova formule", ID + "-test", false);
@@ -31,9 +32,10 @@ public final class CubatureFormulaPane extends VBox {
         source.setStyle("-fx-font-family: monospace; -fx-font-size: 14px;");
         VBox.setVgrow(source, Priority.ALWAYS);
         diameter.setText("98");
+        maximumDiameter.setText("98.2");
         height.setText("16");
         weight.setText("400");
-        for (var field : java.util.List.of(diameter, height, weight)) {
+        for (var field : java.util.List.of(diameter, maximumDiameter, height, weight)) {
             field.setPrefWidth(145);
             field.setMaxWidth(145);
         }
@@ -41,7 +43,8 @@ public final class CubatureFormulaPane extends VBox {
                 new FlowPane(
                         12,
                         8,
-                        TechnicalUi.field("D · diametro · mm", diameter),
+                        TechnicalUi.field("D · diametro medio · mm", diameter),
+                        TechnicalUi.field("Dmax · diametro massimo · mm", maximumDiameter),
                         TechnicalUi.field("Hmedia · altezza · mm", height),
                         TechnicalUi.field("P · peso · g", weight),
                         test);
@@ -71,7 +74,7 @@ public final class CubatureFormulaPane extends VBox {
                         error,
                         results);
         source.textProperty().addListener((o, a, b) -> clearResults());
-        for (var input : java.util.List.of(diameter, height, weight))
+        for (var input : java.util.List.of(diameter, maximumDiameter, height, weight))
             input.textProperty().addListener((o, a, b) -> clearResults());
         test.setOnAction(e -> runTest());
         clearResults();
@@ -87,7 +90,7 @@ public final class CubatureFormulaPane extends VBox {
                             + String.join(", ", FormulaProgram.compile(source.getText()).outputs());
         } catch (IllegalArgumentException invalid) {
         }
-        available.setText("Variabili iniziali: D, Hmedia, P · Costante: PI" + outputs);
+        available.setText("Variabili iniziali: D, Dmax, Hmedia, P · Costante: PI" + outputs);
     }
 
     private void runTest() {
@@ -97,7 +100,9 @@ public final class CubatureFormulaPane extends VBox {
             var values =
                     FormulaProgram.compile(source.getText())
                             .evaluate(
-                                    TechnicalUi.decimal(diameter.getText(), "Diametro"),
+                                    TechnicalUi.decimal(diameter.getText(), "Diametro medio"),
+                                    TechnicalUi.decimal(
+                                            maximumDiameter.getText(), "Diametro massimo"),
                                     TechnicalUi.decimal(height.getText(), "Altezza media"),
                                     TechnicalUi.decimal(weight.getText(), "Peso"));
             values.forEach((name, value) -> results.getItems().add(new Output(name, value)));

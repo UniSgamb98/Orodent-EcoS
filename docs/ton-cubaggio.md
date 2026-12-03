@@ -15,8 +15,9 @@ salvataggio la navigazione è bloccata.
 
 ## Formule
 
-Gli ingressi disponibili sono **D** (diametro in mm), **Hmedia** (altezza media in
-mm) e **P** (peso in g). Sono valori positivi. **PI** o **pi** rappresentano π.
+Gli ingressi disponibili sono **D** (diametro medio in mm), **Dmax** (diametro massimo
+in mm), **Hmedia** (altezza media in mm) e **P** (peso in g). Sono valori positivi.
+**PI** o **pi** rappresentano π.
 Ogni riga assegna un nome al risultato di un'espressione e le righe successive
 possono riutilizzarlo. Sono accettate entrambe le forme:
 
@@ -42,7 +43,7 @@ né usare risultati prima della loro definizione. Non viene eseguito codice di
 scripting. Limiti: 16000 caratteri e 200 righe per programma, 400 termini e 48
 livelli di annidamento per espressione.
 
-**Valori di prova** permette di inserire D, Hmedia e P e premere **Prova formule**.
+**Valori di prova** permette di inserire D, Dmax, Hmedia e P e premere **Prova formule**.
 La tabella mostra tutti i risultati nell'ordine delle formule. Gli errori
 indicano la riga interessata; divisioni per zero e risultati non reali o fuori
 intervallo sono segnalati. Cambiare formule o ingressi azzera la precedente
@@ -79,7 +80,7 @@ approvare una nuova versione con il programma. Le regole non utilizzate vengono
 importate come bozze modificabili. Le produzioni già preparate conservano i
 propri riferimenti originali.
 
-Le misurazioni salvate conservano gli ingressi D, Hmedia e P, i risultati e il
+Le misurazioni salvate conservano gli ingressi D, Dmax, Hmedia e P, i risultati e il
 testo della marcatura assegnata. La consultazione è disponibile per articolo,
 lotto e numero disco. L'invio al database remoto Claricom rimane escluso.
 Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

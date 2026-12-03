@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 import java.util.concurrent.*;
 
 class MeasurementDevicesTest {
@@ -50,6 +51,24 @@ class MeasurementDevicesTest {
     }
 
     @Test
+    void settingsUseTheThreeGeometryColumnsInInstrumentOrderAndAllowReordering() {
+        var properties = new Properties();
+        var defaults = MeasurementSettings.from(properties).mapping();
+        var inputs = defaults.inputs("98\t98,25\t14", "330");
+        assertEquals(new java.math.BigDecimal("98"), inputs.get("D"));
+        assertEquals(new java.math.BigDecimal("98.25"), inputs.get("Dmax"));
+        assertEquals(new java.math.BigDecimal("14"), inputs.get("Hmedia"));
+        assertEquals(new java.math.BigDecimal("330"), inputs.get("P"));
+        properties.setProperty("misurazioni.micrometro.colonna.diametro", "3");
+        properties.setProperty("misurazioni.micrometro.colonna.altezza", "1");
+        assertEquals(
+                inputs,
+                MeasurementSettings.from(properties).mapping().inputs("14\t98,25\t98", "330"));
+        properties.setProperty("misurazioni.micrometro.colonna.diametro_massimo", "1");
+        assertThrows(IllegalArgumentException.class, () -> MeasurementSettings.from(properties));
+    }
+
+    @Test
     void keyenceUsesT1CarriageReturnAndPreservesAllColumnsForExcel() throws Exception {
         try (var server =
                 new InstrumentServer(
@@ -57,16 +76,18 @@ class MeasurementDevicesTest {
                             var in = socket.getInputStream();
                             var out = socket.getOutputStream();
                             assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
-                            out.write("98.123,12.456\r\n".getBytes(StandardCharsets.US_ASCII));
+                            out.write(
+                                    "98.123,98.250,12.456\r\n".getBytes(StandardCharsets.US_ASCII));
                             out.flush();
                             assertArrayEquals(new byte[] {'T', '1', '\r'}, in.readNBytes(3));
-                            out.write("98.200,12.500\r\n".getBytes(StandardCharsets.US_ASCII));
+                            out.write(
+                                    "98.200,98.300,12.500\r\n".getBytes(StandardCharsets.US_ASCII));
                             out.flush();
                             assertEquals(-1, in.read());
                         })) {
             try (var device = new KeyenceDevice(server.endpoint(), 1000)) {
-                assertEquals("98,123\t12,456", device.measure());
-                assertEquals("98,200\t12,500", device.measure());
+                assertEquals("98,123\t98,250\t12,456", device.measure());
+                assertEquals("98,200\t98,300\t12,500", device.measure());
             }
             server.verify();
         }

@@ -28,7 +28,13 @@ public record MeasurementSettings(
                 number(settings, "misurazioni.timeout.ms", 2000, 100, 30000),
                 new com.orodent.ecos.database.DiscMeasurements.Mapping(
                         number(settings, "misurazioni.micrometro.colonna.diametro", 1, 1, 32),
-                        number(settings, "misurazioni.micrometro.colonna.altezza", 2, 1, 32)));
+                        number(
+                                settings,
+                                "misurazioni.micrometro.colonna.diametro_massimo",
+                                2,
+                                1,
+                                32),
+                        number(settings, "misurazioni.micrometro.colonna.altezza", 3, 1, 32)));
     }
 
     private static Endpoint endpoint(Properties settings, String name, String host, int port) {

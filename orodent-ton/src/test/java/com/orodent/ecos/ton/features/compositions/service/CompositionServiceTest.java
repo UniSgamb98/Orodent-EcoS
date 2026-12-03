@@ -518,6 +518,77 @@ class CompositionServiceTest {
         assertEquals(draft, copy.revision().data());
     }
 
+    @Test
+    void copiesTheDefaultProductSnapshotAndAllLayersWithoutChangingTheDestinationIdentity() {
+        var source =
+                service.create(
+                                new Draft(
+                                        1,
+                                        "Note origine",
+                                        List.of(
+                                                recipe(1).layers().getFirst(),
+                                                new Layer(
+                                                        2,
+                                                        "Base",
+                                                        List.of(new Ingredient(3, n("100")))))),
+                                true)
+                        .join();
+        seedUsage(source.revision().id());
+        execute(
+                "UPDATE TON.COMPOSIZIONI SET numero_revisione=2 WHERE composizione_id="
+                        + source.revision().id(),
+                "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET"
+                    + " numero_versione=3,numero_revisione=5,stato='APPROVATA',approvato_il=CURRENT_TIMESTAMP"
+                    + " WHERE configurazione_id=1",
+                "UPDATE TON.PRODOTTI SET configurazione_predefinita_id=1 WHERE prodotto_id=1");
+        var latestDraft =
+                service.copy(service.load(source.revision().id()).join().revision()).join();
+        var target = service.create(recipe(2), false).join();
+        var choices = service.copySources(2).join();
+        assertEquals(1, choices.size());
+        var chosen = choices.getFirst();
+        assertEquals(3, chosen.productVersion());
+        assertEquals(5, chosen.productRevision());
+        assertEquals(1, chosen.compositionVersion());
+        assertEquals(2, chosen.compositionRevision());
+        assertNotEquals(latestDraft.revision().id(), chosen.compositionId());
+        var copied = service.recipeFromProduct(chosen).join();
+        assertEquals(2, copied.revision().data().layers().size());
+        assertEquals(source.revision().data(), copied.revision().data());
+        assertEquals(recipe(2), service.load(target.revision().id()).join().revision().data());
+        var saved =
+                service.save(
+                                target.revision(),
+                                new Draft(
+                                        2,
+                                        copied.revision().data().notes(),
+                                        copied.revision().data().layers()),
+                                false)
+                        .join();
+        assertEquals(2, saved.product().id());
+        assertEquals(source.revision().data().layers(), saved.revision().data().layers());
+        assertEquals(copied.revision(), service.recipeFromProduct(chosen).join().revision());
+    }
+
+    @Test
+    void copySourcesRequireAnActiveDefaultAndRejectAChangedSelection() {
+        var source = service.create(recipe(1), true).join();
+        assertTrue(service.copySources(2).join().isEmpty());
+        seedUsage(source.revision().id());
+        execute(
+                "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET"
+                    + " stato='APPROVATA',approvato_il=CURRENT_TIMESTAMP WHERE configurazione_id=1",
+                "UPDATE TON.PRODOTTI SET configurazione_predefinita_id=1 WHERE prodotto_id=1");
+        var choice = service.copySources(2).join().getFirst();
+        assertTrue(service.copySources(1).join().isEmpty());
+        execute("UPDATE TON.PRODOTTI SET configurazione_predefinita_id=NULL WHERE prodotto_id=1");
+        assertThrows(CompletionException.class, () -> service.recipeFromProduct(choice).join());
+        execute(
+                "UPDATE TON.PRODOTTI SET configurazione_predefinita_id=1 WHERE prodotto_id=1",
+                "UPDATE TON.LINEE SET attivo=FALSE WHERE linea_id=1");
+        assertTrue(service.copySources(2).join().isEmpty());
+    }
+
     private Draft recipe(long product) {
         return new Draft(
                 product,

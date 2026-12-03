@@ -105,17 +105,19 @@ funzione non invia comandi a un dispositivo di incisione.
 
 ### Colonne degli strumenti
 
-Gli ingressi concordati sono diametro medio `D`, altezza media `Hmedia` e peso
-`P`. La configurazione iniziale usa la prima e la seconda colonna del micrometro,
-con il peso dalla bilancia. Le colonne sono numerate a partire da 1:
+Gli ingressi concordati sono diametro medio `D`, diametro massimo `Dmax`, altezza
+media `Hmedia` e peso `P`. La configurazione iniziale usa, in questo ordine, le
+prime tre colonne del micrometro, con il peso dalla bilancia. Le colonne sono
+numerate a partire da 1:
 
 ```properties
 misurazioni.micrometro.colonna.diametro=1
-misurazioni.micrometro.colonna.altezza=2
+misurazioni.micrometro.colonna.diametro_massimo=2
+misurazioni.micrometro.colonna.altezza=3
 ```
 
 Le letture del micrometro sono separate da tabulazioni; sono accettati punto o
-virgola decimale. Le colonne possono essere invertite nelle impostazioni senza
+virgola decimale. Le colonne possono essere riordinate nelle impostazioni senza
 modificare le elaborazioni precedenti, che conservano la propria mappatura.
 La data di scadenza rimane la data di produzione più cinque anni.
 

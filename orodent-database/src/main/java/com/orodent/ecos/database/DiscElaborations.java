@@ -63,6 +63,7 @@ public final class DiscElaborations {
                                 : FormulaProgram.compile(rule.formulas())
                                         .evaluate(
                                                 (java.math.BigDecimal) values.get("D"),
+                                                (java.math.BigDecimal) values.get("Dmax"),
                                                 (java.math.BigDecimal) values.get("Hmedia"),
                                                 (java.math.BigDecimal) values.get("P"));
                 outputs = DiscMeasurements.json(calculated);

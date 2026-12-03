@@ -108,7 +108,7 @@ class MeasurementJobsServiceTest {
                     return null;
                 });
         var detail = first();
-        service.save(detail, changed(detail, 0, "98\t14", "330"), null).join();
+        service.save(detail, changed(detail, 0, "98\t98.2\t14", "330"), null).join();
         var lookup =
                 db.withConnection(
                         c ->
@@ -139,7 +139,7 @@ class MeasurementJobsServiceTest {
         var saved =
                 service.save(
                                 detail,
-                                changed(detail, 0, "98,100\t14,200", "330,0"),
+                                changed(detail, 0, "98,100\t98,200\t14,200", "330,0"),
                                 new Operator("OP", "Operatore"))
                         .join();
         var common =
@@ -167,7 +167,7 @@ class MeasurementJobsServiceTest {
         assertEquals(
                 "ZR9814MSTA1|Articolo ZR9814MSTA1|L-01|1|98,10|14,20|330,0|6,908",
                 result.get("MARCATURA").getAsString());
-        assertEquals("98,100\t14,200", result.get("MICROMETRO").getAsString());
+        assertEquals("98,100\t98,200\t14,200", result.get("MICROMETRO").getAsString());
         assertEquals("1", result.get("CALCOLO_VERSIONE_ID").getAsString());
         assertEquals(
                 1,
@@ -198,10 +198,58 @@ class MeasurementJobsServiceTest {
     }
 
     @Test
+    void maximumDiameterIsReadCalculatedAndKeptInTheExactMarking() {
+        assignMarking();
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.REGOLA_CUBATURA_VERSIONI SET formule='Dmax - D ="
+                                    + " differenza' WHERE calcolo_versione_id=1");
+                        q.executeUpdate(
+                                "UPDATE TON.MARCATURA_VERSIONI SET"
+                                    + " testo='{D}|{Dmax}|{Hmedia}|{P}|{differenza}',decimali='{\"D\":2,\"Dmax\":2,\"Hmedia\":2,\"P\":1,\"differenza\":2}'"
+                                    + " WHERE marcatura_versione_id=1");
+                    }
+                    return null;
+                });
+        var detail = service.load(service.list().join().getFirst().key()).join();
+        service.save(detail, changed(detail, 0, "98\t98,25\t14", "330"), null).join();
+        var result =
+                db.withConnection(
+                        c ->
+                                com.orodent.ecos.database.DiscTraceability.lookup(
+                                                c, detail.job().article(), detail.job().lot(), 1)
+                                        .orElseThrow());
+        var stored =
+                com.google.gson.JsonParser.parseString(result.measurements().getFirst())
+                        .getAsJsonObject();
+        assertEquals("98,00|98,25|14,00|330,0|0,25", stored.get("MARCATURA").getAsString());
+        assertEquals(
+                "98.25",
+                com.google.gson.JsonParser.parseString(stored.get("INGRESSI").getAsString())
+                        .getAsJsonObject()
+                        .get("Dmax")
+                        .getAsString());
+        assertEquals(
+                2,
+                com.google.gson.JsonParser.parseString(stored.get("MAPPATURA").getAsString())
+                        .getAsJsonObject()
+                        .get("Dmax")
+                        .getAsInt());
+        assertEquals(
+                3,
+                com.google.gson.JsonParser.parseString(stored.get("MAPPATURA").getAsString())
+                        .getAsJsonObject()
+                        .get("Hmedia")
+                        .getAsInt());
+    }
+
+    @Test
     void aCorrectionWithAnotherColumnMappingKeepsTheOriginalInputsAndText() {
         assignMarking();
         var detail = first();
-        var first = service.save(detail, changed(detail, 0, "98\t14", "330"), null).join();
+        var first = service.save(detail, changed(detail, 0, "98\t98.2\t14", "330"), null).join();
         var original =
                 db.withConnection(
                                 c ->
@@ -245,7 +293,7 @@ class MeasurementJobsServiceTest {
     void anInvalidMarkedDiscRollsBackEveryReadingAndCalculatedMarkingInTheBatch() {
         assignMarking();
         var detail = first();
-        var values = changed(detail, 0, "98\t14", "330");
+        var values = changed(detail, 0, "98\t98.2\t14", "330");
         values.set(1, new Measurement("ER\tT1\t03", "331"));
         assertThrows(CompletionException.class, () -> service.save(detail, values, null).join());
         assertEquals(0, service.load(detail.job().key()).join().job().done());
@@ -335,20 +383,29 @@ class MeasurementJobsServiceTest {
     void partialMeasurementsSurviveReopeningAndCorrectionsKeepTheirPreviousRevisions() {
         var first = first();
         var operator = new Operator(UUID.randomUUID().toString(), "Operatore X");
-        var saved = service.save(first, changed(first, 0, "98,100\t14,200", ""), operator).join();
+        var saved =
+                service.save(first, changed(first, 0, "98,100\t98,200\t14,200", ""), operator)
+                        .join();
         var reopened =
                 new MeasurementJobsService(db, workers, MeasurementJobsFixture.CLOCK)
                         .load(first.job().key())
                         .join();
         assertEquals(saved, reopened);
-        assertEquals("98,100\t14,200", reopened.job().readings().getFirst().value().micrometer());
+        assertEquals(
+                "98,100\t98,200\t14,200",
+                reopened.job().readings().getFirst().value().micrometer());
         assertEquals("In corso", reopened.job().status());
         assertEquals(0, reopened.job().done());
         saved =
-                service.save(reopened, changed(reopened, 0, "98,100\t14,200", "330,20"), operator)
+                service.save(
+                                reopened,
+                                changed(reopened, 0, "98,100\t98,200\t14,200", "330,20"),
+                                operator)
                         .join();
         assertEquals(1, saved.job().done());
-        var cleared = service.save(saved, changed(saved, 0, "98,100\t14,200", ""), operator).join();
+        var cleared =
+                service.save(saved, changed(saved, 0, "98,100\t98,200\t14,200", ""), operator)
+                        .join();
         assertEquals(0, cleared.job().done());
         assertEquals(3, cleared.job().readings().getFirst().revision());
         db.withConnection(
@@ -379,11 +436,13 @@ class MeasurementJobsServiceTest {
     void completionAndClearingOnlyCountTheCurrentReadingsOfEachPhysicalDisc() {
         var first = first();
         var values =
-                first.job().readings().stream().map(r -> new Measurement("98\t14", "330")).toList();
+                first.job().readings().stream()
+                        .map(r -> new Measurement("98\t98.2\t14", "330"))
+                        .toList();
         var done = service.save(first, values, null).join();
         assertTrue(done.job().complete());
         assertEquals("Completato", done.job().status());
-        var resumed = service.save(done, changed(done, 1, "98\t14", ""), null).join();
+        var resumed = service.save(done, changed(done, 1, "98\t98.2\t14", ""), null).join();
         assertEquals(1, resumed.job().remaining());
         assertFalse(resumed.job().complete());
         var empty =
@@ -402,13 +461,14 @@ class MeasurementJobsServiceTest {
     @Test
     void simultaneousCorrectionsCannotSilentlyOverwriteTheSameDisc() {
         var baseline = first();
-        var one = service.save(baseline, changed(baseline, 0, "98\t14", "331"), null);
-        var two = service.save(baseline, changed(baseline, 0, "99\t15", "332"), null);
+        var one = service.save(baseline, changed(baseline, 0, "98\t98.2\t14", "331"), null);
+        var two = service.save(baseline, changed(baseline, 0, "99\t99.1\t15", "332"), null);
         var successes =
                 List.of(one, two).stream().map(f -> f.handle((v, e) -> e == null).join()).toList();
         assertEquals(1, successes.stream().filter(Boolean::booleanValue).count());
         assertEquals(1, first().job().readings().getFirst().revision());
-        var other = service.save(baseline, changed(baseline, 1, "97\t13", "333"), null).join();
+        var other =
+                service.save(baseline, changed(baseline, 1, "97\t97.1\t13", "333"), null).join();
         assertEquals(2, other.job().done());
     }
 
@@ -430,7 +490,7 @@ class MeasurementJobsServiceTest {
                         service.save(
                                         first,
                                         first.job().readings().stream()
-                                                .map(r -> new Measurement("98\t14", "330"))
+                                                .map(r -> new Measurement("98\t98.2\t14", "330"))
                                                 .toList(),
                                         null)
                                 .join());
@@ -444,7 +504,7 @@ class MeasurementJobsServiceTest {
                     }
                     return null;
                 });
-        service.save(first, changed(first, 0, "98\t14", "330"), null).join();
+        service.save(first, changed(first, 0, "98\t98.2\t14", "330"), null).join();
         db.withConnection(
                 c -> {
                     try (var q = c.createStatement();
@@ -472,7 +532,7 @@ class MeasurementJobsServiceTest {
 
     @Test
     void upgradingLabelsKeepsPreviouslyMeasuredDiscsAndLeavesLegacySpecsUnassigned() {
-        service.save(first(), changed(first(), 0, "98\t14", "330"), null).join();
+        service.save(first(), changed(first(), 0, "98\t98.2\t14", "330"), null).join();
         db.withTransaction(
                 c -> {
                     MeasurementJobsFixture.beforeV34(c);
@@ -481,7 +541,7 @@ class MeasurementJobsServiceTest {
         new DatabaseSchema(db).initialize();
         new DatabaseSchema(db).initialize();
         assertEquals(1, first().job().done());
-        assertEquals("98\t14", first().job().readings().getFirst().value().micrometer());
+        assertEquals("98\t98.2\t14", first().job().readings().getFirst().value().micrometer());
         db.withConnection(
                 c -> {
                     try (var q = c.createStatement();
@@ -512,7 +572,7 @@ class MeasurementJobsServiceTest {
         new DatabaseSchema(db).initialize();
         assertEquals(3, service.list().join().size());
         assertEquals(1, first().job().readings().getFirst().discId());
-        service.save(first(), changed(first(), 0, "98\t14", "330"), null).join();
+        service.save(first(), changed(first(), 0, "98\t98.2\t14", "330"), null).join();
         new DatabaseSchema(db).initialize();
         assertEquals(1, first().job().done());
         db.withConnection(
