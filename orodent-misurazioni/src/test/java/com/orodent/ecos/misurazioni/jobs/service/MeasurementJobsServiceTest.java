@@ -343,6 +343,152 @@ class MeasurementJobsServiceTest {
                 first.job().readings().size() + second.job().readings().size(), catalogue().size());
     }
 
+    @Test
+    void markingSheetUsesExactXlsKeysAndFrozenTextsAndDoesNotReexportOrResetRetention()
+            throws Exception {
+        assignMarking();
+        var clock = new ExportClock();
+        var export = exports(clock);
+        var saved = complete(first());
+        export.flush().join();
+        var printService =
+                new com.orodent.ecos.misurazioni.markings.MarkingSheetService(db, workers, clock);
+        var sheet = printService.load(saved.job().key()).join();
+        var rows = catalogue();
+        assertEquals(rows.size(), sheet.lines().size());
+        for (var line : sheet.lines()) {
+            assertEquals(rows.get(line.code()).marking(), line.marking());
+            assertEquals(line.code(), line.barcode().value());
+        }
+        clock.advance(java.time.Duration.ofDays(4));
+        var eligible = export.previewCleanup().join();
+        assertEquals(1, eligible.size());
+        export.clean(eligible, null).join();
+        assertTrue(catalogue().isEmpty());
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.MARCATURA_VERSIONI SET testo='Modello modificato dopo"
+                                        + " la produzione'");
+                    }
+                    return null;
+                });
+        int events =
+                db.withConnection(
+                        c -> {
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT COUNT(*) FROM TON.CLARICOM_EVENTI")) {
+                                r.next();
+                                return r.getInt(1);
+                            }
+                        });
+        var historical = printService.load(saved.job().key()).join();
+        assertEquals("Dischi marcati", historical.job().status());
+        assertEquals(
+                sheet.lines().stream().map(l -> l.code() + "|" + l.marking()).toList(),
+                historical.lines().stream().map(l -> l.code() + "|" + l.marking()).toList());
+        assertTrue(catalogue().isEmpty());
+        int after =
+                db.withConnection(
+                        c -> {
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT COUNT(*) FROM TON.CLARICOM_EVENTI")) {
+                                r.next();
+                                return r.getInt(1);
+                            }
+                        });
+        assertEquals(events, after);
+        assertEquals(
+                saved.job().readings(),
+                historical.job().readings().stream()
+                        .map(
+                                r ->
+                                        new Reading(
+                                                r.discId(),
+                                                r.revision(),
+                                                r.value(),
+                                                r.ruleVersionId(),
+                                                r.discNumber()))
+                        .toList());
+    }
+
+    @Test
+    void markingSheetIncludesOnlyAvailableSavedDiscsAndRejectsAnUnknownStableDiscNumber() {
+        assignMarking();
+        var printService =
+                new com.orodent.ecos.misurazioni.markings.MarkingSheetService(
+                        db, workers, MeasurementJobsFixture.CLOCK);
+        var detail = first();
+        assertThrows(CompletionException.class, () -> printService.load(detail.job().key()).join());
+        var partial = service.save(detail, changed(detail, 0, "98\t98.2\t14", "330"), null).join();
+        var sheet = printService.load(detail.job().key()).join();
+        assertEquals(1, sheet.lines().size());
+        assertEquals(partial.job().readings().size() - 1, sheet.omitted());
+        assertEquals(
+                partial.job().readings().getFirst().discId(), sheet.lines().getFirst().discId());
+        db.withTransaction(
+                c -> {
+                    try (var q =
+                            c.prepareStatement(
+                                    "UPDATE TON.ARTICOLO_LOTTO_DISCHI SET"
+                                            + " numero_disco=NULL,origine='MIGRAZIONE' WHERE"
+                                            + " disco_id=?")) {
+                        q.setLong(1, sheet.lines().getFirst().discId());
+                        q.executeUpdate();
+                    }
+                    return null;
+                });
+        assertThrows(CompletionException.class, () -> printService.load(detail.job().key()).join());
+    }
+
+    @Test
+    void markingSheetSeparatesDifferentProductionsOfTheSameArticleAndLot() {
+        assignMarking();
+        // Put a second production of the same article into the same completed load/lot.
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate("DELETE FROM TON.ARTICOLO_LOTTO_DISCHI WHERE disco_id=6");
+                        q.executeUpdate(
+                                "UPDATE TON.CARICO_DISCHI SET ciclo_id=1,lotto_id=1 WHERE"
+                                    + " disco_id=6");
+                        q.executeUpdate(
+                                "INSERT INTO"
+                                    + " TON.ARTICOLO_LOTTO_DISCHI(disco_id,lotto_articolo_id,numero_disco,origine)"
+                                    + " SELECT 6,lotto_articolo_id,4,'ASSEGNAZIONE' FROM"
+                                    + " TON.LOTTO_ARTICOLI WHERE articolo_codice='ZR9814MSTA1' AND"
+                                    + " lotto_codice='L-01'");
+                    }
+                    return null;
+                });
+
+        var first = complete(first());
+        var other =
+                service.list().join().stream()
+                        .filter(
+                                j ->
+                                        j.article().equals(first.job().article())
+                                                && j.lot().equals(first.job().lot())
+                                                && !j.key().equals(first.job().key()))
+                        .findFirst()
+                        .orElseThrow();
+        var savedOther = complete(service.load(other.key()).join());
+        var printing =
+                new com.orodent.ecos.misurazioni.markings.MarkingSheetService(
+                        db, workers, MeasurementJobsFixture.CLOCK);
+        var a = printing.load(first.job().key()).join();
+        var b = printing.load(other.key()).join();
+        assertEquals(first.job().readings().size(), a.lines().size());
+        assertEquals(savedOther.job().readings().size(), b.lines().size());
+        var codes = new HashSet<>(a.lines().stream().map(l -> l.code()).toList());
+        assertTrue(b.lines().stream().noneMatch(l -> codes.contains(l.code())));
+    }
+
     Detail first() {
         return service.load(service.list().join().getFirst().key()).join();
     }

@@ -31,6 +31,9 @@ public final class MeasurementJobsView extends BorderPane {
             open = button("Apri misurazioni", "jobs-open"),
             back = button("← Lavori", "jobs-back"),
             printLabel = button("Stampa etichetta", "jobs-print-label"),
+            printMarkings = button("Stampa foglio marcature", "jobs-print-markings"),
+            printSelectedMarkings =
+                    button("Stampa foglio marcature", "jobs-print-selected-markings"),
             saveAndPrint = button("Salva e stampa etichetta", "jobs-save-print"),
             retry = button("Riprova salvataggio", "jobs-retry"),
             reload = button("Ricarica lavoro", "jobs-reload");
@@ -41,6 +44,7 @@ public final class MeasurementJobsView extends BorderPane {
             title = new Label("Lavori da misurare"),
             jobContext = new Label();
     private final HBox summary = new HBox(22);
+    private final FlowPane printActions = new FlowPane(8, 6);
     private final Button menu = button("Chiudi menu", "jobs-menu");
     private final VBox products = new VBox(7),
             navigation = new VBox(12),
@@ -258,6 +262,8 @@ public final class MeasurementJobsView extends BorderPane {
                 .addListener(
                         (o, a, b) -> {
                             open.setDisable(b == null || b.group());
+                            printSelectedMarkings.setDisable(
+                                    b == null || b.group() || b.job().done() == 0);
                             open.setText(
                                     b != null && !b.group() && b.job().touched()
                                             ? "Riprendi misurazione"
@@ -266,13 +272,23 @@ public final class MeasurementJobsView extends BorderPane {
         open.getStyleClass().add("jobs-primary");
         open.setOnAction(e -> onOpen.run());
         open.setDisable(true);
+        printSelectedMarkings.setDisable(true);
+        printSelectedMarkings.setTooltip(
+                new Tooltip("Stampa o ristampa le marcature già salvate del lavoro selezionato."));
+        printMarkings.setTooltip(
+                new Tooltip(
+                        "Usa le marcature già salvate, conservando eventuali modifiche non"
+                            + " salvate."));
+        var footerActions = new HBox(10, spacer(), printSelectedMarkings, open);
+        footerActions.setAlignment(Pos.CENTER_RIGHT);
         var footer =
-                new HBox(
-                        15,
+                new VBox(
+                        6,
                         new Label("Doppio clic su un lavoro per aprire Misurazioni"),
-                        spacer(),
-                        open);
-        footer.setAlignment(Pos.CENTER_LEFT);
+                        footerActions);
+        printActions.setAlignment(Pos.CENTER_RIGHT);
+        printActions.setMinWidth(0);
+        printActions.getChildren().setAll(printMarkings, printLabel);
         var listPanel = new VBox(12, toolbar, table, footer);
         listPanel.setMinWidth(0);
         HBox.setHgrow(listPanel, Priority.ALWAYS);
@@ -381,7 +397,7 @@ public final class MeasurementJobsView extends BorderPane {
                         + "\n"
                         + furnace);
         remaining(job.remaining());
-        measurements.workspace(back, jobContext, printLabel, saveAndPrint, remaining);
+        measurements.workspace(back, jobContext, printActions, saveAndPrint, remaining);
         readingsPanel.getChildren().setAll(measurements, saveMessages);
         VBox.setVgrow(measurements, Priority.ALWAYS);
         setCenter(readingsPanel);
@@ -423,12 +439,15 @@ public final class MeasurementJobsView extends BorderPane {
         table.setDisable(value);
         refresh.setDisable(value);
         open.setDisable(value || selected() == null);
+        printSelectedMarkings.setDisable(value || selected() == null || selected().done() == 0);
     }
 
     public void saving(boolean value) {
         cleanClaricom.setDisable(value || !claricomEnabled);
         back.setDisable(value);
         printLabel.setDisable(value);
+        printMarkings.setDisable(value);
+        printSelectedMarkings.setDisable(value || selected() == null || selected().done() == 0);
         saveAndPrint.setDisable(value);
         home.setDisable(value);
         pending.setDisable(value);

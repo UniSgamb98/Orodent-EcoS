@@ -227,3 +227,39 @@ Su postazioni differenti si può indicare il percorso assoluto della cartella
 condivisa che contiene lo stesso file letto da Claricom. EcoS non apre una
 connessione al database remoto: l’importazione e l’incisione restano gestite
 da Claricom. La verifica finale sul terminale fisico va effettuata in sede.
+
+## Foglio marcature Claricom
+
+**Stampa foglio marcature** è disponibile nell’elenco lavori per il lavoro
+selezionato e nella schermata di acquisizione, accanto a **Stampa etichetta**.
+Apre un’anteprima navigabile e un lavoro di stampa separato dall’etichetta.
+Il foglio ha impaginazione fissa: **A4 orizzontale, margini di 10 mm e otto
+righe per pagina**. Sedici dischi occupano due pagine, trentadue quattro;
+l’ultima pagina contiene i dischi rimanenti senza aggiungere una pagina vuota.
+Non usa modelli documento o blocchi dell’editor.
+
+Ogni riga mostra un **Code 128 normale**, l’identificativo leggibile, il numero
+stabile del disco e la marcatura esatta salvata. Identificativo e marcatura sono
+letti dalle stesse funzioni usate per `DB_1.xls`: `articolo_lotto_numeroDisco` e
+l’elaborazione dell’ultima revisione salvata delle misure. Non vengono ricalcolati
+usando il modello di marcatura attuale. Le produzioni che condividono articolo e
+lotto rimangono separate; non si stampa l’intero catalogo del file Claricom.
+
+L’anteprima indica quanti dischi sono disponibili e quanti non hanno una
+marcatura salvata. I dischi parziali o senza elaborazione valida sono esclusi;
+un numero storico sconosciuto impedisce di generare un barcode inventato.
+Le modifiche ancora locali in acquisizione rimangono intatte e non entrano
+nella stampa. È possibile ristampare anche dopo la pulizia Claricom: per
+richiamare di nuovo quei lavori dal terminale usare **Reinvia a Claricom**.
+La stampa del foglio non reinvia i lavori e non cambia permanenza o stato.
+
+I barcode sono generati come barre vettoriali, con checksum Code 128 e zone
+bianche laterali di dieci moduli. Non richiedono il font Excel Code 128. Ogni
+payload viene verificato tramite decodifica prima di produrre il foglio e i
+codici duplicati sono rifiutati. Le prove automatiche decodificano anche le
+immagini renderizzate delle singole righe. Identificativi non codificabili,
+barcode troppo larghi o testi che non entrano nel formato fermano la stampa:
+non vengono alterati i codici né tagliate le marcature. La stampante deve
+supportare A4 orizzontale con margini compatibili; copie e intervalli di pagina
+sono selezionabili nel dialogo nativo. La leggibilità con lo scanner fisico
+va verificata sulla postazione Claricom.

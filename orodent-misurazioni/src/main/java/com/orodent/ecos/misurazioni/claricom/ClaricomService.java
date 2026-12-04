@@ -84,19 +84,7 @@ public final class ClaricomService {
                             .filter(e -> Objects.equals(e.disc(), reading.discId()))
                             .findFirst()
                             .orElse(null);
-            String text = null;
-            if (reading.complete()) {
-                try (var q =
-                        c.prepareStatement(
-                                "SELECT marcatura FROM TON.DISCO_ELABORAZIONI WHERE disco_id=? AND"
-                                    + " misura_revisione=? AND stato='COMPLETA'")) {
-                    q.setLong(1, reading.discId());
-                    q.setInt(2, reading.revision());
-                    try (var r = q.executeQuery()) {
-                        if (r.next()) text = r.getString(1);
-                    }
-                }
-            }
+            String text = ClaricomDisc.savedMarking(c, reading);
             if (text == null || text.isBlank() || reading.discNumber() == null) {
                 if (previous != null && !Set.of("MARCATO", "RITIRATO").contains(previous.state()))
                     put(
@@ -113,8 +101,7 @@ public final class ClaricomService {
                                     operator(operator)));
                 continue;
             }
-            String code =
-                    detail.job().article() + "_" + detail.job().lot() + "_" + reading.discNumber();
+            String code = ClaricomDisc.identifier(detail.job(), reading);
             var row = new ClaricomWorkbook.Row(code, settings.ciff(), text);
             var collision = known.get(code);
             if (collision != null
@@ -323,8 +310,8 @@ public final class ClaricomService {
                                             if (!eligible.contains(work))
                                                 throw new IllegalArgumentException(
                                                         "I lavori Claricom sono cambiati. Riapri la"
-                                                            + " pulizia e conferma l’elenco"
-                                                            + " aggiornato.");
+                                                                + " pulizia e conferma l’elenco"
+                                                                + " aggiornato.");
                                             for (var e : work.entries()) {
                                                 if (!seen.add(e.code()))
                                                     throw new IllegalArgumentException(

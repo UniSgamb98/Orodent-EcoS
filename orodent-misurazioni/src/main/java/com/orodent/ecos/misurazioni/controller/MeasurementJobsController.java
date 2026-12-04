@@ -39,7 +39,7 @@ public final class MeasurementJobsController implements ModuleSession {
     }
 
     private final PrintSessionFactory printSessions;
-    private AutoCloseable labelPrinting;
+    private AutoCloseable labelPrinting, markingPrinting;
     private Window window;
     private boolean printing, closed, saving, unsaved, completed;
     private final EventHandler<WindowEvent> closeRequest =
@@ -154,6 +154,14 @@ public final class MeasurementJobsController implements ModuleSession {
                     if (canLeave()) context.showHome().run();
                 });
         view.printLabel.setOnAction(e -> openPrint(false));
+        view.printMarkings.setOnAction(
+                e -> {
+                    if (baseline != null) openMarkingSheet(baseline.job().key());
+                });
+        view.printSelectedMarkings.setOnAction(
+                e -> {
+                    if (view.selected() != null) openMarkingSheet(view.selected().key());
+                });
         view.saveAndPrint.setOnAction(e -> save());
         view.pending.setOnAction(e -> queue(false));
         view.completed.setOnAction(e -> queue(true));
@@ -354,9 +362,9 @@ public final class MeasurementJobsController implements ModuleSession {
                                             if (sent == 0 && baseline.job().done() > 0)
                                                 notice =
                                                         "Misure salvate. Nessuna marcatura da"
-                                                            + " inviare: verifica la marcatura"
-                                                            + " nella specifica storica del"
-                                                            + " lavoro.";
+                                                                + " inviare: verifica la marcatura"
+                                                                + " nella specifica storica del"
+                                                                + " lavoro.";
                                             openPrint(true);
                                         }));
     }
@@ -406,7 +414,7 @@ public final class MeasurementJobsController implements ModuleSession {
                                             if (works.isEmpty()) {
                                                 view.feedback.setText(
                                                         "Nessun lavoro completato da pulire: devono"
-                                                            + " essere trascorsi più di "
+                                                                + " essere trascorsi più di "
                                                                 + claricom.days()
                                                                 + " giorni dall’ultimo invio di"
                                                                 + " tutti i dischi.");
@@ -416,7 +424,7 @@ public final class MeasurementJobsController implements ModuleSession {
                                             dialog.setTitle("Pulisci database Claricom");
                                             dialog.setHeaderText(
                                                     "Confermi che tutti i dischi dei lavori"
-                                                        + " selezionati sono stati marcati?");
+                                                            + " selezionati sono stati marcati?");
                                             if (view.getScene() != null)
                                                 dialog.initOwner(view.getScene().getWindow());
                                             var checks =
@@ -482,8 +490,45 @@ public final class MeasurementJobsController implements ModuleSession {
                                             claricomAction(
                                                     claricom.clean(selected, currentOperator()),
                                                     "Dischi confermati come marcati e rimossi da"
-                                                        + " Claricom.");
+                                                            + " Claricom.");
                                         }));
+    }
+
+    private void openMarkingSheet(Key key) {
+        if (closed || saving || printing || acquisition.reading()) return;
+        printing = true;
+        view.saving(true);
+        view.busy(true);
+        acquisition.persistenceState(true, false);
+        try {
+            markingPrinting =
+                    new com.orodent.ecos.misurazioni.markings.MarkingSheetController(
+                            new com.orodent.ecos.misurazioni.markings.MarkingSheetService(
+                                    context.connections(), context.workers()),
+                            view.getScene() == null ? null : view.getScene().getWindow(),
+                            key,
+                            () -> {
+                                printing = false;
+                                markingPrinting = null;
+                                if (closed) return;
+                                acquisition.persistenceState(false, false);
+                                view.saving(false);
+                                view.busy(false);
+                                if (baseline != null)
+                                    Platform.runLater(acquisition::focusAcquisition);
+                            });
+        } catch (RuntimeException failure) {
+            printing = false;
+            acquisition.persistenceState(false, false);
+            view.saving(false);
+            view.busy(false);
+            if (baseline != null)
+                view.saveStatus(
+                        "Impossibile aprire il foglio marcature: " + message(failure), true);
+            else
+                view.feedback.setText(
+                        "Impossibile aprire il foglio marcature: " + message(failure));
+        }
     }
 
     private void openPrint(boolean returnToJobs) {
@@ -568,6 +613,11 @@ public final class MeasurementJobsController implements ModuleSession {
         if (labelPrinting != null)
             try {
                 labelPrinting.close();
+            } catch (Exception ignored) {
+            }
+        if (markingPrinting != null)
+            try {
+                markingPrinting.close();
             } catch (Exception ignored) {
             }
         request++;

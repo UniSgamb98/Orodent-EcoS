@@ -3,6 +3,7 @@
   <parent><groupId>com.orodent</groupId><artifactId>orodent-ecos</artifactId><version>0.1.0-SNAPSHOT</version></parent>
   <artifactId>orodent-misurazioni</artifactId>
   <dependencies>
+    <dependency><groupId>com.google.zxing</groupId><artifactId>core</artifactId><version>3.5.3</version></dependency>
     <dependency><groupId>org.apache.poi</groupId><artifactId>poi</artifactId><version>5.4.1</version></dependency>
     <dependency><groupId>com.orodent</groupId><artifactId>orodent-documenti</artifactId></dependency>
     <dependency><groupId>com.orodent</groupId><artifactId>orodent-module-api</artifactId></dependency>

@@ -439,7 +439,7 @@ public final class MeasurementJobsUiProbe {
                     + " (1,1,1,'APPROVATA','Dorso','',TRUE,'{codice_articolo}|{lotto}|{numero_batch}|{P}',1,'{}',',')");
         sql(
                 "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET marcatura_versione_id=1 WHERE"
-                    + " configurazione_id=1");
+                        + " configurazione_id=1");
         var instant =
                 new java.util.concurrent.atomic.AtomicReference<>(
                         MeasurementJobsFixture.CLOCK.instant());
@@ -623,6 +623,80 @@ public final class MeasurementJobsUiProbe {
         try (var xls = new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(file)) {
             assertEquals(3, xls.rows().size());
         }
+        int revisionsBeforePrint = count("TON.DISCO_MISURE_REVISIONI"),
+                eventsBeforePrint = count("TON.CLARICOM_EVENTI");
+        fx(
+                () -> {
+                    session.view.table.getSelectionModel().select(1);
+                    assertFalse(session.view.printSelectedMarkings.isDisabled());
+                    session.view.printSelectedMarkings.fire();
+                    return null;
+                });
+        await(
+                () ->
+                        markingDialog() != null
+                                && !((Button) markingDialog().lookup("#marking-sheet-print"))
+                                        .isDisabled());
+        fx(
+                () -> {
+                    assertTrue(
+                            ((Label) markingDialog().lookup("#marking-sheet-info"))
+                                    .getText()
+                                    .contains("3 dischi"));
+                    screenshot(
+                            markingDialog().getScene().getWindow(),
+                            "target/marking-sheet-dialog.png");
+                    ((Button) markingDialog().lookupButton(ButtonType.CLOSE)).fire();
+                    session.view.open.fire();
+                    return null;
+                });
+        await(
+                () ->
+                        session.acquisition.view.list.getScene() != null
+                                && !session.view.saveAndPrint.isDisabled());
+        fx(
+                () -> {
+                    session.acquisition.clearReadings();
+                    session.view.printMarkings.fire();
+                    return null;
+                });
+        await(
+                () ->
+                        markingDialog() != null
+                                && !((Button) markingDialog().lookup("#marking-sheet-print"))
+                                        .isDisabled());
+        fx(
+                () -> {
+                    assertEquals(3, markingDialog().lookupAll("#marking-barcode").size());
+                    assertTrue(
+                            ((Label) markingDialog().lookup("#marking-sheet-feedback"))
+                                    .getText()
+                                    .contains("non salvate"));
+                    ((Button) markingDialog().lookupButton(ButtonType.CLOSE)).fire();
+                    return null;
+                });
+        fx(
+                () -> {
+                    assertTrue(
+                            session.acquisition.readings().stream()
+                                    .allMatch(
+                                            r -> r.micrometer().isBlank() && r.scale().isBlank()));
+                    assertEquals(revisionsBeforePrint, count("TON.DISCO_MISURE_REVISIONI"));
+                    assertEquals(eventsBeforePrint, count("TON.CLARICOM_EVENTI"));
+                    return null;
+                });
+    }
+
+    DialogPane markingDialog() {
+        return Window.getWindows().stream()
+                .filter(Window::isShowing)
+                .filter(w -> w != stage && w.getScene() != null)
+                .map(w -> w.getScene().getRoot())
+                .filter(DialogPane.class::isInstance)
+                .map(DialogPane.class::cast)
+                .filter(p -> p.getId() != null && p.getId().equals("marking-sheet-dialog"))
+                .findFirst()
+                .orElse(null);
     }
 
     DialogPane cleanupDialog() {
