@@ -132,4 +132,5 @@ con misure storiche non vengono inventati.
 Eventuali lotti storici con dati differenti mantengono tutte le varianti e sono
 segnalati nella ricerca. Non vengono trasformati artificialmente in un unico
 stato tecnico. Le vecchie misure senza elaborazione conservata rimangono tali.
-Nessun dato viene inviato al database remoto di Claricom.
+Le marcature salvate possono essere inviate al file letto da Claricom;
+vedi [Misurazioni](misurazioni.md#integrazione-claricom).

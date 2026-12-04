@@ -82,5 +82,6 @@ propri riferimenti originali.
 
 Le misurazioni salvate conservano gli ingressi D, Dmax, Hmedia e P, i risultati e il
 testo della marcatura assegnata. La consultazione è disponibile per articolo,
-lotto e numero disco. L'invio al database remoto Claricom rimane escluso.
+lotto e numero disco. Le marcature salvate possono essere inviate al file letto da Claricom;
+vedi [Misurazioni](misurazioni.md#integrazione-claricom).
 Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

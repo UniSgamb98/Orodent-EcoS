@@ -2,6 +2,7 @@ package com.orodent.ecos.misurazioni.controller;
 
 import static com.orodent.ecos.misurazioni.jobs.model.MeasurementJobs.*;
 
+import com.orodent.ecos.misurazioni.claricom.ClaricomService;
 import com.orodent.ecos.misurazioni.config.MeasurementSettings;
 import com.orodent.ecos.misurazioni.devices.DeviceConnections;
 import com.orodent.ecos.misurazioni.jobs.service.MeasurementJobsService;
@@ -28,6 +29,9 @@ public final class MeasurementJobsController implements ModuleSession {
     private final ModuleContext context;
     private final MeasurementJobsService service;
     private Detail baseline;
+    private final ClaricomService claricom;
+    private boolean pendingClaricom;
+    private String notice = "";
 
     @FunctionalInterface
     interface PrintSessionFactory {
@@ -54,12 +58,23 @@ public final class MeasurementJobsController implements ModuleSession {
     public MeasurementJobsController(ModuleContext context, MeasurementSettings settings) {
         this(
                 context,
+                settings,
+                new ClaricomService(context.connections(), context.workers(), settings.claricom()));
+    }
+
+    private MeasurementJobsController(
+            ModuleContext context, MeasurementSettings settings, ClaricomService claricom) {
+        this(
+                context,
                 new MeasurementJobsService(
                         context.connections(),
                         context.workers(),
                         java.time.Clock.systemDefaultZone(),
-                        settings.mapping()),
-                DeviceConnections.fromSettings(settings));
+                        settings.mapping(),
+                        claricom),
+                DeviceConnections.fromSettings(settings),
+                null,
+                claricom);
     }
 
     MeasurementJobsController(
@@ -74,6 +89,17 @@ public final class MeasurementJobsController implements ModuleSession {
             MeasurementJobsService service,
             DeviceConnections.Factory factory,
             PrintSessionFactory printSessions) {
+        this(context, service, factory, printSessions, null);
+    }
+
+    MeasurementJobsController(
+            ModuleContext context,
+            MeasurementJobsService service,
+            DeviceConnections.Factory factory,
+            PrintSessionFactory printSessions,
+            ClaricomService claricom) {
+        this.claricom = claricom;
+        view.claricomEnabled(claricom != null);
         this.context = context;
         this.service = service;
         this.printSessions =
@@ -133,9 +159,25 @@ public final class MeasurementJobsController implements ModuleSession {
         view.completed.setOnAction(e -> queue(true));
         for (var instrument : Instrument.values())
             view.stateButton(instrument).setOnAction(e -> acquisition.toggleConnection(instrument));
-        view.refresh.setOnAction(e -> refresh());
+        view.refresh.setOnAction(
+                e -> {
+                    notice = "";
+                    refresh();
+                });
         view.back.setOnAction(e -> queue(completed));
-        view.retry.setOnAction(e -> save());
+        view.retry.setOnAction(
+                e -> {
+                    if (pendingClaricom && !unsaved) exportSavedThenPrint();
+                    else save();
+                });
+        view.cleanClaricom.setOnAction(e -> cleanupClaricom());
+        view.onResend(
+                job -> {
+                    if (claricom != null)
+                        claricomAction(
+                                claricom.send(job.key(), currentOperator()),
+                                "Marcature del lavoro inviate a Claricom.");
+                });
         view.reload.setOnAction(
                 e -> {
                     if (baseline != null && canLeave()) open(baseline.job().key());
@@ -175,7 +217,7 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 return;
                                             }
                                             view.show(jobs, completed);
-                                            view.feedback.setText("");
+                                            view.feedback.setText(notice);
                                         }));
     }
 
@@ -197,6 +239,8 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 return;
                                             }
                                             baseline = detail;
+                                            pendingClaricom = false;
+                                            view.retry.setText("Riprova salvataggio");
                                             acquisition.view.discNumbers(
                                                     detail.job().readings().stream()
                                                             .map(Reading::discNumber)
@@ -252,6 +296,8 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 return;
                                             }
                                             baseline = detail;
+                                            pendingClaricom = false;
+                                            view.retry.setText("Riprova salvataggio");
                                             acquisition.view.discNumbers(
                                                     detail.job().readings().stream()
                                                             .map(Reading::discNumber)
@@ -266,7 +312,177 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 acquisition.restore(canonical);
                                             acquisition.persistenceState(false, false);
                                             view.saveStatus(status(), false);
+                                            exportSavedThenPrint();
+                                        }));
+    }
+
+    private Operator currentOperator() {
+        return context.operators()
+                .current()
+                .map(o -> new Operator(o.id().toString(), o.username()))
+                .orElse(null);
+    }
+
+    private void exportSavedThenPrint() {
+        if (claricom == null) {
+            openPrint(true);
+            return;
+        }
+        saving = true;
+        pendingClaricom = true;
+        view.saving(true);
+        acquisition.persistenceState(true, false);
+        view.saveStatus("Misure salvate · invio marcature a Claricom…", false);
+        claricom.flush()
+                .whenComplete(
+                        (sent, error) ->
+                                Platform.runLater(
+                                        () -> {
+                                            saving = false;
+                                            if (closed) return;
+                                            view.saving(false);
+                                            acquisition.persistenceState(false, false);
+                                            if (error != null) {
+                                                view.retry.setText("Riprova invio Claricom");
+                                                view.saveStatus(
+                                                        "Misure salvate in EcoS. " + message(error),
+                                                        true);
+                                                return;
+                                            }
+                                            pendingClaricom = false;
+                                            view.retry.setText("Riprova salvataggio");
+                                            if (sent == 0 && baseline.job().done() > 0)
+                                                notice =
+                                                        "Misure salvate. Nessuna marcatura da"
+                                                            + " inviare: verifica la marcatura"
+                                                            + " nella specifica storica del"
+                                                            + " lavoro.";
                                             openPrint(true);
+                                        }));
+    }
+
+    private void claricomAction(CompletableFuture<Integer> action, String success) {
+        saving = true;
+        view.saving(true);
+        view.busy(true);
+        view.feedback.setText("Aggiornamento database Claricom…");
+        action.whenComplete(
+                (count, error) ->
+                        Platform.runLater(
+                                () -> {
+                                    saving = false;
+                                    if (closed) return;
+                                    view.saving(false);
+                                    view.busy(false);
+                                    if (error != null) {
+                                        view.feedback.setText(message(error));
+                                        return;
+                                    }
+                                    notice = success + " (" + count + " dischi)";
+                                    refresh();
+                                }));
+    }
+
+    private void cleanupClaricom() {
+        if (claricom == null || saving || printing || closed) return;
+        saving = true;
+        view.saving(true);
+        view.busy(true);
+        view.feedback.setText(
+                "Ricerca lavori Claricom inviati da oltre " + claricom.days() + " giorni…");
+        claricom.previewCleanup()
+                .whenComplete(
+                        (works, error) ->
+                                Platform.runLater(
+                                        () -> {
+                                            saving = false;
+                                            if (closed) return;
+                                            view.saving(false);
+                                            view.busy(false);
+                                            if (error != null) {
+                                                view.feedback.setText(message(error));
+                                                return;
+                                            }
+                                            if (works.isEmpty()) {
+                                                view.feedback.setText(
+                                                        "Nessun lavoro completato da pulire: devono"
+                                                            + " essere trascorsi più di "
+                                                                + claricom.days()
+                                                                + " giorni dall’ultimo invio di"
+                                                                + " tutti i dischi.");
+                                                return;
+                                            }
+                                            var dialog = new Dialog<ButtonType>();
+                                            dialog.setTitle("Pulisci database Claricom");
+                                            dialog.setHeaderText(
+                                                    "Confermi che tutti i dischi dei lavori"
+                                                        + " selezionati sono stati marcati?");
+                                            if (view.getScene() != null)
+                                                dialog.initOwner(view.getScene().getWindow());
+                                            var checks =
+                                                    new LinkedHashMap<
+                                                            ClaricomService.CleanupWork,
+                                                            CheckBox>();
+                                            var list = new javafx.scene.layout.VBox(10);
+                                            for (var work : works) {
+                                                var check = new CheckBox(work.toString());
+                                                check.setSelected(true);
+                                                check.setWrapText(true);
+                                                checks.put(work, check);
+                                                list.getChildren().add(check);
+                                            }
+                                            var scroll = new ScrollPane(list);
+                                            scroll.setFitToWidth(true);
+                                            scroll.setPrefViewportHeight(
+                                                    Math.min(350, works.size() * 40));
+                                            var explanation =
+                                                    new Label(
+                                                            "Saranno rimosse solo le marcature"
+                                                                + " selezionate dal file Claricom."
+                                                                + " Misure e storico rimangono in"
+                                                                + " EcoS. I lavori passeranno a"
+                                                                + " Dischi marcati.");
+                                            explanation.setWrapText(true);
+                                            var content =
+                                                    new javafx.scene.layout.VBox(
+                                                            15, explanation, scroll);
+                                            content.setPrefWidth(650);
+                                            dialog.getDialogPane().setContent(content);
+                                            var accept =
+                                                    new ButtonType(
+                                                            "Conferma e pulisci",
+                                                            ButtonBar.ButtonData.OK_DONE);
+                                            dialog.getDialogPane()
+                                                    .getButtonTypes()
+                                                    .setAll(accept, ButtonType.CANCEL);
+                                            var confirm =
+                                                    dialog.getDialogPane().lookupButton(accept);
+                                            confirm.setId("jobs-cleanup-confirm");
+                                            checks.values()
+                                                    .forEach(
+                                                            check ->
+                                                                    check.selectedProperty()
+                                                                            .addListener(
+                                                                                    (o, a, b) ->
+                                                                                            confirm
+                                                                                                    .setDisable(
+                                                                                                            checks
+                                                                                                                    .values()
+                                                                                                                    .stream()
+                                                                                                                    .noneMatch(
+                                                                                                                            CheckBox
+                                                                                                                                    ::isSelected))));
+                                            if (dialog.showAndWait().orElse(ButtonType.CANCEL)
+                                                    != accept) return;
+                                            var selected =
+                                                    checks.entrySet().stream()
+                                                            .filter(e -> e.getValue().isSelected())
+                                                            .map(Map.Entry::getKey)
+                                                            .toList();
+                                            claricomAction(
+                                                    claricom.clean(selected, currentOperator()),
+                                                    "Dischi confermati come marcati e rimossi da"
+                                                        + " Claricom.");
                                         }));
     }
 

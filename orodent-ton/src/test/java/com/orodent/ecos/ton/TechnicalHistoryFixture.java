@@ -18,6 +18,9 @@ public final class TechnicalHistoryFixture {
 
     static void beforeV38(Connection c) throws SQLException {
         try (var q = c.createStatement()) {
+            q.executeUpdate("DROP TABLE TON.CLARICOM_EVENTI");
+            q.executeUpdate("DROP TABLE TON.CLARICOM_RIGHE");
+            q.executeUpdate("DELETE FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version=39");
             for (String table :
                     List.of("DISCO_ELABORAZIONI", "ARTICOLO_LOTTO_DISCHI", "LOTTO_ARTICOLI"))
                 q.executeUpdate("DROP TABLE TON." + table);

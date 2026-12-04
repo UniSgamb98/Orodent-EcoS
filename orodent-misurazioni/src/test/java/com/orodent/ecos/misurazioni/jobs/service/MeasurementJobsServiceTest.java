@@ -47,6 +47,302 @@ class MeasurementJobsServiceTest {
         }
     }
 
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path claricomDir;
+
+    static final class ExportClock extends java.time.Clock {
+        java.time.Instant instant = MeasurementJobsFixture.CLOCK.instant();
+
+        @Override
+        public java.time.Instant instant() {
+            return instant;
+        }
+
+        @Override
+        public java.time.ZoneId getZone() {
+            return java.time.ZoneId.of("Europe/Rome");
+        }
+
+        @Override
+        public java.time.Clock withZone(java.time.ZoneId zone) {
+            return java.time.Clock.fixed(instant, zone);
+        }
+
+        void advance(java.time.Duration time) {
+            instant = instant.plus(time);
+        }
+    }
+
+    com.orodent.ecos.misurazioni.claricom.ClaricomService exports(ExportClock clock) {
+        var export =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomService(
+                        db,
+                        workers,
+                        new com.orodent.ecos.misurazioni.claricom.ClaricomSettings(
+                                claricomDir.resolve("DB_1.xls"), "produzione.ciff", 3),
+                        clock);
+        service =
+                new MeasurementJobsService(
+                        db,
+                        workers,
+                        clock,
+                        com.orodent.ecos.database.DiscMeasurements.Mapping.standard(),
+                        export);
+        return export;
+    }
+
+    Detail complete(Detail detail) {
+        return service.save(
+                        detail,
+                        detail.job().readings().stream()
+                                .map(r -> new Measurement("98.1\t98.2\t14.2", "330.0"))
+                                .toList(),
+                        new Operator("OP", "Operatore"))
+                .join();
+    }
+
+    java.util.Map<String, com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook.Row> catalogue()
+            throws Exception {
+        try (var file =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(
+                        claricomDir.resolve("DB_1.xls"))) {
+            return new LinkedHashMap<>(file.rows());
+        }
+    }
+
+    @Test
+    void claricomKeepsOtherLotsAndExportsExactImmutableMarkingsAsRealXls() throws Exception {
+        assignMarking();
+        var clock = new ExportClock();
+        var export = exports(clock);
+        var legacy =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook.Row(
+                        "OLD_001_1", "altro.ciff", "=Ø Marcatura precedente");
+        try (var file =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(
+                        claricomDir.resolve("DB_1.xls"))) {
+            file.replace(Map.of(legacy.code(), legacy));
+        }
+        var saved = complete(first());
+        assertFalse(saved.job().readings().isEmpty());
+        assertEquals(saved.job().readings().size(), export.flush().join());
+        var rows = catalogue();
+        assertEquals(legacy, rows.get(legacy.code()));
+        assertEquals(saved.job().readings().size() + 1, rows.size());
+        for (var reading : saved.job().readings()) {
+            String key =
+                    saved.job().article() + "_" + saved.job().lot() + "_" + reading.discNumber();
+            String exact =
+                    db.withConnection(
+                            c -> {
+                                try (var q =
+                                        c.prepareStatement(
+                                                "SELECT marcatura FROM TON.DISCO_ELABORAZIONI WHERE"
+                                                        + " disco_id=? AND misura_revisione=?")) {
+                                    q.setLong(1, reading.discId());
+                                    q.setInt(2, reading.revision());
+                                    try (var r = q.executeQuery()) {
+                                        assertTrue(r.next());
+                                        return r.getString(1);
+                                    }
+                                }
+                            });
+            assertEquals(exact, rows.get(key).marking());
+            assertEquals("produzione.ciff", rows.get(key).ciff());
+        }
+        assertEquals(0, export.flush().join());
+        assertEquals(rows, catalogue());
+        try (var in = java.nio.file.Files.newInputStream(claricomDir.resolve("DB_1.xls"));
+                var xls = new org.apache.poi.hssf.usermodel.HSSFWorkbook(in)) {
+            assertEquals("Foglio1", xls.getSheetName(0));
+            assertEquals(
+                    org.apache.poi.ss.usermodel.CellType.STRING,
+                    xls.getSheetAt(0).getRow(1).getCell(2).getCellType());
+        }
+        assertTrue(java.nio.file.Files.exists(claricomDir.resolve("DB_1.xls.ecos.bak")));
+    }
+
+    @Test
+    void claricomCleanupRequiresThreeFullDaysAndExplicitConfirmationAndResendResetsStatus()
+            throws Exception {
+        assignMarking();
+        var clock = new ExportClock();
+        var export = exports(clock);
+        var saved = complete(first());
+        export.flush().join();
+        assertEquals("Completato", service.load(saved.job().key()).join().job().status());
+        clock.advance(java.time.Duration.ofDays(3));
+        assertTrue(export.previewCleanup().join().isEmpty());
+        clock.advance(java.time.Duration.ofSeconds(1));
+        var preview = export.previewCleanup().join();
+        assertEquals(1, preview.size());
+        assertEquals(saved.job().readings().size(), catalogue().size()); // Preview never removes.
+        assertEquals(0, export.clean(List.of(), null).join());
+        assertEquals(
+                saved.job().readings().size(),
+                export.clean(preview, new Operator("OP", "Marzia")).join());
+        assertTrue(catalogue().isEmpty());
+        assertEquals("Dischi marcati", service.load(saved.job().key()).join().job().status());
+        int revisions =
+                db.withConnection(
+                        c -> {
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT COUNT(*) FROM"
+                                                            + " TON.DISCO_MISURE_REVISIONI")) {
+                                r.next();
+                                return r.getInt(1);
+                            }
+                        });
+        export.send(saved.job().key(), null).join();
+        assertEquals("Completato", service.load(saved.job().key()).join().job().status());
+        assertTrue(export.previewCleanup().join().isEmpty());
+        assertEquals(saved.job().readings().size(), catalogue().size());
+        int afterResend =
+                db.withConnection(
+                        c -> {
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT COUNT(*) FROM"
+                                                            + " TON.DISCO_MISURE_REVISIONI")) {
+                                r.next();
+                                return r.getInt(1);
+                            }
+                        });
+        assertEquals(revisions, afterResend);
+        db.withConnection(
+                c -> {
+                    try (var q = c.createStatement();
+                            var r =
+                                    q.executeQuery(
+                                            "SELECT COUNT(*) FROM TON.CLARICOM_EVENTI WHERE"
+                                                + " azione='CONFERMA' AND operatore='Marzia'")) {
+                        r.next();
+                        assertEquals(revisions, r.getInt(1));
+                    }
+                    return null;
+                });
+    }
+
+    @Test
+    void claricomPartialWorkNeverBecomesEligibleAndClearedReadingsRetireStaleText()
+            throws Exception {
+        assignMarking();
+        var clock = new ExportClock();
+        var export = exports(clock);
+        var original = first();
+        assertEquals("Da iniziare", original.job().status());
+        var partial =
+                service.save(original, changed(original, 0, "98\t98.2\t14", "330"), null).join();
+        export.flush().join();
+        assertEquals("In corso", partial.job().status());
+        clock.advance(java.time.Duration.ofDays(4));
+        assertTrue(export.previewCleanup().join().isEmpty());
+        service.save(partial, changed(partial, 0, "", ""), null).join();
+        export.flush().join();
+        assertTrue(catalogue().isEmpty());
+        assertEquals("Da iniziare", service.load(original.job().key()).join().job().status());
+    }
+
+    @Test
+    void claricomFailedFileWriteKeepsMeasurementsAndDurablePendingRowsForRetry() throws Exception {
+        assignMarking();
+        var export = exports(new ExportClock());
+        byte[] bad = "not an Excel file".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Files.write(claricomDir.resolve("DB_1.xls"), bad);
+        var saved = complete(first());
+        assertThrows(CompletionException.class, () -> export.flush().join());
+        assertArrayEquals(bad, java.nio.file.Files.readAllBytes(claricomDir.resolve("DB_1.xls")));
+        assertTrue(service.load(saved.job().key()).join().job().complete());
+        java.nio.file.Files.delete(claricomDir.resolve("DB_1.xls"));
+        assertEquals(saved.job().readings().size(), export.flush().join());
+        assertEquals(saved.job().readings().size(), catalogue().size());
+    }
+
+    @Test
+    void claricomRejectsStaleCleanupAndPreservesConcurrentExternalChanges() throws Exception {
+        assignMarking();
+        var clock = new ExportClock();
+        var export = exports(clock);
+        var saved = complete(first());
+        export.flush().join();
+        clock.advance(java.time.Duration.ofDays(4));
+        var stale = export.previewCleanup().join();
+        export.send(saved.job().key(), null).join();
+        assertThrows(CompletionException.class, () -> export.clean(stale, null).join());
+        clock.advance(java.time.Duration.ofDays(4));
+        var fresh = export.previewCleanup().join();
+        var rows = catalogue();
+        var old = rows.values().iterator().next();
+        rows.put(
+                old.code(),
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook.Row(
+                        old.code(), old.ciff(), "Correzione esterna"));
+        try (var file =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(
+                        claricomDir.resolve("DB_1.xls"))) {
+            file.replace(rows);
+        }
+        assertThrows(CompletionException.class, () -> export.clean(fresh, null).join());
+        assertEquals(rows, catalogue());
+        assertEquals("Completato", service.load(saved.job().key()).join().job().status());
+        rows.put(old.code(), old);
+        try (var file =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(
+                        claricomDir.resolve("DB_1.xls"))) {
+            file.replace(rows);
+        }
+        export.flush().join(); // Retrying the already confirmed removal is safe.
+        assertEquals("Dischi marcati", service.load(saved.job().key()).join().job().status());
+    }
+
+    @Test
+    void claricomAdoptsExistingRowsAndWaitsThreeDaysBeforeOfferingTheirCleanup() throws Exception {
+        var clock = new ExportClock();
+        var export = exports(clock);
+        var row =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook.Row(
+                        "LEGACY_LOT_7", "produzione.ciff", "Disco storico");
+        try (var file =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(
+                        claricomDir.resolve("DB_1.xls"))) {
+            file.replace(Map.of(row.code(), row));
+        }
+        assertTrue(export.previewCleanup().join().isEmpty());
+        clock.advance(java.time.Duration.ofDays(4));
+        var preview = export.previewCleanup().join();
+        assertEquals(1, preview.size());
+        assertNull(preview.getFirst().key());
+        export.clean(preview, null).join();
+        assertTrue(catalogue().isEmpty());
+    }
+
+    @Test
+    void claricomSerializesConcurrentJobExportsAndCannotOverwriteAFileHeldByAnotherWriter()
+            throws Exception {
+        assignMarking();
+        var export = exports(new ExportClock());
+        var jobs =
+                service.list().join().stream().filter(j -> j.product().equals("ZRMSTA1")).toList();
+        assertTrue(jobs.size() >= 2);
+        var first = complete(service.load(jobs.get(0).key()).join());
+        var second = complete(service.load(jobs.get(1).key()).join());
+        try (var ch =
+                        java.nio.channels.FileChannel.open(
+                                claricomDir.resolve("DB_1.xls.ecos.lock"),
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.WRITE);
+                var lock = ch.lock()) {
+            assertThrows(CompletionException.class, () -> export.flush().join());
+        }
+        CompletableFuture.allOf(
+                        export.send(first.job().key(), null), export.send(second.job().key(), null))
+                .join();
+        assertEquals(
+                first.job().readings().size() + second.job().readings().size(), catalogue().size());
+    }
+
     Detail first() {
         return service.load(service.list().join().getFirst().key()).join();
     }
@@ -205,7 +501,7 @@ class MeasurementJobsServiceTest {
                     try (var q = c.createStatement()) {
                         q.executeUpdate(
                                 "UPDATE TON.REGOLA_CUBATURA_VERSIONI SET formule='Dmax - D ="
-                                    + " differenza' WHERE calcolo_versione_id=1");
+                                        + " differenza' WHERE calcolo_versione_id=1");
                         q.executeUpdate(
                                 "UPDATE TON.MARCATURA_VERSIONI SET"
                                     + " testo='{D}|{Dmax}|{Hmedia}|{P}|{differenza}',decimali='{\"D\":2,\"Dmax\":2,\"Hmedia\":2,\"P\":1,\"differenza\":2}'"

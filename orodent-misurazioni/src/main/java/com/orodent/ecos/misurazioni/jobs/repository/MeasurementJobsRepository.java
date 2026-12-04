@@ -19,7 +19,7 @@ SELECT d.*,c.ciclo_id,c.data_prevista,c.terminato_il,c.programma_id,c.forno_codi
        l.codice AS lotto,COALESCE(ph.descrizione,d.prodotto_codice) AS prodotto_nome,
        COALESCE(lh.nome,d.linea_codice) AS linea_nome,
        COALESCE(m.calcolo_versione_id,cp.calcolo_versione_id) AS regola_versione,
-       m.numero_revisione,m.micrometro,m.bilancia,ns.numero_disco
+       m.numero_revisione,m.micrometro,m.bilancia,ns.numero_disco,cr.stato AS claricom_stato
 FROM TON.DISCHI_PRODOTTI d
 JOIN TON.CARICO_DISCHI a ON a.disco_id=d.disco_id
 JOIN TON.CICLI_COTTURA c ON c.ciclo_id=a.ciclo_id
@@ -32,6 +32,7 @@ LEFT JOIN TON.PRODOTTI_REVISIONI ph ON ph.prodotto_id=d.prodotto_id AND ph.numer
 LEFT JOIN TON.LINEE_REVISIONI lh ON lh.linea_id=cp.linea_id AND lh.numero_revisione=cp.linea_revisione
 LEFT JOIN TON.DISCO_MISURE_REVISIONI m ON m.disco_id=d.disco_id
   AND NOT EXISTS(SELECT 1 FROM TON.DISCO_MISURE_REVISIONI n WHERE n.disco_id=m.disco_id AND n.numero_revisione>m.numero_revisione)
+LEFT JOIN TON.CLARICOM_RIGHE cr ON cr.disco_id=d.disco_id AND cr.misura_revisione=m.numero_revisione
 WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
 """;
 
@@ -195,7 +196,8 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                                                     Objects.requireNonNullElse(
                                                             r.getString("bilancia"), "")),
                                             rule == null ? null : rule.longValue(),
-                                            (Integer) r.getObject("numero_disco")));
+                                            (Integer) r.getObject("numero_disco"),
+                                            "MARCATO".equals(r.getString("claricom_stato"))));
                     if (!headers.containsKey(identity)) {
                         Long minutes = durations.get(r.getLong("programma_id"));
                         LocalDate end =

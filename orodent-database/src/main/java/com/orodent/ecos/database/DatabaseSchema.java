@@ -200,6 +200,11 @@ public final class DatabaseSchema {
                     38,
                     "Frozen article states, lot disc numbers and immutable markings",
                     "/database/migrations/V38__disc_traceability.sql");
+    private static final SchemaMigration CLARICOM =
+            new SchemaMigration(
+                    39,
+                    "Claricom exports and confirmed markings",
+                    "/database/migrations/V39__claricom_exports.sql");
     private static final List<SchemaMigration> MIGRATIONS =
             List.of(
                     BASELINE,
@@ -239,7 +244,8 @@ public final class DatabaseSchema {
                     SPECIFICATION_MARKING,
                     TECHNICAL_HISTORY,
                     PRODUCT_VERSIONS,
-                    DISC_TRACEABILITY);
+                    DISC_TRACEABILITY,
+                    CLARICOM);
     static final String INCOMPATIBLE_SCHEMA = "XEC01";
     private static final List<Column> CUSTOMERS =
             List.of(

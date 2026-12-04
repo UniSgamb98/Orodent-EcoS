@@ -27,6 +27,7 @@ public final class MeasurementJobsView extends BorderPane {
             pending = button("Lavori da completare", "jobs-pending"),
             completed = button("Completati", "jobs-completed"),
             refresh = button("Aggiorna", "jobs-refresh"),
+            cleanClaricom = button("Pulisci database Claricom", "jobs-clean-claricom"),
             open = button("Apri misurazioni", "jobs-open"),
             back = button("← Lavori", "jobs-back"),
             printLabel = button("Stampa etichetta", "jobs-print-label"),
@@ -50,6 +51,9 @@ public final class MeasurementJobsView extends BorderPane {
     private List<Job> jobs = List.of();
     private boolean showCompleted;
     private Runnable onOpen = () -> {};
+    private Consumer<Job> onResend = j -> {};
+    private boolean claricomEnabled = true, busy;
+    private final TableColumn<Row, Row> claricomColumn = new TableColumn<>("Claricom");
 
     public MeasurementJobsView() {
         setId("measurement-jobs-module");
@@ -102,7 +106,7 @@ public final class MeasurementJobsView extends BorderPane {
         search.setPromptText("Cerca articolo, lotto o forno…");
         search.setId("jobs-search");
         HBox.setHgrow(search, Priority.ALWAYS);
-        var toolbar = new HBox(10, search, refresh);
+        var toolbar = new HBox(10, search, cleanClaricom, refresh);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         productSearch.setPromptText("Cerca prodotto…");
         productSearch.setId("jobs-product-search");
@@ -176,6 +180,7 @@ public final class MeasurementJobsView extends BorderPane {
         table.getColumns().add(progress);
         var status = new TableColumn<Row, Row>("Stato");
         status.setPrefWidth(135);
+        status.setMinWidth(110);
         status.setSortable(false);
         status.setCellValueFactory(v -> new SimpleObjectProperty<>(v.getValue()));
         status.setCellFactory(
@@ -197,6 +202,31 @@ public final class MeasurementJobsView extends BorderPane {
                             }
                         });
         table.getColumns().add(status);
+        claricomColumn.setPrefWidth(175);
+        claricomColumn.setMinWidth(120);
+        claricomColumn.setSortable(false);
+        claricomColumn.setCellValueFactory(v -> new SimpleObjectProperty<>(v.getValue()));
+        claricomColumn.setCellFactory(
+                c ->
+                        new TableCell<>() {
+                            @Override
+                            protected void updateItem(Row row, boolean empty) {
+                                super.updateItem(row, empty);
+                                setGraphic(null);
+                                setText(null);
+                                if (empty || row == null || row.group()) return;
+                                var resend = new Button("Reinvia a Claricom");
+                                resend.setId("jobs-resend-claricom");
+                                resend.setWrapText(true);
+                                resend.setMinWidth(0);
+                                resend.setMaxWidth(Double.MAX_VALUE);
+                                resend.setDisable(busy || !claricomEnabled || !row.job().touched());
+                                resend.setOnAction(e -> onResend.accept(row.job()));
+                                resend.setOnMouseClicked(javafx.event.Event::consume);
+                                setGraphic(resend);
+                            }
+                        });
+        table.getColumns().add(claricomColumn);
         table.setRowFactory(
                 t -> {
                     var row = new TableRow<Row>();
@@ -296,6 +326,17 @@ public final class MeasurementJobsView extends BorderPane {
         setCenter(workPanel);
     }
 
+    public void onResend(Consumer<Job> action) {
+        onResend = action;
+    }
+
+    public void claricomEnabled(boolean enabled) {
+        claricomEnabled = enabled;
+        cleanClaricom.setVisible(enabled);
+        cleanClaricom.setManaged(enabled);
+        claricomColumn.setVisible(enabled);
+    }
+
     public void queue(boolean completed) {
         show(jobs, completed);
     }
@@ -376,12 +417,16 @@ public final class MeasurementJobsView extends BorderPane {
     }
 
     public void busy(boolean value) {
+        busy = value;
+        cleanClaricom.setDisable(value || !claricomEnabled);
+        table.refresh();
         table.setDisable(value);
         refresh.setDisable(value);
         open.setDisable(value || selected() == null);
     }
 
     public void saving(boolean value) {
+        cleanClaricom.setDisable(value || !claricomEnabled);
         back.setDisable(value);
         printLabel.setDisable(value);
         saveAndPrint.setDisable(value);

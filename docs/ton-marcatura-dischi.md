@@ -67,5 +67,6 @@ confermate. Il riepilogo delle revisioni generate compare dopo il salvataggio.
 La lavorazione conserva letture, ingressi, risultati e testo finale per ogni
 disco nella stessa transazione. La ricerca articolo/lotto mostra le regole;
 aggiungendo il numero disco si consulta il testo conservato, senza ricalcolarlo.
-L'invio a Claricom non è incluso. Vedi
+Le marcature salvate possono essere inviate al file letto da Claricom;
+vedi [Misurazioni](misurazioni.md#integrazione-claricom). Vedi
 [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).

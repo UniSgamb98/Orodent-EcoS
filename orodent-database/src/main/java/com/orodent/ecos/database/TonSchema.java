@@ -409,6 +409,63 @@ final class TonSchema {
                             "CONFIGURAZIONI_PRODOTTO",
                             List.of(column("MARCATURA_VERSIONE_ID", Types.BIGINT, 0, 0, true, false, null)),
                             List.of("FK_TON_CFG_MARCATURA")));
+        if (schemaVersion >= 39) {
+            tables.add(
+                    new Table(
+                            "CLARICOM_RIGHE",
+                            List.of(
+                                    column("CODICE", Types.VARCHAR, 180, 0, false, false, null),
+                                    column("DISCO_ID", Types.BIGINT, 0, 0, true, false, null),
+                                    column(
+                                            "MISURA_REVISIONE",
+                                            Types.INTEGER,
+                                            0,
+                                            0,
+                                            true,
+                                            false,
+                                            null),
+                                    column(
+                                            "RIFERIMENTO_CIFF",
+                                            Types.VARCHAR,
+                                            255,
+                                            0,
+                                            false,
+                                            false,
+                                            null),
+                                    column("MARCATURA", Types.CLOB, 0, 0, false, false, null),
+                                    column("STATO", Types.VARCHAR, 12, 0, false, false, null),
+                                    column("INVIATO_IL", Types.TIMESTAMP, 0, 0, false, false, null),
+                                    column("MARCATO_IL", Types.TIMESTAMP, 0, 0, true, false, null),
+                                    column("OPERATORE", Types.VARCHAR, 150, 0, true, false, null)),
+                            List.of("CK_TON_CLARICOM_STATO", "CK_TON_CLARICOM_DISCO")));
+            tables.add(
+                    new Table(
+                            "CLARICOM_EVENTI",
+                            List.of(
+                                    column("EVENTO_ID", Types.BIGINT, 0, 0, false, true, null),
+                                    column("CODICE", Types.VARCHAR, 180, 0, false, false, null),
+                                    column("DISCO_ID", Types.BIGINT, 0, 0, true, false, null),
+                                    column(
+                                            "MISURA_REVISIONE",
+                                            Types.INTEGER,
+                                            0,
+                                            0,
+                                            true,
+                                            false,
+                                            null),
+                                    column("AZIONE", Types.VARCHAR, 12, 0, false, false, null),
+                                    column("MARCATURA", Types.CLOB, 0, 0, false, false, null),
+                                    column(
+                                            "REGISTRATO_IL",
+                                            Types.TIMESTAMP,
+                                            0,
+                                            0,
+                                            false,
+                                            false,
+                                            null),
+                                    column("OPERATORE", Types.VARCHAR, 150, 0, true, false, null)),
+                            List.of("CK_TON_CLARICOM_EVENTO")));
+        }
         for (Table table : tables) {
             Map<String, Column> columns = actual.getOrDefault(table.name(), Map.of());
             for (Column declared : table.columns()) {

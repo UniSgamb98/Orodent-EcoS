@@ -411,6 +411,7 @@ public final class MeasurementJobsUiProbe {
                         screenshot("target/measurement-job-small.png");
                         return null;
                     });
+            claricomLifecycle();
             assertTrue(errors.isEmpty(), errors::toString);
         } finally {
             fx(
@@ -427,6 +428,213 @@ public final class MeasurementJobsUiProbe {
             } catch (SQLException ignored) {
             }
         }
+    }
+
+    void claricomLifecycle() throws Exception {
+        sql("INSERT INTO TON.MODELLI_MARCATURA(codice,nome) VALUES ('UI-DORSO','Dorso')");
+        sql(
+                "INSERT INTO"
+                    + " TON.MARCATURA_VERSIONI(modello_id,numero_versione,numero_revisione,stato,nome,descrizione,attivo,testo,calcolo_versione_id,decimali,separatore)"
+                    + " VALUES"
+                    + " (1,1,1,'APPROVATA','Dorso','',TRUE,'{codice_articolo}|{lotto}|{numero_batch}|{P}',1,'{}',',')");
+        sql(
+                "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET marcatura_versione_id=1 WHERE"
+                    + " configurazione_id=1");
+        var instant =
+                new java.util.concurrent.atomic.AtomicReference<>(
+                        MeasurementJobsFixture.CLOCK.instant());
+        var clock =
+                new java.time.Clock() {
+                    public java.time.Instant instant() {
+                        return instant.get();
+                    }
+
+                    public java.time.ZoneId getZone() {
+                        return java.time.ZoneId.of("Europe/Rome");
+                    }
+
+                    public java.time.Clock withZone(java.time.ZoneId zone) {
+                        return java.time.Clock.fixed(instant(), zone);
+                    }
+                };
+        var file = Path.of("target/claricom-ui/DB_1.xls").toAbsolutePath();
+        java.nio.file.Files.createDirectories(file.getParent());
+        java.nio.file.Files.writeString(file, "Invalid Excel file");
+        var export =
+                new com.orodent.ecos.misurazioni.claricom.ClaricomService(
+                        db,
+                        workers,
+                        new com.orodent.ecos.misurazioni.claricom.ClaricomSettings(
+                                file, "produzione.ciff", 3),
+                        clock);
+        var jobs =
+                new MeasurementJobsService(
+                        db, workers, clock, DiscMeasurements.Mapping.standard(), export);
+        var key = new Key(1, 1, 1);
+        var detail = jobs.load(key).join();
+        var values =
+                detail.job().readings().stream()
+                        .map(
+                                r ->
+                                        new com.orodent.ecos.misurazioni.model.MeasurementBatch
+                                                .Measurement("98.2\t98.3\t14.3", "331.5"))
+                        .toList();
+        jobs.save(detail, values, null).join();
+        int oldPrints = printAttempts;
+        fx(
+                () -> {
+                    session.close();
+                    var context =
+                            new ModuleContext(
+                                    db,
+                                    workers,
+                                    new ClientiCsvImportService(db, workers),
+                                    new VenditeCsvImportService(db, workers),
+                                    () -> {});
+                    session =
+                            new MeasurementJobsController(
+                                    context,
+                                    jobs,
+                                    instrument ->
+                                            new MeasurementDevice() {
+                                                public String measure() {
+                                                    return "331.5";
+                                                }
+
+                                                public void close() {}
+                                            },
+                                    (k, done) -> {
+                                        printAttempts++;
+                                        Platform.runLater(done);
+                                        return () -> {};
+                                    },
+                                    export);
+                    stage.setScene(new Scene(session.root(), 1600, 1000));
+                    return null;
+                });
+        await(() -> !session.view.table.isDisabled() && session.view.table.getItems().size() > 0);
+        fx(
+                () -> {
+                    session.view.completed.fire();
+                    return null;
+                });
+        await(() -> !session.view.table.isDisabled() && session.view.table.getItems().size() == 2);
+        fx(
+                () -> {
+                    session.view.table.getSelectionModel().select(1);
+                    session.view.open.fire();
+                    return null;
+                });
+        await(
+                () ->
+                        session.acquisition.view.list.getScene() != null
+                                && !session.view.saveAndPrint.isDisabled());
+        fx(
+                () -> {
+                    session.view.saveAndPrint.fire();
+                    return null;
+                });
+        await(() -> session.view.retry.isVisible() && !session.view.retry.isDisabled());
+        fx(
+                () -> {
+                    assertEquals("Riprova invio Claricom", session.view.retry.getText());
+                    assertTrue(session.view.saveState.getText().contains("Misure salvate in EcoS"));
+                    assertEquals(oldPrints, printAttempts);
+                    return null;
+                });
+        java.nio.file.Files.delete(file);
+        fx(
+                () -> {
+                    session.view.retry.fire();
+                    return null;
+                });
+        await(
+                () ->
+                        session.view.table.getScene() != null
+                                && !session.view.table.isDisabled()
+                                && printAttempts == oldPrints + 1);
+        fx(
+                () -> {
+                    session.view.cleanClaricom.fire();
+                    return null;
+                });
+        await(() -> session.view.feedback.getText().startsWith("Nessun lavoro completato"));
+        instant.set(instant.get().plus(java.time.Duration.ofDays(4)));
+        fx(
+                () -> {
+                    session.view.cleanClaricom.fire();
+                    return null;
+                });
+        await(() -> cleanupDialog() != null);
+        fx(
+                () -> {
+                    ((Button) cleanupDialog().lookupButton(ButtonType.CANCEL)).fire();
+                    return null;
+                });
+        try (var xls = new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(file)) {
+            assertEquals(3, xls.rows().size());
+        }
+        fx(
+                () -> {
+                    session.view.cleanClaricom.fire();
+                    return null;
+                });
+        await(() -> cleanupDialog() != null);
+        fx(
+                () -> {
+                    ((Button) cleanupDialog().lookup("#jobs-cleanup-confirm")).fire();
+                    return null;
+                });
+        await(
+                () ->
+                        !session.view.table.isDisabled()
+                                && session.view.table.getItems().stream()
+                                        .anyMatch(
+                                                r ->
+                                                        r.job() != null
+                                                                && r.job()
+                                                                        .status()
+                                                                        .equals("Dischi marcati")));
+        try (var xls = new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(file)) {
+            assertTrue(xls.rows().isEmpty());
+        }
+        fx(
+                () -> {
+                    session.view.applyCss();
+                    session.view.layout();
+                    screenshot("target/claricom-marked-jobs.png");
+                    return null;
+                });
+        fx(
+                () -> {
+                    ((Button) stage.getScene().lookup("#jobs-resend-claricom")).fire();
+                    return null;
+                });
+        await(
+                () ->
+                        !session.view.table.isDisabled()
+                                && session.view.table.getItems().stream()
+                                        .anyMatch(
+                                                r ->
+                                                        r.job() != null
+                                                                && r.job()
+                                                                        .status()
+                                                                        .equals("Completato")));
+        try (var xls = new com.orodent.ecos.misurazioni.claricom.ClaricomWorkbook(file)) {
+            assertEquals(3, xls.rows().size());
+        }
+    }
+
+    DialogPane cleanupDialog() {
+        return Window.getWindows().stream()
+                .filter(Window::isShowing)
+                .filter(w -> w != stage && w.getScene() != null)
+                .map(w -> w.getScene().getRoot())
+                .filter(DialogPane.class::isInstance)
+                .map(DialogPane.class::cast)
+                .filter(p -> p.lookup("#jobs-cleanup-confirm") != null)
+                .findFirst()
+                .orElse(null);
     }
 
     void shortEnter() throws Exception {

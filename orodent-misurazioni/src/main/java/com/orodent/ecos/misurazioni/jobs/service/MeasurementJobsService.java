@@ -16,6 +16,8 @@ public final class MeasurementJobsService {
     private final Clock clock;
     private final com.orodent.ecos.database.DiscMeasurements.Mapping mapping;
 
+    private final com.orodent.ecos.misurazioni.claricom.ClaricomService claricom;
+
     public MeasurementJobsService(ConnectionProvider db, Executor workers) {
         this(db, workers, Clock.systemDefaultZone());
     }
@@ -29,6 +31,16 @@ public final class MeasurementJobsService {
             Executor workers,
             Clock clock,
             com.orodent.ecos.database.DiscMeasurements.Mapping mapping) {
+        this(db, workers, clock, mapping, null);
+    }
+
+    public MeasurementJobsService(
+            ConnectionProvider db,
+            Executor workers,
+            Clock clock,
+            com.orodent.ecos.database.DiscMeasurements.Mapping mapping,
+            com.orodent.ecos.misurazioni.claricom.ClaricomService claricom) {
+        this.claricom = claricom;
         this.mapping = mapping;
         this.db = db;
         this.workers = workers;
@@ -61,12 +73,15 @@ public final class MeasurementJobsService {
                         db.withTransaction(
                                 c -> {
                                     com.orodent.ecos.database.TechnicalApprovals.lock(c);
-                                    return new MeasurementJobsRepository(c, mapping)
-                                            .save(
-                                                    baseline,
-                                                    snapshot,
-                                                    operator,
-                                                    LocalDate.now(clock));
+                                    var detail =
+                                            new MeasurementJobsRepository(c, mapping)
+                                                    .save(
+                                                            baseline,
+                                                            snapshot,
+                                                            operator,
+                                                            LocalDate.now(clock));
+                                    if (claricom != null) claricom.stage(c, detail, operator);
+                                    return detail;
                                 }),
                 workers);
     }

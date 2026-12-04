@@ -15,7 +15,21 @@ public final class MeasurementJobs {
     public record Key(long cycleId, long planId, int row) {}
 
     public record Reading(
-            long discId, int revision, Measurement value, Long ruleVersionId, Integer discNumber) {
+            long discId,
+            int revision,
+            Measurement value,
+            Long ruleVersionId,
+            Integer discNumber,
+            boolean marked) {
+        public Reading(
+                long discId,
+                int revision,
+                Measurement value,
+                Long ruleVersionId,
+                Integer discNumber) {
+            this(discId, revision, value, ruleVersionId, discNumber, false);
+        }
+
         public Reading(long discId, int revision, Measurement value, Long ruleVersionId) {
             this(discId, revision, value, ruleVersionId, null);
         }
@@ -63,7 +77,11 @@ public final class MeasurementJobs {
         }
 
         public String status() {
-            return complete() ? "Completato" : touched() ? "In corso" : "Da iniziare";
+            return complete()
+                    ? (readings.stream().allMatch(Reading::marked)
+                            ? "Dischi marcati"
+                            : "Completato")
+                    : touched() ? "In corso" : "Da iniziare";
         }
 
         public String format() {

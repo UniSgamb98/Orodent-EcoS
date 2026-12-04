@@ -44,7 +44,7 @@ Le letture vengono conservate **in memoria durante la lavorazione**: acquisizion
 correzioni e Reset non scrivono nel database e non ricaricano l'intera lista.
 Il contatore **N da completare** si aggiorna usando le letture correnti.
 **Salva e stampa etichetta** salva tutte le modifiche in un'unica transazione
-nel database EcoS, senza inviare dati a Claricom. Le revisioni dei singoli dischi
+nel database EcoS e prepara l’invio delle marcature a Claricom. Le revisioni dei singoli dischi
 restano conservate. È possibile salvare anche un lavoro parziale e riprenderlo.
 
 Dopo il salvataggio si apre la stampa con il modello della **specifica storica
@@ -151,8 +151,8 @@ l'intero salvataggio. Le letture parziali restano salvabili.
 
 Il numero del disco è stabile per articolo e lotto; un numero storico sconosciuto
 è mostrato come “—”. La consultazione è disponibile nella ricerca di TON.
-L'invio a Claricom rimane escluso. **Completati** conta le coppie di letture
-salvate e non attesta l'esecuzione di un'incisione fisica.
+**Completati** comprende sia i lavori misurati sia quelli confermati come marcati.
+La conferma della marcatura fisica avviene solo durante la pulizia Claricom.
 Vedi [Versioni e tracciabilità](ton-versioni-e-tracciabilita.md).
 
 Le verifiche automatiche usano strumenti TCP simulati; la prova
@@ -170,3 +170,60 @@ strumenti; consegna i risultati al controller tramite callback sul thread della 
 Il controller gestisce la sessione e l'elenco delle misure. I driver Keyence e
 bilancia restano interni al package `devices`; i package del modulo non sono
 esportati alle altre applicazioni di EcoS.
+
+## Integrazione Claricom
+
+Il terminale legge `C:/CLARICOMDATA/Database/DB_1.xls`. EcoS scrive un vero file
+Excel 97–2003 con un solo foglio **Foglio1** e le intestazioni **Colonna1**,
+**Colonna2**, **Colonna3**. Ogni disco completo con elaborazione e marcatura storica
+valide produce una riga: `articolo_lotto_numeroDisco`, `produzione.ciff`, testo
+esatto conservato in `TON.DISCO_ELABORAZIONI`. Le righe di altri lavori restano
+presenti. Misure parziali e dischi senza marcatura o numero storico noto non
+producono righe inventate. Svuotare una lettura ritira la vecchia marcatura del
+disco dal file, conservando lo storico in EcoS.
+
+Il salvataggio delle misure registra anche gli invii pendenti nella stessa
+transazione (migrazione **V39**, `TON.CLARICOM_RIGHE`). Dopo il commit EcoS
+aggiorna il file e apre la stampa etichetta. Se l’invio fallisce, le misure sono
+già salvate; la schermata offre **Riprova invio Claricom**, senza aggiungere
+revisioni delle misure. Gli invii pendenti sopravvivono al riavvio e vengono
+ripresi al successivo salvataggio, reinvio o controllo di pulizia. Gli esiti e
+l’operatore sono conservati in `TON.CLARICOM_EVENTI`.
+
+**Reinvia a Claricom**, nella riga di ciascun lavoro, reinserisce o aggiorna le
+marcature salvate e fa ripartire il periodo di permanenza. Non ricalcola i testi
+con le specifiche attuali e non altera le revisioni delle misure.
+
+**Pulisci database Claricom** propone i lavori completi per i quali l’ultimo
+invio di ogni disco risale a **più di 3 giorni (72 ore)** prima. L’operatore
+seleziona i lavori e conferma che tutti i dischi sono stati fisicamente marcati.
+Annullare o aprire l’elenco non elimina righe. I lavori in corso sono esclusi.
+Soltanto dopo la rimozione riuscita del file lo stato passa a **Dischi marcati**;
+le misure, i calcoli e le marcature rimangono nel database EcoS. Il reinvio
+riporta il lavoro a **Completato**, mantenendo lo storico delle conferme.
+
+Le righe già presenti prima dell’integrazione vengono adottate alla prima lettura,
+con decorrenza dei tre giorni da quel momento. Compaiono nella pulizia come lavori
+**Preesistenti**; non vengono attribuiti a dischi EcoS senza un abbinamento certo.
+
+Il file viene letto usando i valori già salvati delle formule Excel, senza
+eseguire macro o aggiornare collegamenti esterni. Al primo aggiornamento EcoS
+scrive valori testuali autonomi e conserva gli altri lavori. Tiene una copia
+precedente `DB_1.xls.ecos.bak`, usa un lock tra scrittori EcoS e sostituisce il
+file tramite rinomina atomica. Un file non valido, un codice duplicato, il
+limite XLS di 65.535 dischi o una modifica esterna incompatibile fermano l’invio
+senza cancellare i dati esistenti. La cartella deve essere scrivibile e il file
+non deve essere aperto in Excel durante la sostituzione.
+
+Impostazioni della postazione in `application.properties`:
+
+```properties
+misurazioni.claricom.file=C:/CLARICOMDATA/Database/DB_1.xls
+misurazioni.claricom.ciff=produzione.ciff
+misurazioni.claricom.giorni=3
+```
+
+Su postazioni differenti si può indicare il percorso assoluto della cartella
+condivisa che contiene lo stesso file letto da Claricom. EcoS non apre una
+connessione al database remoto: l’importazione e l’incisione restano gestite
+da Claricom. La verifica finale sul terminale fisico va effettuata in sede.
