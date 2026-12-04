@@ -1355,3 +1355,17 @@ body:not(.label-layout) #label-palette,body:not(.label-layout) #label-heading {d
 .canvas-object[data-kind="matrix"] .canvas-object-content {overflow:visible;}
 .canvas-group-outlines {position:absolute;inset:0;pointer-events:none;z-index:1000002;}
 @media print {.canvas-group-outlines {display:none!important;}}
+
+/* Panel navigation stays outside the scrolling tool content. */
+.insert-panel {display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.insert-panel > .panel-tabs {flex:none;}
+.insert-panel > .panel-content {flex:1;min-height:0;overflow:auto;}
+/* Object outlines own canvas selection; native DOM ranges may span unrelated objects. */
+.canvas-layout .tiptap.ProseMirror-hideselection::selection,
+.canvas-layout .tiptap.ProseMirror-hideselection *::selection {background:transparent;}
+.canvas-layout .tiptap img {-webkit-user-select:none;user-select:none;-webkit-user-drag:none;}
+
+/* Canvas controls stay visible independently of paper scrolling on both axes. */
+.canvas-workspace {display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#e9eef3;}
+.canvas-workspace > .canvas-top {flex:none;justify-content:flex-end;}
+.canvas-workspace > .canvas {flex:1;min-width:0;min-height:0;}

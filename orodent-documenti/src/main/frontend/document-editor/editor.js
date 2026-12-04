@@ -132,7 +132,7 @@ function restore(payload) {
 function upgradeEditableObjects() {
   const current = editor.getJSON(),
     fields = upgradeLabelObjects(current);
-  const symbols = normalizeSymbolObjects(fields ?? current);
+  const symbols = normalizeSymbolObjects(fields ?? current, page);
   const matrices = normalizeMatrixObjects(symbols ?? fields ?? current);
   const upgraded = matrices ?? symbols ?? fields;
   if (upgraded) {

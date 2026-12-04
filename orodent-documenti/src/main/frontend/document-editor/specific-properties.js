@@ -1,3 +1,4 @@
+import { medicalSymbolProperties, bindMedicalSymbolProperties } from './medical-symbols.js';
 import { gs1Fields } from './gs1-field-bindings.js';
 import { validateMatrix } from './label-elements.js';
 import { escape } from './laboratory-blocks.js';
@@ -12,11 +13,13 @@ export function createSpecificProperties() {
   const handlers = {
     field: { render: automaticFieldProperties, bind: bindAutomaticFieldProperties },
     image: {
-      render: ({ node }) =>
-        '<label>Descrizione immagine<input id="image-alt" value="' +
-        escape(node.attrs.alt ?? '') +
+      render: (context) =>
+        medicalSymbolProperties(context) + '<label>Descrizione immagine<input id="image-alt" value="' +
+        escape(context.node.attrs.alt ?? '') +
         '"></label><button id="replace-image">Sostituisci immagine dal PC</button>',
-      bind: ({ editor, change, requestImageReplacement }) => {
+      bind: (context) => {
+        const {editor, change, requestImageReplacement} = context;
+        bindMedicalSymbolProperties(context);
         change('image-alt', (input) =>
           editor.commands.updateAttributes('image', { alt: input.value }),
         );

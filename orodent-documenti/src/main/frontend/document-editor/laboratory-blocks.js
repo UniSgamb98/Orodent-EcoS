@@ -1,5 +1,5 @@
 import { optionDefaults, blockColumns, visibleFormats, visiblePowders, powderLabel } from './block-options.js';
-import fixture from './sample-data.json';
+import fixture from './sample-data.json' with {type:'json'};
 let sample = fixture;
 
 // Editor fixtures or native production payload; calculations belong to TON services.

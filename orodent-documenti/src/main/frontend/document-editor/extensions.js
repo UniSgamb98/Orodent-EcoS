@@ -1,3 +1,4 @@
+import { medicalImage, validateMedicalImage } from './medical-symbols.js';
 import { gs1Fields } from './gs1-field-bindings.js';
 import { validateFieldDateFormat } from './date-format.js';
 import { labelFields, validateMatrix } from './label-elements.js';
@@ -112,12 +113,13 @@ export const LocalImage = Image.extend({
   addAttributes() {
     return { ...this.parent?.(), width: {
       default: '100%', parseHTML: e => e.style.width || '100%', renderHTML: a => ({ style: `width:${a.width}` }),
-    } };
+    }, symbolKey: {default:'',parseHTML:e=>e.dataset.symbolKey ?? '',renderHTML:()=>({})},
+    ceNumber: {default:'',renderHTML:()=>({})} };
   },
   parseHTML() {
-    return ['png', 'jpeg', 'webp'].map(type => ({ tag: `img[src^="data:image/${type};base64,"]` }));
+    return [{tag:'div[data-ce-number]',priority:100,getAttrs:e=>({src:e.querySelector('img')?.getAttribute('src'),alt:e.querySelector('img')?.alt ?? '',width:e.dataset.ceImageWidth ?? '100%',symbolKey:'ce',ceNumber:e.dataset.ceNumber})}, ...['png', 'jpeg', 'webp'].map(type => ({ tag: `img[src^="data:image/${type};base64,"]` }))];
   },
-  renderHTML({ HTMLAttributes }) { return ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)]; },
+  renderHTML({ node, HTMLAttributes }) { const attrs=mergeAttributes(this.options.HTMLAttributes, HTMLAttributes); return medicalImage(node.attrs,attrs) ?? ['img',attrs]; },
 }).configure({ allowBase64: true });
 
 export function validateDocument(node) {
@@ -137,6 +139,7 @@ export function validateDocument(node) {
     if (child.type.name === 'gs1Matrix') validateMatrix(child.attrs);
     if (['labelField', 'labelValue'].includes(child.type.name) && !(child.attrs.key in labelFields)) throw new Error('Campo etichetta non valido.');
     if (['labelField', 'labelValue'].includes(child.type.name)) validateFieldDateFormat(child.attrs.key,child.attrs.dateFormat);
+    if (child.type.name === 'image') validateMedicalImage(child.attrs);
     if (child.type.name === 'image' && !(['25%', '50%', '75%', '100%'].includes(child.attrs.width) || /^(?:[1-9]\d?|100)(?:\.\d)?mm$/.test(child.attrs.width))) throw new Error('Larghezza immagine non supportata.');
     if (child.type.name === 'image' && (!/^data:image\/(png|jpeg|webp);base64,[a-z\d+/=\r\n]+$/i.test(child.attrs.src || '') || child.attrs.src.length > 3_000_000)) {
       throw new Error('Sono ammesse immagini locali PNG, JPEG o WebP fino a 2 MB.');

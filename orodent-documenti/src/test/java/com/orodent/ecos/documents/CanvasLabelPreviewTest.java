@@ -124,7 +124,7 @@ class CanvasLabelPreviewTest {
                             return editor.serialize();
                         });
         var json = JsonParser.parseString(saved).getAsJsonObject();
-        assertEquals(9, json.get("schemaVersion").getAsInt());
+        assertEquals(10, json.get("schemaVersion").getAsInt());
         fx(
                 () -> {
                     editor.restore(saved);
@@ -141,6 +141,88 @@ class CanvasLabelPreviewTest {
                             printed.contains("(01)08054154272228(10)260922(11)261200(17)311200"));
                     assertTrue(printed.contains(">12/26<"));
                     assertTrue(printed.contains(">12/31<"));
+                    return null;
+                });
+    }
+
+    private static void medicalSymbols(DocumentEditorPane editor) throws Exception {
+        String saved =
+                fx(
+                        () -> {
+                            var engine = ((WebView) editor.getCenter()).getEngine();
+                            engine.executeScript(
+                                    """
+(()=>{
+  const api=window.OrodentDocumentEditor;
+  api.newModel('ETICHETTA');api.setEditable(true);
+  for(const key of ['md','cataloguenumber','batchcode','ce'])api.insert('symbol:'+key);
+  document.getElementById('ce-number').value='0051';
+  document.getElementById('ce-number').dispatchEvent(new Event('change'));
+})()
+""");
+                            var doc =
+                                    JsonParser.parseString(editor.serialize())
+                                            .getAsJsonObject()
+                                            .getAsJsonObject("content")
+                                            .getAsJsonArray("content");
+                            assertEquals(4, doc.size());
+                            for (int index = 1; index < 3; index++)
+                                assertEquals(
+                                        doc.get(0)
+                                                .getAsJsonObject()
+                                                .getAsJsonObject("attrs")
+                                                .get("width")
+                                                .getAsDouble(),
+                                        doc.get(index)
+                                                .getAsJsonObject()
+                                                .getAsJsonObject("attrs")
+                                                .get("width")
+                                                .getAsDouble(),
+                                        1e-8);
+                            assertEquals(
+                                    "0051",
+                                    engine.executeScript(
+                                            "document.querySelector('.ce-number').textContent"));
+                            double font =
+                                    ((Number)
+                                                    engine.executeScript(
+                                                            "parseFloat(getComputedStyle(document.querySelector('.ce-number')).fontSize)"))
+                                            .doubleValue();
+                            engine.executeScript(
+                                    "document.getElementById('object-height').value='60';document.getElementById('object-height').dispatchEvent(new"
+                                        + " Event('change'))");
+                            double enlarged =
+                                    ((Number)
+                                                    engine.executeScript(
+                                                            "parseFloat(getComputedStyle(document.querySelector('.ce-number')).fontSize)"))
+                                            .doubleValue();
+                            assertEquals(font * 60 / (8 * 96 / 25.4), enlarged, .05);
+                            assertEquals(
+                                    328.0 / 234,
+                                    ((Number)
+                                                    engine.executeScript(
+                                                            "(()=>{const"
+                                                                + " r=document.querySelector('.ce-numbered-symbol"
+                                                                + " img').getBoundingClientRect();return"
+                                                                + " r.width/r.height;})()"))
+                                            .doubleValue(),
+                                    .01);
+                            return editor.serialize();
+                        });
+        fx(
+                () -> {
+                    editor.restore(saved);
+                    assertTrue(editor.renderLabel(saved, "{}").contains("0051"));
+                    var engine = ((WebView) editor.getCenter()).getEngine();
+                    assertEquals(
+                            "0051",
+                            engine.executeScript(
+                                    "document.querySelector('.ce-number').textContent"));
+                    assertTrue(
+                            engine.executeScript(
+                                            "document.querySelector('.ce-numbered-symbol').outerHTML")
+                                    .toString()
+                                    .contains("data-ce-number=\"0051\""));
                     return null;
                 });
     }
@@ -224,6 +306,7 @@ class CanvasLabelPreviewTest {
             fixed.get(20, TimeUnit.SECONDS);
             assertTrue(fx(preview::printable));
             linkedGs1Fields(editor);
+            medicalSymbols(editor);
         } finally {
             fx(
                     () -> {

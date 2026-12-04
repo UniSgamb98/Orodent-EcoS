@@ -1,4 +1,4 @@
-Symbols sourced from medical-device-symbols 2.3.1 (https://www.npmjs.com/package/medical-device-symbols), MIT license. Original SVG paths retained; PNG rasterizations by Inkscape, then cropped to their alpha bounds without resampling. Symbols inserted in documents are embedded PNG copies, unaffected by later library updates. CE is a generic mark without a notified-body number; import the applicable artwork from PC.
+Symbols sourced from medical-device-symbols 2.3.1 (https://www.npmjs.com/package/medical-device-symbols), MIT license. Original SVG paths retained; PNG rasterizations by Inkscape, then cropped to their alpha bounds without resampling. Symbols inserted in documents are embedded PNG copies, unaffected by later library updates. CE artwork stays unnumbered; the image node can carry a four-digit `ceNumber`, rendered as part of the same selectable object. The mark keeps its original proportions. MD uses `symbolKey: md` to match the REF/LOT frame aspect ratio in the editor without modifying the source artwork.
 
 The model number (#), keep dry and use-by date artwork is drawn locally for EcoS. SVG sources and PNG renderings are versioned with the editor.
 

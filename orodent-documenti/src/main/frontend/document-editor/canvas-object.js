@@ -1,3 +1,4 @@
+import { objectName } from './object-properties-profile.js';
 import { labelFields } from './label-elements.js';
 import { editorKey } from './keyboard.js';
 import { Node } from '@tiptap/core';
@@ -137,18 +138,7 @@ export const CanvasObject = Node.create({
         dom.dataset.groupId = attrs.groupId ?? '';
         contentDOM.contentEditable = attrs.kind === 'field' ? 'false' : 'inherit';
         dom.dataset.canvasPage = attrs.page;
-        grip.textContent =
-          attrs.kind === 'field'
-            ? (labelFields[node.firstChild?.attrs.key] ?? 'Dato automatico')
-            : {
-                text: 'Testo',
-                field: 'Dato automatico',
-                image: 'Immagine',
-                matrix: 'GS1',
-                table: 'Tabella',
-                block: 'Blocco automatico',
-                group: 'Gruppo',
-              }[attrs.kind];
+        grip.textContent = objectName(node);
       };
       const finish = (commit = false) => {
         if (!drag) return;

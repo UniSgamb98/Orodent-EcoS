@@ -152,6 +152,27 @@ class DocumentTemplateServiceTest {
     }
 
     @Test
+    void ceNumberPersistsWithItsImageAndRequiresFourDigits() {
+        String label =
+                """
+{"schemaVersion":10,"purpose":"ETICHETTA","title":"CE numerato","page":{"format":"custom","width":100,"height":65,"orientation":"portrait","margin":3},"content":{"type":"doc","content":[{"type":"image","attrs":{"src":"data:image/png;base64,AAAA","width":"100%","symbolKey":"ce","ceNumber":"0051"}}]}}
+""";
+        var saved = service.create(new Draft("CE", label), true).join();
+        assertEquals(label, service.load(saved.template().id()).join().content());
+        assertEquals(label, service.newVersion(saved.template()).join().content());
+        for (String invalid :
+                List.of(
+                        label.replace("0051", "051"),
+                        label.replace("0051", "00051"),
+                        label.replace("0051", "abcd"),
+                        label.replace("\"ceNumber\":\"0051\"", "\"ceNumber\":51"),
+                        label.replace("\"symbolKey\":\"ce\"", "\"symbolKey\":\"md\""),
+                        label.replace("\"schemaVersion\":10", "\"schemaVersion\":9")))
+            assertThrows(IllegalArgumentException.class, () -> new Draft("BAD", invalid));
+        assertEquals(label, service.load(saved.template().id()).join().content());
+    }
+
+    @Test
     void labelPaperRemainsFrozenAcrossVersions() {
         String label =
                 """
@@ -298,7 +319,7 @@ class DocumentTemplateServiceTest {
                         payload.replace("[60,40]", "[5,95]"),
                         payload.replace("[60,40]", "[100]"),
                         payload.replace("\"gap\":4", "\"gap\":13"),
-                        payload.replace("\"schemaVersion\":3", "\"schemaVersion\":10")))
+                        payload.replace("\"schemaVersion\":3", "\"schemaVersion\":11")))
             assertThrows(IllegalArgumentException.class, () -> new Draft("BAD", invalid));
         assertEquals(payload, service.load(saved.template().id()).join().content());
     }

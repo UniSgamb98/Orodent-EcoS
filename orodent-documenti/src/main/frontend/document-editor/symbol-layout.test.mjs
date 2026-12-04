@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import symbols from './symbols.json' with { type: 'json' };
-import { symbolSize, normalizeSymbolObject, normalizeSymbolObjects } from './symbol-layout.js';
+import { symbolSize, symbolRatio, normalizeSymbolObject, normalizeSymbolObjects } from './symbol-layout.js';
 
 // Independent PNG decoder for the versioned, non-interlaced RGBA artwork.
 function rgba(src) {
@@ -118,12 +118,27 @@ test('contain letterboxing is removed for cropped symbols, but uploads and GS1 a
   matrix.attrs.kind = 'matrix';
   assert.equal(normalizeSymbolObject(matrix), null);
 });
-test('new symbols share an 8mm visible height while preserving their natural ratio', () => {
+test('new symbols share an 8mm height; boxed MD uses the REF and LOT aspect ratio', () => {
   for (const symbol of symbols) {
     const size = symbolSize(symbol, (96 / 25.4) * 8);
-    assert.ok(Math.abs(size.width / size.height - symbol.width / symbol.height) < 1e-12);
+    assert.ok(Math.abs(size.width / size.height - symbolRatio(symbol)) < 1e-12);
     assert.ok(Math.abs(size.height - (96 / 25.4) * 8) < 1e-12);
     assert.ok(Math.min(size.width, size.height) >= 8);
-    assert.equal(normalizeSymbolObject(object(symbol.src, size.width, size.height)), null);
+    const inserted = object(symbol.src, size.width, size.height);
+    if (symbol.key === 'md') inserted.content[0].attrs.symbolKey = 'md';
+    assert.equal(normalizeSymbolObject(inserted), null);
   }
+});
+
+test('MD matches REF and LOT widths at the same height and editable upgrades are idempotent', () => {
+  const md = symbols.find(s=>s.key==='md'), ref=symbols.find(s=>s.key==='cataloguenumber'), lot=symbols.find(s=>s.key==='batchcode');
+  assert.deepEqual(symbolSize(md,30),symbolSize(ref,30));
+  assert.deepEqual(symbolSize(md,30),symbolSize(lot,30));
+  const old=object(md.src,md.width/10,md.height/10), snapshot=structuredClone(old);
+  const adjusted=normalizeSymbolObject(old);
+  assert.deepEqual(old,snapshot);
+  assert.ok(Math.abs(adjusted.attrs.height-old.attrs.height)<1e-10);
+  assert.ok(Math.abs(adjusted.attrs.width-old.attrs.height*ref.width/ref.height)<1e-10);
+  assert.equal(adjusted.content[0].attrs.symbolKey,'md');
+  assert.equal(normalizeSymbolObject(adjusted),null);
 });

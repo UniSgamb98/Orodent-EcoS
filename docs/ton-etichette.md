@@ -7,9 +7,22 @@ Il formato, il contenuto e le immagini appartengono alla versione del modello. U
 La sezione **Dati automatici** del pannello di inserimento offre i campi del lavoro come oggetti autonomi, senza testo aggiuntivo nel riquadro. Il pannello offre inoltre i simboli REF, MD, LOT, fabbricazione, non riutilizzare, istruzioni, UDI, fabbricante, CE, numero modello (# nel rettangolo), tenere all’asciutto e data di scadenza. **Immagine dal PC** importa PNG, JPEG o WebP fino a 2 MB per immagine; la copia viene incorporata nel modello. Posizione e dimensioni dell’immagine si modificano nel pannello delle proprietà oppure trascinando il riquadro.
 
 Le anteprime dei simboli hanno la stessa altezza visibile, con larghezza proporzionale:
-REF, MD, LOT e gli altri simboli non vengono deformati. Anche i nuovi simboli
-sul foglio partono da un’altezza comune di 8 mm e mantengono le proprie proporzioni.
-Le dimensioni dei simboli già presenti nei modelli restano quelle impostate.
+Anche i nuovi simboli sul foglio partono da un’altezza comune di 8 mm. MD usa
+lo stesso rapporto larghezza/altezza dei riquadri REF e LOT; le vecchie immagini
+MD vengono uniformate quando il modello viene aperto in modifica. La consultazione
+delle versioni approvate e le etichette già emesse mantengono la geometria storica.
+
+Selezionando il simbolo CE della libreria compare **Numero organismo notificato · CE**.
+Inserisci quattro cifre, ad esempio `0051`: il numero viene disposto in basso a destra
+nello stesso oggetto. Altezza del marchio e numero restano proporzionati durante
+il ridimensionamento. Il riquadro si allarga automaticamente, includendo il numero
+nella selezione e nello snap. Lascia il campo vuoto per il solo marchio CE.
+
+**Inserisci** e **Pagina** rimangono sopra il contenuto scorrevole del pannello
+sinistro. **Snap** e **Deseleziona** rimangono nella barra sopra l'area scorrevole
+del foglio. I blocchi del laboratorio mostrano il proprio nome o titolo personalizzato
+sulla maniglia e nelle proprietà. La selezione degli oggetti è indicata dai contorni,
+senza la tinta blu della selezione nativa del browser.
 
 ## Collegamento al prodotto e GTIN
 

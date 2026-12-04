@@ -108,7 +108,7 @@ public final class DocumentTemplates {
             JsonObject envelope = parse(content);
             if (!envelope.get("schemaVersion").isJsonPrimitive()
                     || !envelope.getAsJsonPrimitive("schemaVersion").isNumber()
-                    || !Set.of("2", "3", "4", "5", "6", "7", "8", "9")
+                    || !Set.of("2", "3", "4", "5", "6", "7", "8", "9", "10")
                             .contains(envelope.get("schemaVersion").getAsString()))
                 throw new IllegalArgumentException();
             JsonPrimitive title = envelope.getAsJsonPrimitive("title");
@@ -201,7 +201,7 @@ public final class DocumentTemplates {
                     if (!sample.matches("[0-9]{6}"))
                         throw new IllegalArgumentException(
                                 "Per il GS1 usa una data di sei cifre, ad esempio yymmdd o"
-                                    + " yymm00.");
+                                        + " yymm00.");
                 }
             }
         }
@@ -307,6 +307,24 @@ public final class DocumentTemplates {
         if (type.equals("image")) {
             var attrs = node.getAsJsonObject("attrs");
             String src = attrs.get("src").getAsString(), width = attrs.get("width").getAsString();
+            String symbol = "", number = "";
+            if (attrs.has("symbolKey")) {
+                var value = attrs.getAsJsonPrimitive("symbolKey");
+                if (!value.isString() || !Set.of("", "md", "ce").contains(value.getAsString()))
+                    throw new IllegalArgumentException("Proprietà del simbolo non valide.");
+                symbol = value.getAsString();
+            }
+            if (attrs.has("ceNumber")) {
+                var value = attrs.getAsJsonPrimitive("ceNumber");
+                if (!value.isString() || !value.getAsString().matches("(?:[0-9]{4})?"))
+                    throw new IllegalArgumentException(
+                            "Numero CE: inserisci quattro cifre oppure lascia vuoto.");
+                number = value.getAsString();
+            }
+            if ((!symbol.isEmpty() || !number.isEmpty()) && schema < 10
+                    || !number.isEmpty() && !symbol.equals("ce"))
+                throw new IllegalArgumentException(
+                        "Proprietà del simbolo non supportate dal modello.");
             if (src.length() > 3_000_000
                     || !src.matches("(?is)data:image/(png|jpeg|webp);base64,[a-z0-9+/=\\r\\n]+")
                     || !(Set.of("25%", "50%", "75%", "100%").contains(width)

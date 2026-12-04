@@ -130,7 +130,7 @@ export function mountEditorUI(editor, model) {
       return add(
         {
           type: 'image',
-          attrs: { src: symbol.src, alt: symbol.title, width: '100%' },
+          attrs: { src: symbol.src, alt: symbol.title, width: '100%', symbolKey: ['md','ce'].includes(symbol.key) ? symbol.key : '' },
         },
         'image',
         symbolSize(symbol, px(8)),
@@ -235,7 +235,7 @@ export function mountEditorUI(editor, model) {
   $('symbol-palette').innerHTML = symbols
     .map(
       (s) =>
-        `<button class="palette-button" data-insert="symbol:${s.key}"><img src="${s.src}" alt=""><span>${escape(s.title)}</span></button>`,
+        `<button class="palette-button" data-insert="symbol:${s.key}"><img src="${s.src}" alt=""${s.key === 'md' ? ` style="width:${symbolSize(s,30).width}px;object-fit:fill;"` : ''}><span>${escape(s.title)}</span></button>`,
     )
     .join('');
   document
@@ -323,6 +323,8 @@ export function mountEditorUI(editor, model) {
               src: reader.result,
               alt: file.name,
               width: '100%',
+              symbolKey: '',
+              ceNumber: '',
             });
           } else {
             const width = Math.min(220, pagePixels(model.page()).width * 0.7);
