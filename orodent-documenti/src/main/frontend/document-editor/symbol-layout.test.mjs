@@ -118,11 +118,11 @@ test('contain letterboxing is removed for cropped symbols, but uploads and GS1 a
   matrix.attrs.kind = 'matrix';
   assert.equal(normalizeSymbolObject(matrix), null);
 });
-test('new symbols use their natural ratio, with an 8mm longest side', () => {
+test('new symbols share an 8mm visible height while preserving their natural ratio', () => {
   for (const symbol of symbols) {
     const size = symbolSize(symbol, (96 / 25.4) * 8);
     assert.ok(Math.abs(size.width / size.height - symbol.width / symbol.height) < 1e-12);
-    assert.ok(Math.abs(Math.max(size.width, size.height) - (96 / 25.4) * 8) < 1e-12);
+    assert.ok(Math.abs(size.height - (96 / 25.4) * 8) < 1e-12);
     assert.ok(Math.min(size.width, size.height) >= 8);
     assert.equal(normalizeSymbolObject(object(symbol.src, size.width, size.height)), null);
   }

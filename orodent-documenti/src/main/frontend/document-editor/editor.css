@@ -1248,7 +1248,7 @@ body:not(.label-layout) #label-palette,body:not(.label-layout) #label-heading {d
 #text-properties #text-type,#text-properties #font-family {width:100%;}
 #text-properties button {height:30px;min-width:28px;}#text-properties .separator {display:none;}
 #text-properties .color-control {width:30px;height:30px;display:inline-flex;}
-#symbol-palette .palette-button img {width:30px;height:30px;object-fit:contain;}
+#symbol-palette .palette-button img {width:auto;height:30px;max-width:100%;object-fit:contain;flex-shrink:0;}
 #preview-content {padding:0;width:auto;max-width:none;background:transparent;box-shadow:none;}
 #preview-content .canvas-sheet {margin:0 auto 24px;background:white;box-shadow:0 2px 14px #173f5f22;overflow:hidden;}
 .legacy-sheet {width:var(--paper-width);min-height:var(--paper-height);padding:var(--paper-margin);background:white;box-sizing:border-box;}

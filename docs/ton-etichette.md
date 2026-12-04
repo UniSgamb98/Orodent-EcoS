@@ -6,6 +6,11 @@ Il formato, il contenuto e le immagini appartengono alla versione del modello. U
 
 La sezione **Dati automatici** del pannello di inserimento offre i campi del lavoro come oggetti autonomi, senza testo aggiuntivo nel riquadro. Il pannello offre inoltre i simboli REF, MD, LOT, fabbricazione, non riutilizzare, istruzioni, UDI, fabbricante, CE, numero modello (# nel rettangolo), tenere all’asciutto e data di scadenza. **Immagine dal PC** importa PNG, JPEG o WebP fino a 2 MB per immagine; la copia viene incorporata nel modello. Posizione e dimensioni dell’immagine si modificano nel pannello delle proprietà oppure trascinando il riquadro.
 
+Le anteprime dei simboli hanno la stessa altezza visibile, con larghezza proporzionale:
+REF, MD, LOT e gli altri simboli non vengono deformati. Anche i nuovi simboli
+sul foglio partono da un’altezza comune di 8 mm e mantengono le proprie proporzioni.
+Le dimensioni dei simboli già presenti nei modelli restano quelle impostate.
+
 ## Collegamento al prodotto e GTIN
 
 Nelle **Specifiche di produzione** del prodotto scegli una versione approvata nel campo **Modello etichetta**. La produzione conserva quel riferimento tramite la specifica esatta usata per i dischi. Approvare una nuova etichetta non cambia automaticamente le produzioni precedenti.

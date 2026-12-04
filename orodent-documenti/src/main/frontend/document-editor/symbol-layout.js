@@ -10,9 +10,9 @@ for (const symbol of symbols) {
   });
   if (symbol.legacy) sources.set(symbol.legacy.src, { symbol, ...symbol.legacy });
 }
-export function symbolSize(symbol, longSide) {
-  const scale = longSide / Math.max(symbol.width, symbol.height);
-  return { width: symbol.width * scale, height: symbol.height * scale };
+// Shared visible height keeps wide symbols such as REF, MD and LOT aligned.
+export function symbolSize(symbol, height) {
+  return { width: (symbol.width / symbol.height) * height, height };
 }
 export function normalizeSymbolObject(object) {
   if (
