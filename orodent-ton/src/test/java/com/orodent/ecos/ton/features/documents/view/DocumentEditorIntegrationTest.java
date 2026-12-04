@@ -472,7 +472,7 @@ class DocumentEditorIntegrationTest {
                     assertTrue(
                             (Boolean)
                                     js(
-                                            "Array.from(document.querySelectorAll('[data-action=toggle-insert],[data-command=undo],[data-command=redo],[data-action=check-model],[data-action=preview]')).every(function(b){return"
+                                            "Array.from(document.querySelectorAll('[data-action=toggle-insert],[data-command=undo],[data-command=redo],[data-action=preview]')).every(function(b){return"
                                                 + " !!b.closest('.titlebar');})"));
                     assertEquals(
                             0,

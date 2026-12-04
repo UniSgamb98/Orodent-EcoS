@@ -270,7 +270,7 @@ class DocumentTemplateServiceTest {
     }
 
     @Test
-    void validatesLayoutsBeforeAnyWriteAndKeepsIncompleteDrafts() {
+    void validatesLayoutsAndApprovesProductionTemplatesWithoutOperationalBlocks() {
         assertThrows(IllegalArgumentException.class, () -> new Draft("", model("Foglio", true)));
         for (String payload :
                 List.of(
@@ -283,13 +283,17 @@ class DocumentTemplateServiceTest {
                 IllegalArgumentException.class,
                 () -> new Draft("TEST", " ".repeat(MAX_CONTENT + 1)));
         var incomplete = new Draft("PARZIALE", model("In lavorazione", false));
-        assertThrows(IllegalArgumentException.class, () -> service.create(incomplete, true));
         var saved = service.create(incomplete, false).join();
         assertEquals(State.BOZZA, saved.template().state());
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> service.save(saved.template(), incomplete, true));
-        assertEquals(saved, service.load(saved.template().id()).join());
+        var approved = service.save(saved.template(), incomplete, true).join();
+        assertEquals(State.APPROVATA, approved.template().state());
+        assertEquals(incomplete.content(), service.load(saved.template().id()).join().content());
+        var createdApproved =
+                service.create(new Draft("LIBERO", incomplete.content()), true).join();
+        assertEquals(State.APPROVATA, createdApproved.template().state());
+        assertEquals(
+                incomplete.content(),
+                service.load(createdApproved.template().id()).join().content());
     }
 
     @Test

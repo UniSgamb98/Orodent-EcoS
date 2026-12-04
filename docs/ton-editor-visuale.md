@@ -13,8 +13,11 @@ Nel pannello sinistro, scheda **Pagina**, scegli:
 
 Un foglio di 102 × 38 mm mantiene queste proporzioni nell’editor e nell’anteprima. Lo zoom ingrandisce la vista e non modifica le misure del documento. Maniglie e targhette mantengono una dimensione compatta sullo schermo: lo zoom del foglio non ingrandisce i controlli di selezione.
 
-I pulsanti **Inserisci**, **Annulla/Ripeti**, **Verifica** e **Anteprima** sono sulla
+I pulsanti **Inserisci**, **Annulla/Ripeti** e **Anteprima** sono sulla
 stessa barra del titolo; la barra si adatta alle finestre più piccole.
+
+I blocchi automatici sono facoltativi: puoi salvare e approvare un modello di
+produzione con il contenuto che preferisci, anche senza blocchi operativi.
 
 ## Oggetti
 

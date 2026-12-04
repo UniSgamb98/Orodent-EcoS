@@ -6,7 +6,7 @@ import { NodeSelection } from '@tiptap/pm/state';
 import { labelFields, measureLabel } from './label-elements.js';
 import symbols from './symbols.json';
 import { symbolSize } from './symbol-layout.js';
-import { blockTypes, fields, escape, checkOperationalContent } from './laboratory-blocks.js';
+import { blockTypes, fields, escape } from './laboratory-blocks.js';
 import { objectName } from './object-properties-profile.js';
 import { mountObjectProperties } from './object-properties.js';
 import { mountTextProperties } from './text-properties.js';
@@ -361,16 +361,6 @@ export function mountEditorUI(editor, model) {
     'toggle-properties': () => $('properties').classList.toggle('open'),
     preview,
     'close-preview': closePreview,
-    'check-model': () => {
-      model.validate();
-      const missing =
-        model.purpose() === 'ETICHETTA' ? [] : checkOperationalContent(editor.state.doc);
-      notify(
-        missing.length
-          ? 'Per l’approvazione mancano: ' + missing.join(', ')
-          : 'Formato e contenuto validi. I dati mostrati sono esempi.',
-      );
-    },
     deselect: () => {
       editor.commands.blur();
       editor.view.dispatch(

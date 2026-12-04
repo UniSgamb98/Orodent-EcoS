@@ -140,13 +140,6 @@ public final class DocumentTemplates {
                     && !present.contains("content"))
                 throw new IllegalArgumentException(
                         "Inserisci del contenuto nell’etichetta prima di approvarla.");
-            if (approve
-                    && purpose.equals("PRODUZIONE")
-                    && !present.containsAll(
-                            Set.of("identity", "press", "weighing", "mixtures", "totals")))
-                throw new IllegalArgumentException(
-                        "Per approvare servono tutti i blocchi operativi: intestazione, pressione,"
-                                + " pesate, miscele e totali.");
         } catch (RuntimeException invalid) {
             if (invalid instanceof IllegalArgumentException && invalid.getMessage() != null)
                 throw invalid;

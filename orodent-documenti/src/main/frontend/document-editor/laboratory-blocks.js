@@ -87,10 +87,3 @@ export function blockElement(attrs, editing = false) {
   root.innerHTML = `${editing ? '<div class="block-handle" data-drag-handle title="Trascina per spostare il blocco">⠿ <span>Blocco automatico</span></div>' : ''}${attrs.showTitle ? `<h3>${label}</h3>` : ''}<div class="block-content">${body}</div>`;
   return root;
 }
-
-export function checkOperationalContent(doc) {
-  const present = new Set();
-  doc.descendants(node => { if (node.type.name === 'tonBlock') present.add(node.attrs.kind); });
-  return ['identity', 'press', 'weighing', 'mixtures', 'totals']
-    .filter(kind => !present.has(kind)).map(kind => blockTypes[kind]);
-}
