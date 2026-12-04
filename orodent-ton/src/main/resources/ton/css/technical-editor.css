@@ -128,15 +128,6 @@
 }
 .ton-technical-detail .table-cell .button { -fx-padding: 5px 10px; }
 .ton-technical-detail .ton-error-feedback { -fx-text-fill: #a52d48; }
-.ton-technical-detail .ton-editor-back-link {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-padding: 3px 2px;
-    -fx-font-size: 12px;
-    -fx-text-fill: #16768c;
-}
-.ton-technical-detail .ton-editor-back-link:hover { -fx-background-color: #eaf4f7; }
-.ton-technical-detail .ton-editor-back-link:focused { -fx-border-color: #3196aa; }
 .ton-technical-detail .ton-editor-refresh { -fx-padding: 5px 13px; }
 .ton-technical-detail .ton-editor-danger { -fx-text-fill: #a22b2b; -fx-background-color: #fff1ef; }
 .ton-technical-detail .ton-editor-tabs > .tab-content-area { -fx-padding: 0; }

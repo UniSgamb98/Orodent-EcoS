@@ -42,7 +42,8 @@ final class CubatureRuleEditor extends TechnicalDetailView {
         addSheet("Formule", formulas, true);
         addSheet("Storico", versions, true);
         status(true, state);
-        actions(cancel, save, approve, copy);
+        actions(cancel, save, approve);
+        rightActions(copy);
     }
 
     void show(Detail detail) {

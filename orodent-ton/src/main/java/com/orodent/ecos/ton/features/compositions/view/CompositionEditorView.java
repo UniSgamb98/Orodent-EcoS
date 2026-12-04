@@ -172,7 +172,7 @@ public final class CompositionEditorView extends TechnicalDetailView {
         for (Button b : List.of(retire, delete)) b.getStyleClass().add("ton-editor-danger");
         status(true, status, readonly);
         addStatusAction(TechnicalUi.field("Versione", versions));
-        addStatusAction(copy);
+        rightActions(copy);
         actions(cancel, save, approve, retire, delete);
     }
 

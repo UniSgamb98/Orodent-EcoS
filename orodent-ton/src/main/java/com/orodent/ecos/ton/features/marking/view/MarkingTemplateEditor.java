@@ -61,7 +61,8 @@ final class MarkingTemplateEditor extends TechnicalDetailView {
                 u -> u.state() + (u.preferred() ? " · predefinita" : ""));
         addSheet("Storico", versions, true);
         status(true, state);
-        actions(cancel, save, approve, copy);
+        actions(cancel, save, approve);
+        rightActions(copy);
     }
 
     void show(Detail detail, List<Version> rules) {

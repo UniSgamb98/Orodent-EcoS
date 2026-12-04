@@ -26,7 +26,8 @@ Le schede Storico e Utilizzi usano l’elenco completo e scorrevole.
 
 La scheda modello usa la stessa palette della scheda polvere: codice
 nell'intestazione del modulo, **Torna ai modelli** a sinistra e **Aggiorna dati**
-a destra. **Crea nuova versione** affianca il riquadro di stato, sopra le schede;
+a destra, sulla stessa riga del riepilogo di stato. **Crea nuova versione** è
+nella barra inferiore, allineato a destra;
 salvataggio e altre azioni sono raccolti nel pannello bianco inferiore.
 
 **Nuovo modello** prepara la prima versione. Sono richiesti codice, pressione e

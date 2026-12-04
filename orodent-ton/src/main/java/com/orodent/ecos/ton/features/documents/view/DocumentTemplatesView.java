@@ -107,6 +107,10 @@ public final class DocumentTemplatesView extends BorderPane {
         showList();
     }
 
+    public TonListView<Template> listing() {
+        return listing;
+    }
+
     public void showList() {
         closeEditor();
         setCenter(listing);

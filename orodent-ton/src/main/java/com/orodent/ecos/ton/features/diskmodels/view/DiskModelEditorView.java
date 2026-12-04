@@ -131,7 +131,7 @@ public final class DiskModelEditorView extends TechnicalDetailView {
         delete.getStyleClass().add("ton-editor-danger");
         retire.getStyleClass().add("ton-editor-danger");
         status(true, status, readonly);
-        addStatusAction(copy);
+        rightActions(copy);
         actions(cancel, save, approve, retire, delete);
         editable.addAll(List.of(pressure, top, bottom, notes, layers, ranges));
         for (TextField field : List.of(top, bottom))

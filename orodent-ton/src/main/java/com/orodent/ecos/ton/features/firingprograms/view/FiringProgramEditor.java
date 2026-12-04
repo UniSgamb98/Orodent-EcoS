@@ -44,7 +44,8 @@ final class FiringProgramEditor extends TechnicalDetailView {
         addSheet("Ciclo di sinterizzazione", content);
         addSheet("Storico", versions, true);
         status(true, state);
-        actions(cancel, save, approve, copy);
+        actions(cancel, save, approve);
+        rightActions(copy);
     }
 
     void show(Detail detail) {

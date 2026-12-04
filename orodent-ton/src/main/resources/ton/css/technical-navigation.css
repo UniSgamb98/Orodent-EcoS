@@ -1,0 +1,13 @@
+/* Identical back navigation for technical lists and detail pages. */
+.ton-list-page .ton-editor-back-link,
+.ton-technical-detail .ton-editor-back-link {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 3px 2px;
+    -fx-font-size: 12px;
+    -fx-text-fill: #16768c;
+}
+.ton-list-page .ton-editor-back-link:hover,
+.ton-technical-detail .ton-editor-back-link:hover { -fx-background-color: #eaf4f7; }
+.ton-list-page .ton-editor-back-link:focused,
+.ton-technical-detail .ton-editor-back-link:focused { -fx-border-color: #3196aa; }

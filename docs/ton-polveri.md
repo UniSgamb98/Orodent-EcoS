@@ -49,7 +49,9 @@ Utilizzi e Storico condividono il titolo con **Aggiorna** a destra e la tabella
 estesa all'altezza disponibile, senza pulsanti di apertura, contatore o frecce.
 
 Il codice della polvere compare nel percorso dell’intestazione. Il riquadro sopra
-le schede riporta codice, versione e stato, con **Crea nuova versione** a fianco.
+le schede riporta codice, versione e stato sulla riga di **Torna alle polveri** e
+**Aggiorna dati**. **Crea nuova versione** è nella barra inferiore, allineato a destra
+degli altri comandi. L’elenco offre **Torna ai dati tecnici** in alto a sinistra.
 **Torna alle polveri** e **Aggiorna dati** occupano i due estremi della barra superiore.
 
 ## Percentuali e incolla da Excel

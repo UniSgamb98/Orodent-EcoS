@@ -138,6 +138,7 @@ final class TonController {
             }
             case CUBATURE_RULES -> {
                 var page = new CubatureRulesView();
+                sectionBack(page.listing, feature.section());
                 page.subpageProperty().addListener((o, a, b) -> view.showFeature(page, feature, b));
                 var controller = new CubatureRulesController(page, cubatureRules);
                 install(feature, page, controller, controller::start);
@@ -150,6 +151,7 @@ final class TonController {
                             default -> Kind.FURNACES;
                         };
                 var page = new EquipmentView(kind);
+                sectionBack(page.listing, feature.section());
                 page.subpageProperty()
                         .addListener(
                                 (o, before, subpage) -> view.showFeature(page, feature, subpage));
@@ -158,6 +160,7 @@ final class TonController {
             }
             case SUPPLIERS -> {
                 var page = new SuppliersView();
+                sectionBack(page.listing, feature.section());
                 page.subpageProperty().addListener((o, a, b) -> view.showFeature(page, feature, b));
                 var controller = new SuppliersController(page, suppliers);
                 install(feature, page, controller, controller::start);
@@ -166,6 +169,7 @@ final class TonController {
             case PRODUCTIONS -> installProductions(null);
             case PROGRAMS -> {
                 var page = new FiringProgramsView();
+                sectionBack(page.listing, feature.section());
                 page.subpageProperty().addListener((o, a, b) -> view.showFeature(page, feature, b));
                 var controller = new FiringProgramsController(page, firingPrograms);
                 install(feature, page, controller, controller::start);
@@ -183,6 +187,7 @@ final class TonController {
             case ARTICLES -> installCatalogue(Navigation.list(CatalogKind.ARTICLES));
             case POWDERS -> {
                 var page = new PowdersView();
+                sectionBack(page.list(), TonSection.TECHNICAL);
                 page.subpageProperty()
                         .addListener(
                                 (observable, before, subpage) ->
@@ -197,6 +202,7 @@ final class TonController {
             case MODELS -> installModels(null);
             case DISK_MARKING -> {
                 var page = new MarkingTemplatesView();
+                sectionBack(page.listing, feature.section());
                 page.subpageProperty().addListener((o, a, b) -> view.showFeature(page, feature, b));
                 var controller =
                         new MarkingTemplatesController(
@@ -207,11 +213,13 @@ final class TonController {
             }
             case DOCUMENT_TEMPLATES -> {
                 var page = new DocumentTemplatesView();
+                sectionBack(page.listing(), feature.section());
                 var controller = new DocumentTemplatesController(page, documents);
                 install(feature, page, controller, controller::start);
             }
             case COMPOSITIONS -> {
                 var page = new CompositionsView();
+                sectionBack(page.list(), TonSection.TECHNICAL);
                 page.subpageProperty()
                         .addListener(
                                 (observable, before, subpage) ->
@@ -249,6 +257,7 @@ final class TonController {
 
     private void installProductions(Article origin) {
         var page = new ProductionView();
+        sectionBack(page.listing, TonSection.PRODUCTION);
         page.subpageProperty()
                 .addListener((o, a, b) -> view.showFeature(page, TonFeature.PRODUCTIONS, b));
         var controller =
@@ -295,6 +304,7 @@ final class TonController {
             return;
         }
         var page = new CatalogView(route.kind());
+        sectionBack(page.list(), TonSection.TECHNICAL);
         page.subpageProperty()
                 .addListener(
                         (observable, before, subpage) ->
@@ -313,6 +323,7 @@ final class TonController {
 
     private void installModels(Long id) {
         var page = new DiskModelsView();
+        sectionBack(page.list(), TonSection.TECHNICAL);
         page.subpageProperty()
                 .addListener(
                         (observable, before, subpage) ->
@@ -330,6 +341,18 @@ final class TonController {
                     if (id == null) controller.start();
                     else controller.open(id);
                 });
+    }
+
+    private void sectionBack(
+            com.orodent.ecos.ton.features.technical.view.TonListView<?> list,
+            TonSection destination) {
+        String text =
+                switch (destination) {
+                    case TECHNICAL -> "← Torna ai dati tecnici";
+                    case EQUIPMENT -> "← Torna ad Attrezzature e Fornitori";
+                    default -> "← Torna a " + destination.title();
+                };
+        list.onBack(text, () -> showSection(destination));
     }
 
     private void install(

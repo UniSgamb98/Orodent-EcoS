@@ -127,7 +127,7 @@ public final class PowderEditorView extends TechnicalDetailView {
         usagesSheet = addSheet("Utilizzi", usages, true);
         addSheet("Storico", history, true);
         status(true, status);
-        addStatusAction(newVersion);
+        rightActions(newVersion);
         actions(cancel, save, identitySave, approve, retire);
     }
 

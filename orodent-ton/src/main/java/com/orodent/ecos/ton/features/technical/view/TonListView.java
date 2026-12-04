@@ -13,7 +13,7 @@ import java.util.Objects;
 /** Common TON catalogue shell. Features supply columns, optional filters and data operations. */
 public class TonListView<T> extends VBox {
     private final TextField search;
-    private final Button create, refresh;
+    private final Button create, refresh, back;
     private final TableView<T> table;
     private final Label feedback = TechnicalUi.label("", "ton-error-feedback");
     private final HBox actions = new HBox(12);
@@ -33,6 +33,17 @@ public class TonListView<T> extends VBox {
                 .add(
                         Objects.requireNonNull(TonListView.class.getResource("/ton/css/lists.css"))
                                 .toExternalForm());
+        getStylesheets()
+                .add(
+                        Objects.requireNonNull(
+                                        TonListView.class.getResource(
+                                                "/ton/css/technical-navigation.css"))
+                                .toExternalForm());
+        back = TechnicalUi.button("← Torna ai dati tecnici", id + "-section-back", false);
+        back.getStyleClass().add("ton-editor-back-link");
+        back.setMinWidth(Region.USE_PREF_SIZE);
+        back.setVisible(false);
+        back.setManaged(false);
         search = TechnicalUi.input(id + "-search", prompt);
         search.setMinWidth(0);
         refresh = TechnicalUi.button("Aggiorna", id + "-refresh", false);
@@ -43,8 +54,10 @@ public class TonListView<T> extends VBox {
         actions.getChildren().add(create);
         Label intro = TechnicalUi.label(description, "muted-label");
         intro.setMaxWidth(Double.MAX_VALUE);
+        intro.setMinWidth(0);
+        intro.setWrapText(true);
         HBox.setHgrow(intro, Priority.ALWAYS);
-        HBox header = new HBox(12, intro, actions);
+        HBox header = new HBox(12, back, intro, actions);
         header.setAlignment(Pos.CENTER_LEFT);
         HBox query = new HBox(10, search, refresh);
         query.setAlignment(Pos.CENTER_LEFT);
@@ -86,6 +99,14 @@ public class TonListView<T> extends VBox {
     private static void hideWhenEmpty(VBox box) {
         box.visibleProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(box.getChildren()));
         box.managedProperty().bind(box.visibleProperty());
+    }
+
+    /** Return to the owning section using the module's normal navigation guards. */
+    public final void onBack(String text, Runnable action) {
+        back.setText(text);
+        back.setOnAction(event -> action.run());
+        back.setVisible(true);
+        back.setManaged(true);
     }
 
     public final void addAction(Node action) {
@@ -171,6 +192,7 @@ public class TonListView<T> extends VBox {
     }
 
     public void dispose() {
+        back.setOnAction(null);
         table.setOnMouseClicked(null);
         table.setOnKeyPressed(null);
         table.getItems().clear();
