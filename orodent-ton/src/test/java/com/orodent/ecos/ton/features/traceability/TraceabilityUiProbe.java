@@ -74,6 +74,7 @@ public final class TraceabilityUiProbe {
                     });
             read();
             await(() -> view.discs.getItems().size() == 16);
+            verifyLotSheet();
             fx(
                     () -> {
                         assertTrue(
@@ -193,6 +194,7 @@ public final class TraceabilityUiProbe {
             fx(
                     () -> {
                         assertTrue(view.discs.getItems().isEmpty());
+                        verifyVariants(fixture);
                         stage.close();
                         return null;
                     });
@@ -200,6 +202,165 @@ public final class TraceabilityUiProbe {
         } finally {
             Platform.exit();
         }
+    }
+
+    void verifyLotSheet() throws Exception {
+        fx(
+                () -> {
+                    assertEquals(
+                            "19/11/2026",
+                            ((Label) view.lookup("#ton-trace-lot-produced")).getText());
+                    assertEquals("16", ((Label) view.lookup("#ton-trace-lot-count")).getText());
+                    assertTrue(
+                            ((TitledPane) view.lookup("#ton-trace-lot-configuration"))
+                                    .isExpanded());
+                    assertTrue(view.products.getWidth() < stage.getScene().getWidth() * .24);
+                    screenshot("target/traceability-lot-sheet.png");
+                    var leaves =
+                            view.products.lookupAll(".tree-cell").stream()
+                                    .filter(
+                                            n ->
+                                                    n instanceof TreeCell<?> cell
+                                                            && cell.getItem()
+                                                                    instanceof
+                                                                    com.orodent.ecos.ton.features
+                                                                                            .traceability
+                                                                                            .model
+                                                                                            .TraceabilityCatalogue
+                                                                                            .Selection
+                                                                                    item
+                                                            && item.article() != null)
+                                    .toList();
+                    assertFalse(leaves.isEmpty());
+                    for (var leaf : leaves) {
+                        var cell = (TreeCell<?>) leaf;
+                        assertTrue(
+                                cell.getHeight() <= 32,
+                                "Compact article row: "
+                                        + cell.getHeight()
+                                        + " pref="
+                                        + cell.getPrefHeight()
+                                        + " padding="
+                                        + cell.getPadding());
+                        assertInstanceOf(Label.class, cell.getGraphic());
+                        assertFalse(((Label) cell.getGraphic()).getText().contains("mm"));
+                    }
+                    screenshot("target/traceability-lot-sheet.png");
+                    var configuration = (TitledPane) view.lookup("#ton-trace-lot-configuration");
+                    var openModel =
+                            view.lookupAll(".trace-lot-open").stream()
+                                    .filter(n -> "Apri Modello disco".equals(n.getAccessibleText()))
+                                    .map(n -> (Button) n)
+                                    .findFirst()
+                                    .orElseThrow();
+                    openModel.fire();
+                    assertTrue(((TitledPane) view.lookup("#ton-trace-lot-model")).isExpanded());
+                    for (String section :
+                            List.of(
+                                    "composition",
+                                    "model",
+                                    "rules",
+                                    "firing",
+                                    "identity",
+                                    "productions",
+                                    "documents",
+                                    "technical"))
+                        ((TitledPane) view.lookup("#ton-trace-lot-" + section)).setExpanded(true);
+                    var raw = (TextArea) view.lookup("#ton-trace-lot-raw");
+                    assertFalse(raw.isEditable());
+                    assertTrue(raw.getText().contains("COMPOSIZIONE_INGREDIENTI"));
+                    assertTrue(raw.getText().contains("POLVERE_OSSIDI"));
+                    assertFalse(raw.getText().contains("Nome attuale diverso"));
+                    // Return to the recipe after exercising every lazy section.
+                    for (String section :
+                            List.of(
+                                    "configuration",
+                                    "model",
+                                    "rules",
+                                    "firing",
+                                    "identity",
+                                    "productions",
+                                    "documents",
+                                    "technical"))
+                        ((TitledPane) view.lookup("#ton-trace-lot-" + section)).setExpanded(false);
+                    var scroll = (ScrollPane) view.lookup("#ton-trace-common");
+                    scroll.setVvalue(0);
+                    assertTrue(labels().contains("ZPEX4.M"));
+                    assertTrue(labels().contains("70 %"));
+                    screenshot("target/traceability-lot-composition.png");
+                    ((TitledPane) view.lookup("#ton-trace-lot-composition")).setExpanded(false);
+                    configuration.setExpanded(true);
+                    scroll.setVvalue(0);
+                    stage.setWidth(1060);
+                    stage.setHeight(780);
+                    return null;
+                });
+        fx(
+                () -> {
+                    ((ScrollPane) view.lookup("#ton-trace-common")).setVvalue(0);
+                    screenshot("target/traceability-lot-sheet-compact.png");
+                    var summary = view.lookup("#ton-trace-lot-summary");
+                    assertTrue(
+                            summary.localToScene(summary.getBoundsInLocal()).getMaxX()
+                                    <= stage.getScene().getWidth());
+                    stage.setWidth(1600);
+                    stage.setHeight(920);
+                    return null;
+                });
+    }
+
+    Set<String> labels() {
+        var values = new HashSet<String>();
+        for (var node : view.lookupAll(".label"))
+            if (node instanceof Label label) values.add(label.getText());
+        return values;
+    }
+
+    void verifyVariants(TraceabilityFixture fixture) {
+        var service = new TraceabilityService(fixture.db, Runnable::run);
+        var scope = service.catalogue().join().matching("ZR9814MSTA4", "Z-OLD").getFirst();
+        var detail = service.detail(scope).join().orElseThrow().facts();
+        var first = com.google.gson.JsonParser.parseString(detail.common()).getAsJsonObject();
+        var second = first.deepCopy();
+        second.getAsJsonObject("identita").addProperty("data_produzione", "2026-12-02");
+        second.getAsJsonObject("caratteristiche")
+                .getAsJsonObject("prodotto")
+                .getAsJsonObject("record")
+                .addProperty("NUMERO_VERSIONE", 2);
+        var combined = new com.google.gson.JsonObject();
+        var variants = new com.google.gson.JsonArray();
+        variants.add(first);
+        variants.add(second);
+        combined.add("varianti", variants);
+        var sheet =
+                (com.orodent.ecos.ton.features.traceability.view.LotFactsView)
+                        view.lookup("#ton-trace-common");
+        sheet.show(
+                scope,
+                new com.orodent.ecos.database.DiscTraceability.Lookup(
+                        scope.article(),
+                        scope.lot(),
+                        false,
+                        combined.toString(),
+                        16,
+                        null,
+                        null,
+                        List.of()));
+        view.applyCss();
+        view.layout();
+        var picker = (ComboBox<?>) view.lookup("#ton-trace-lot-variant");
+        assertEquals(-1, picker.getSelectionModel().getSelectedIndex());
+        assertNull(view.lookup("#ton-trace-lot-summary"));
+        picker.getSelectionModel().select(1);
+        view.applyCss();
+        view.layout();
+        assertEquals("02/12/2026", ((Label) view.lookup("#ton-trace-lot-produced")).getText());
+        assertTrue(labels().contains("v2 · r1"));
+        picker.getSelectionModel().select(0);
+        view.applyCss();
+        view.layout();
+        assertEquals("19/11/2026", ((Label) view.lookup("#ton-trace-lot-produced")).getText());
+        assertFalse(labels().contains("v2 · r1"));
     }
 
     void selectArticle(String article) {

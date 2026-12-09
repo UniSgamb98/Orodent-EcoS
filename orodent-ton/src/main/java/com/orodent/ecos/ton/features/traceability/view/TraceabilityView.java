@@ -8,6 +8,7 @@ import com.orodent.ecos.ton.features.traceability.model.TraceabilityCatalogue.*;
 import com.orodent.ecos.ton.features.traceability.service.TraceabilityService.Detail;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.css.PseudoClass;
 import javafx.geometry.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -41,7 +42,7 @@ public final class TraceabilityView extends VBox {
                             "Seleziona un disco per consultarne misure e marcatura.",
                             "trace-section-title"),
             discStatus = TechnicalUi.label("", "muted-label");
-    private final TreeView<String> common = new TreeView<>();
+    private final LotFactsView common = new LotFactsView();
     private final ListView<JsonObject> revisions = new ListView<>();
     private final TextArea marking = readOnly("ton-trace-marking"),
             revisionDetail = readOnly("ton-trace-revision-detail");
@@ -51,38 +52,6 @@ public final class TraceabilityView extends VBox {
     private List<Disc> allDiscs = List.of();
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy"),
             TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-    private static final Set<String> HIDDEN =
-            Set.of(
-                    "content",
-                    "CONTENUTO_MODELLO",
-                    "CONTENUTO_HTML",
-                    "ANAGRAFICA_JSON",
-                    "VERSIONE_MODIFICA",
-                    "ORIGINE",
-                    "AGGIORNATO_IL",
-                    "CONFIGURAZIONE_PREDEFINITA_ID",
-                    "SPECIFICHE_DA_VERIFICARE");
-    private static final Map<String, String> TITLES =
-            Map.ofEntries(
-                    Map.entry("identita", "Articolo e lotto"),
-                    Map.entry("caratteristiche", "Configurazione utilizzata"),
-                    Map.entry("varianti", "Configurazioni storiche differenti"),
-                    Map.entry("record", "Dati"),
-                    Map.entry("anagrafica", "Anagrafica"),
-                    Map.entry("NUMERO_VERSIONE", "Versione"),
-                    Map.entry("NUMERO_REVISIONE", "Revisione"),
-                    Map.entry("COMPOSIZIONE_INGREDIENTI", "Ingredienti"),
-                    Map.entry("COMPOSIZIONE_STRATI", "Strati della composizione"),
-                    Map.entry("MODELLO_STRATI", "Strati del modello"),
-                    Map.entry("MODELLO_DIAMETRI", "Diametri del modello"),
-                    Map.entry("MODELLO_SOVRAMATERIALI", "Sovramateriali"),
-                    Map.entry("PROGRAMMA_PASSI", "Passi di cottura"),
-                    Map.entry("diametri_stampi", "Diametri degli stampi"),
-                    Map.entry("programma_cottura", "Programma di cottura"),
-                    Map.entry("modello_disco", "Modello disco"),
-                    Map.entry("DATI", "Dati"),
-                    Map.entry("CALCOLO_VERSIONE_ID", "Riferimento metodo di calcolo"),
-                    Map.entry("MARCATURA_VERSIONE_ID", "Riferimento marcatura"));
 
     public TraceabilityView() {
         super(12);
@@ -119,6 +88,15 @@ public final class TraceabilityView extends VBox {
                                 super.updateItem(item, empty);
                                 setText(null);
                                 setGraphic(null);
+                                boolean isArticle =
+                                        !empty && item != null && item.article() != null;
+                                pseudoClassStateChanged(
+                                        PseudoClass.getPseudoClass("article"), isArticle);
+                                // Virtualized cells are reused between two-line groups and one-line
+                                // articles.
+                                setMinHeight(isArticle ? 28 : Region.USE_COMPUTED_SIZE);
+                                setPrefHeight(isArticle ? 28 : Region.USE_COMPUTED_SIZE);
+                                setMaxHeight(isArticle ? 28 : Double.MAX_VALUE);
                                 if (!empty && item != null) {
                                     var name = new Label(item.title());
                                     name.getStyleClass()
@@ -127,7 +105,10 @@ public final class TraceabilityView extends VBox {
                                                             ? "trace-section-title"
                                                             : "trace-article");
                                     var info = TechnicalUi.label(item.subtitle(), "muted-label");
-                                    setGraphic(new VBox(3, name, info));
+                                    setGraphic(
+                                            item.article() == null
+                                                    ? new VBox(3, name, info)
+                                                    : name);
                                 }
                             }
                         });
@@ -173,7 +154,6 @@ public final class TraceabilityView extends VBox {
         title.setId("ton-trace-title");
         subtitle.setId("ton-trace-subtitle");
         common.setId("ton-trace-common");
-        common.setShowRoot(false);
         discs.setId("ton-trace-discs");
         discs.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         discs.getColumns().add(column("Disco", Disc::label, 130));
@@ -253,7 +233,7 @@ public final class TraceabilityView extends VBox {
         middle.setMinWidth(185);
         var columns = new SplitPane(left, middle, detail);
         columns.setId("ton-trace-columns");
-        columns.setDividerPositions(.27, .47);
+        columns.setDividerPositions(.18, .36);
         VBox.setVgrow(columns, Priority.ALWAYS);
         getChildren().addAll(toolbar, columns, status);
     }
@@ -370,7 +350,7 @@ public final class TraceabilityView extends VBox {
     }
 
     public void clear() {
-        common.setRoot(null);
+        common.clear();
         allDiscs = List.of();
         discs.getItems().clear();
         number.clear();
@@ -391,11 +371,7 @@ public final class TraceabilityView extends VBox {
                         + " · "
                         + detail.facts().count()
                         + " dischi");
-        var root = new TreeItem<String>("Dati del lotto");
-        add(root, "", JsonParser.parseString(detail.facts().common()));
-        root.setExpanded(true);
-        common.setRoot(root);
-        root.getChildren().forEach(i -> i.setExpanded(true));
+        common.show(scope, detail.facts());
         allDiscs = detail.discs();
         filterDiscs();
         discTab.setDisable(false);
@@ -492,23 +468,6 @@ public final class TraceabilityView extends VBox {
         } catch (IllegalArgumentException invalid) {
             return raw;
         }
-    }
-
-    private static void add(TreeItem<String> parent, String key, JsonElement value) {
-        if (HIDDEN.contains(key)) return;
-        String name = TITLES.getOrDefault(key, key.replace('_', ' ').toLowerCase(Locale.ITALIAN));
-        if (value.isJsonObject()) {
-            TreeItem<String> child = key.isEmpty() ? parent : new TreeItem<>(name);
-            if (child != parent) parent.getChildren().add(child);
-            for (var entry : value.getAsJsonObject().entrySet())
-                add(child, entry.getKey(), entry.getValue());
-        } else if (value.isJsonArray()) {
-            var child = new TreeItem<String>(name);
-            parent.getChildren().add(child);
-            int n = 0;
-            for (var item : value.getAsJsonArray()) add(child, "" + (++n), item);
-        } else if (!value.isJsonNull())
-            parent.getChildren().add(new TreeItem<>(name + ": " + value.getAsString()));
     }
 
     private void showMeasurement(JsonObject item) {

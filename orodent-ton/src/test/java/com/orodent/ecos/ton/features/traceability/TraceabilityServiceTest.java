@@ -35,6 +35,11 @@ class TraceabilityServiceTest {
             assertEquals(2, catalogue.matching("98x18", "").size());
             var scope = catalogue.matching("ZR9814MSTA4", "Z-OLD").getFirst();
             var detail = service.detail(scope).join().orElseThrow();
+            var readable =
+                    new com.orodent.ecos.ton.features.traceability.model.LotFacts(detail.facts());
+            assertEquals(1, readable.profiles().size());
+            assertEquals("ZPEX4.M", readable.powderName("1"));
+            assertFalse(readable.saved().toString().contains("Nome attuale diverso"));
             assertEquals(16, detail.discs().size());
             assertTrue(detail.facts().measurements().isEmpty());
             assertNull(detail.facts().discId());

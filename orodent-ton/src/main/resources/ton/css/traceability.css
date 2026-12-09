@@ -33,7 +33,6 @@
 }
 .traceability .tree-cell:filled:hover, .traceability .list-cell:filled:hover { -fx-background-color: #f0f7fa; }
 .traceability .tree-cell .tree-disclosure-node .arrow { -fx-background-color: #526e83; }
-.traceability #ton-trace-common .tree-cell { -fx-padding: 6px; }
 .traceability .trace-metric {
     -fx-background-color: #f0f6f9;
     -fx-background-radius: 6px;
@@ -57,4 +56,43 @@
 .traceability #ton-trace-disc-tabs > .tab-header-area > .headers-region > .tab:selected {
     -fx-background-color: white;
     -fx-border-color: transparent transparent #18778c transparent;
+}
+/* Compact article leaves; dimensions belong to the selected article's heading. */
+.traceability #ton-trace-products .tree-cell:article { -fx-padding: 4px 3px; }
+.traceability #ton-trace-products .tree-cell:article .label { -fx-font-size: 13px; }
+.traceability .trace-lot-sheet { -fx-padding: 14px; -fx-background-color: white; }
+.traceability .trace-lot-section > .title {
+    -fx-background-color: #edf5f8;
+    -fx-background-radius: 6px;
+    -fx-padding: 10px 12px;
+}
+.traceability .trace-lot-section { -fx-text-fill: #173f59; -fx-font-weight: bold; }
+.traceability .trace-lot-section > .content {
+    -fx-background-color: white;
+    -fx-border-color: #e3edf3;
+    -fx-padding: 12px;
+}
+.traceability .trace-lot-metric-value { -fx-font-size: 17px; -fx-font-weight: bold; }
+.traceability .trace-lot-table-heading {
+    -fx-background-color: #edf5f8;
+    -fx-padding: 8px;
+    -fx-font-weight: bold;
+}
+.traceability .trace-lot-table-cell {
+    -fx-padding: 5px 8px;
+    -fx-border-color: transparent transparent #e6eef4 transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+.traceability .trace-lot-open { -fx-padding: 3px 7px; -fx-font-size: 12px; }
+.traceability .trace-lot-warning {
+    -fx-background-color: #fff3da;
+    -fx-text-fill: #72531c;
+    -fx-background-radius: 6px;
+    -fx-padding: 12px;
+}
+.traceability #ton-trace-products .tree-cell:article {
+    -fx-cell-size: 28px;
+    -fx-min-height: 28px;
+    -fx-pref-height: 28px;
+    -fx-max-height: 28px;
 }
