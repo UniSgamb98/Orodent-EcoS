@@ -2,6 +2,7 @@ package com.orodent.ecos.ton.features.traceability.service;
 
 import com.orodent.ecos.core.ConnectionProvider;
 import com.orodent.ecos.database.*;
+import com.orodent.ecos.ton.features.traceability.model.TraceabilityCatalogue;
 
 import java.sql.Connection;
 import java.util.*;
@@ -16,6 +17,44 @@ public final class TraceabilityService {
         this.workers = workers;
     }
 
+    public record Detail(DiscTraceability.Lookup facts, List<TraceabilityBrowser.Disc> discs) {
+        public Detail {
+            discs = List.copyOf(discs);
+        }
+    }
+
+    public CompletableFuture<TraceabilityCatalogue> catalogue() {
+        return read(c -> new TraceabilityCatalogue(TraceabilityBrowser.catalogue(c)));
+    }
+
+    public CompletableFuture<Optional<Detail>> detail(TraceabilityBrowser.Scope scope) {
+        return read(
+                c -> {
+                    var facts = DiscTraceability.lookup(c, scope.article(), scope.lot(), null);
+                    if (facts.isEmpty()) return Optional.empty();
+                    return Optional.of(
+                            new Detail(facts.get(), TraceabilityBrowser.discs(c, scope.id())));
+                });
+    }
+
+    public CompletableFuture<Optional<DiscTraceability.Lookup>> disc(
+            TraceabilityBrowser.Scope scope, long discId) {
+        return read(c -> DiscTraceability.lookupDisc(c, scope.article(), scope.lot(), discId));
+    }
+
+    private <T> CompletableFuture<T> read(ConnectionProvider.ConnectionWork<T> work) {
+        return CompletableFuture.supplyAsync(
+                () ->
+                        db.withTransaction(
+                                c -> {
+                                    c.setTransactionIsolation(
+                                            Connection.TRANSACTION_REPEATABLE_READ);
+                                    TechnicalApprovals.readLock(c);
+                                    return work.execute(c);
+                                }),
+                workers);
+    }
+
     public CompletableFuture<Optional<DiscTraceability.Lookup>> find(
             String article, String lot, String number) {
         String code = Objects.requireNonNullElse(article, "").strip(),
@@ -25,7 +64,7 @@ public final class TraceabilityService {
         if (code.length() > 80 || batch.length() > 80)
             throw new IllegalArgumentException("Codice articolo e lotto: massimo 80 caratteri.");
         Integer disc = null;
-        if (!number.isBlank())
+        if (number != null && !number.isBlank())
             try {
                 disc = Integer.valueOf(number.strip());
                 if (disc <= 0) throw new NumberFormatException();

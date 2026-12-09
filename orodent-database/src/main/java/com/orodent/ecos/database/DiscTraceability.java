@@ -226,6 +226,20 @@ public final class DiscTraceability {
             throws SQLException {
         if (number != null && number <= 0)
             throw new IllegalArgumentException("Il numero disco deve essere positivo.");
+        return lookup(c, article, lot, number, null);
+    }
+
+    /**
+     * Select a physical disc, including legacy discs without an assigned number, within its lot.
+     */
+    public static Optional<Lookup> lookupDisc(Connection c, String article, String lot, long discId)
+            throws SQLException {
+        return lookup(c, article, lot, null, discId);
+    }
+
+    private static Optional<Lookup> lookup(
+            Connection c, String article, String lot, Integer number, Long selectedDisc)
+            throws SQLException {
         long scope;
         boolean homogeneous;
         String data;
@@ -255,16 +269,19 @@ public final class DiscTraceability {
             }
         }
         var measurements = new ArrayList<String>();
-        if (number != null) {
+        if (number != null || selectedDisc != null) {
             try (var q =
                     c.prepareStatement(
-                            "SELECT disco_id FROM TON.ARTICOLO_LOTTO_DISCHI WHERE"
-                                    + " lotto_articolo_id=? AND numero_disco=?")) {
+                            "SELECT disco_id,numero_disco FROM TON.ARTICOLO_LOTTO_DISCHI WHERE"
+                                    + " lotto_articolo_id=? AND "
+                                    + (selectedDisc == null ? "numero_disco=?" : "disco_id=?"))) {
                 q.setLong(1, scope);
-                q.setInt(2, number);
+                if (selectedDisc == null) q.setInt(2, number);
+                else q.setLong(2, selectedDisc);
                 try (var r = q.executeQuery()) {
                     if (!r.next()) return Optional.empty();
                     disc = r.getLong(1);
+                    number = (Integer) r.getObject(2);
                 }
             }
             try (var q =

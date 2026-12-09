@@ -1,0 +1,60 @@
+.traceability #ton-trace-columns {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.traceability #ton-trace-columns > .split-pane-divider {
+    -fx-background-color: transparent;
+    -fx-padding: 0 6px;
+}
+.traceability .trace-panel {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-color: #cbdce7;
+    -fx-border-radius: 10px;
+    -fx-padding: 15px;
+}
+.traceability .trace-panel-title { -fx-font-size: 16px; -fx-font-weight: bold; }
+.traceability .trace-detail-title { -fx-font-size: 19px; -fx-font-weight: bold; }
+.traceability .trace-section-title { -fx-font-weight: bold; }
+.traceability .trace-article { -fx-font-size: 12px; }
+.traceability .tree-view, .traceability .list-view {
+    -fx-background-color: white;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+.traceability .tree-cell, .traceability .list-cell {
+    -fx-background-color: white;
+    -fx-padding: 10px 5px;
+    -fx-text-fill: #173f59;
+}
+.traceability .tree-cell:filled:selected, .traceability .list-cell:filled:selected {
+    -fx-background-color: #e2f1f5;
+    -fx-background-radius: 5px;
+}
+.traceability .tree-cell:filled:hover, .traceability .list-cell:filled:hover { -fx-background-color: #f0f7fa; }
+.traceability .tree-cell .tree-disclosure-node .arrow { -fx-background-color: #526e83; }
+.traceability #ton-trace-common .tree-cell { -fx-padding: 6px; }
+.traceability .trace-metric {
+    -fx-background-color: #f0f6f9;
+    -fx-background-radius: 6px;
+    -fx-padding: 10px;
+}
+.traceability .label, .traceability .text-field, .traceability .text-area,
+.traceability .tree-cell, .traceability .table-cell { -fx-font-weight: normal; }
+.traceability .trace-panel-title, .traceability .trace-detail-title,
+.traceability .trace-section-title { -fx-font-weight: bold; }
+.traceability #ton-trace-disc-tabs > .tab-header-area { -fx-padding: 0; }
+.traceability #ton-trace-disc-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: #edf5f8;
+}
+.traceability #ton-trace-disc-tabs > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-width: 0 0 2px 0;
+    -fx-border-color: transparent;
+    -fx-padding: 8px;
+}
+.traceability #ton-trace-disc-tabs > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #18778c transparent;
+}
