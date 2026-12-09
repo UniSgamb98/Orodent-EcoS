@@ -29,7 +29,9 @@ public final class MeasurementJobsUiProbe {
     ConnectionProvider db;
     ExecutorService workers;
     int printAttempts, homeRequests;
-    boolean failPrint;
+    boolean failPrint, failMarkingPrint, acceptMarkingPrint;
+    int markingPrintAttempts;
+    com.orodent.ecos.misurazioni.markings.MarkingSheet lastMarkingSheet;
     final List<Throwable> errors = new CopyOnWriteArrayList<>();
 
     public static void main(String[] args) {
@@ -508,7 +510,18 @@ public final class MeasurementJobsUiProbe {
                                         Platform.runLater(done);
                                         return () -> {};
                                     },
-                                    export);
+                                    export,
+                                    (sheet, owner) -> {
+                                        assertSame(stage, owner);
+                                        assertNull(markingDialog());
+                                        assertEquals(3, sheet.lines().size());
+                                        markingPrintAttempts++;
+                                        lastMarkingSheet = sheet;
+                                        if (failMarkingPrint)
+                                            throw new IllegalStateException(
+                                                    "Stampante foglio simulata non disponibile");
+                                        return acceptMarkingPrint;
+                                    });
                     stage.setScene(new Scene(session.root(), 1600, 1000));
                     return null;
                 });
@@ -632,21 +645,11 @@ public final class MeasurementJobsUiProbe {
                     session.view.printSelectedMarkings.fire();
                     return null;
                 });
-        await(
-                () ->
-                        markingDialog() != null
-                                && !((Button) markingDialog().lookup("#marking-sheet-print"))
-                                        .isDisabled());
+        await(() -> markingPrintAttempts == 1 && !session.view.printSelectedMarkings.isDisabled());
         fx(
                 () -> {
-                    assertTrue(
-                            ((Label) markingDialog().lookup("#marking-sheet-info"))
-                                    .getText()
-                                    .contains("3 dischi"));
-                    screenshot(
-                            markingDialog().getScene().getWindow(),
-                            "target/marking-sheet-dialog.png");
-                    ((Button) markingDialog().lookupButton(ButtonType.CLOSE)).fire();
+                    assertNull(markingDialog());
+                    assertTrue(session.view.feedback.getText().contains("annullata"));
                     session.view.open.fire();
                     return null;
                 });
@@ -656,23 +659,37 @@ public final class MeasurementJobsUiProbe {
                                 && !session.view.saveAndPrint.isDisabled());
         fx(
                 () -> {
+                    acceptMarkingPrint = true;
                     session.acquisition.clearReadings();
                     session.view.printMarkings.fire();
                     return null;
                 });
-        await(
-                () ->
-                        markingDialog() != null
-                                && !((Button) markingDialog().lookup("#marking-sheet-print"))
-                                        .isDisabled());
+        await(() -> markingPrintAttempts == 2 && !session.view.printMarkings.isDisabled());
         fx(
                 () -> {
-                    assertEquals(3, markingDialog().lookupAll("#marking-barcode").size());
+                    assertNull(markingDialog());
                     assertTrue(
-                            ((Label) markingDialog().lookup("#marking-sheet-feedback"))
+                            session.acquisition
+                                    .view
+                                    .feedback
                                     .getText()
-                                    .contains("non salvate"));
-                    ((Button) markingDialog().lookupButton(ButtonType.CLOSE)).fire();
+                                    .contains("inviato alla stampante"));
+                    assertEquals(3, lastMarkingSheet.lines().size());
+                    failMarkingPrint = true;
+                    session.view.printMarkings.fire();
+                    return null;
+                });
+        await(() -> markingPrintAttempts == 3 && !session.view.printMarkings.isDisabled());
+        fx(
+                () -> {
+                    assertTrue(
+                            session.acquisition
+                                    .view
+                                    .feedback
+                                    .getText()
+                                    .contains("Stampante foglio simulata"));
+                    assertFalse(session.view.retry.isVisible());
+                    assertNull(markingDialog());
                     return null;
                 });
         fx(
@@ -683,6 +700,39 @@ public final class MeasurementJobsUiProbe {
                                             r -> r.micrometer().isBlank() && r.scale().isBlank()));
                     assertEquals(revisionsBeforePrint, count("TON.DISCO_MISURE_REVISIONI"));
                     assertEquals(eventsBeforePrint, count("TON.CLARICOM_EVENTI"));
+                    return null;
+                });
+        // A print requested just before closing the session must not open a late native dialog.
+        var release = new CountDownLatch(1);
+        var blocked = new CountDownLatch(2);
+        for (int i = 0; i < 2; i++)
+            workers.submit(
+                    () -> {
+                        blocked.countDown();
+                        try {
+                            release.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
+        assertTrue(blocked.await(10, TimeUnit.SECONDS));
+        try {
+            fx(
+                    () -> {
+                        failMarkingPrint = false;
+                        session.view.printMarkings.fire();
+                        assertTrue(session.view.printMarkings.isDisabled());
+                        session.close();
+                        return null;
+                    });
+        } finally {
+            release.countDown();
+        }
+        workers.shutdown();
+        assertTrue(workers.awaitTermination(15, TimeUnit.SECONDS));
+        fx(
+                () -> {
+                    assertEquals(3, markingPrintAttempts);
                     return null;
                 });
     }

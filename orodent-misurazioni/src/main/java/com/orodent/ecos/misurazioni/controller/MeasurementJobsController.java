@@ -40,6 +40,9 @@ public final class MeasurementJobsController implements ModuleSession {
 
     private final PrintSessionFactory printSessions;
     private AutoCloseable labelPrinting, markingPrinting;
+    private final java.util.function.BiFunction<
+                    com.orodent.ecos.misurazioni.markings.MarkingSheet, Window, Boolean>
+            markingPrintJob;
     private Window window;
     private boolean printing, closed, saving, unsaved, completed;
     private final EventHandler<WindowEvent> closeRequest =
@@ -98,6 +101,22 @@ public final class MeasurementJobsController implements ModuleSession {
             DeviceConnections.Factory factory,
             PrintSessionFactory printSessions,
             ClaricomService claricom) {
+        this(context, service, factory, printSessions, claricom, null);
+    }
+
+    MeasurementJobsController(
+            ModuleContext context,
+            MeasurementJobsService service,
+            DeviceConnections.Factory factory,
+            PrintSessionFactory printSessions,
+            ClaricomService claricom,
+            java.util.function.BiFunction<
+                            com.orodent.ecos.misurazioni.markings.MarkingSheet, Window, Boolean>
+                    markingPrintJob) {
+        this.markingPrintJob =
+                markingPrintJob == null
+                        ? com.orodent.ecos.misurazioni.markings.MarkingSheetPrinter::print
+                        : markingPrintJob;
         this.claricom = claricom;
         view.claricomEnabled(claricom != null);
         this.context = context;
@@ -500,6 +519,7 @@ public final class MeasurementJobsController implements ModuleSession {
         view.saving(true);
         view.busy(true);
         acquisition.persistenceState(true, false);
+        markingFeedback("Preparazione foglio marcature…");
         try {
             markingPrinting =
                     new com.orodent.ecos.misurazioni.markings.MarkingSheetController(
@@ -507,28 +527,30 @@ public final class MeasurementJobsController implements ModuleSession {
                                     context.connections(), context.workers()),
                             view.getScene() == null ? null : view.getScene().getWindow(),
                             key,
-                            () -> {
+                            outcome -> {
                                 printing = false;
                                 markingPrinting = null;
                                 if (closed) return;
                                 acquisition.persistenceState(false, false);
                                 view.saving(false);
                                 view.busy(false);
+                                markingFeedback(outcome.message());
                                 if (baseline != null)
                                     Platform.runLater(acquisition::focusAcquisition);
-                            });
+                            },
+                            markingPrintJob);
         } catch (RuntimeException failure) {
             printing = false;
             acquisition.persistenceState(false, false);
             view.saving(false);
             view.busy(false);
-            if (baseline != null)
-                view.saveStatus(
-                        "Impossibile aprire il foglio marcature: " + message(failure), true);
-            else
-                view.feedback.setText(
-                        "Impossibile aprire il foglio marcature: " + message(failure));
+            markingFeedback("Impossibile stampare il foglio marcature: " + message(failure));
         }
+    }
+
+    private void markingFeedback(String message) {
+        if (baseline != null) acquisition.view.feedback.setText(message);
+        else view.feedback.setText(message);
     }
 
     private void openPrint(boolean returnToJobs) {

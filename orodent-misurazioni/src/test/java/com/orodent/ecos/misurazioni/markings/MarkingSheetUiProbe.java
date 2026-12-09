@@ -36,21 +36,21 @@ public final class MarkingSheetUiProbe {
         try {
             fx(
                     () -> {
-                        assertEquals(List.of(0, 1, 2, 3), MarkingSheetPreview.selectedPages(4));
+                        assertEquals(List.of(0, 1, 2, 3), MarkingSheetPrinter.selectedPages(4));
                         assertEquals(
                                 List.of(1, 2),
-                                MarkingSheetPreview.selectedPages(
+                                MarkingSheetPrinter.selectedPages(
                                         4, new javafx.print.PageRange(2, 3)));
                         assertEquals(
                                 List.of(0, 2),
-                                MarkingSheetPreview.selectedPages(
+                                MarkingSheetPrinter.selectedPages(
                                         4,
                                         new javafx.print.PageRange(1, 1),
                                         new javafx.print.PageRange(3, 3)));
                         assertThrows(
                                 IllegalStateException.class,
                                 () ->
-                                        MarkingSheetPreview.selectedPages(
+                                        MarkingSheetPrinter.selectedPages(
                                                 4, new javafx.print.PageRange(5, 6)));
                         var sheet = MarkingSheetTest.sample(17);
                         assertEquals(3, sheet.pageCount());
@@ -135,7 +135,11 @@ public final class MarkingSheetUiProbe {
                             var bad = new MarkingSheet(sheet.job(), List.of(longLine));
                             assertThrows(
                                     IllegalArgumentException.class,
-                                    () -> new MarkingSheetPreview(bad));
+                                    () ->
+                                            MarkingSheetPage.validate(
+                                                    bad,
+                                                    MarkingSheetPage.BODY_WIDTH,
+                                                    MarkingSheetPage.BODY_HEIGHT));
                             var job = sheet.job();
                             var longHeader =
                                     new com.orodent.ecos.misurazioni.jobs.model.MeasurementJobs.Job(
@@ -154,14 +158,10 @@ public final class MarkingSheetUiProbe {
                             assertThrows(
                                     IllegalArgumentException.class,
                                     () ->
-                                            new MarkingSheetPreview(
-                                                    new MarkingSheet(longHeader, sheet.lines())));
-                            var preview = new MarkingSheetPreview(sheet);
-                            var pagination =
-                                    (javafx.scene.control.Pagination)
-                                            preview.lookup("#marking-sheet-pages");
-                            assertNull(pagination.getPageFactory().call(-1));
-                            assertNull(pagination.getPageFactory().call(sheet.pageCount()));
+                                            MarkingSheetPage.validate(
+                                                    new MarkingSheet(longHeader, sheet.lines()),
+                                                    MarkingSheetPage.BODY_WIDTH,
+                                                    MarkingSheetPage.BODY_HEIGHT));
                         } finally {
                             stage.close();
                         }

@@ -232,7 +232,9 @@ da Claricom. La verifica finale sul terminale fisico va effettuata in sede.
 
 **Stampa foglio marcature** è disponibile nell’elenco lavori per il lavoro
 selezionato e nella schermata di acquisizione, accanto a **Stampa etichetta**.
-Apre un’anteprima navigabile e un lavoro di stampa separato dall’etichetta.
+Ricrea il foglio in memoria dalle ultime misure salvate e apre direttamente il
+dialogo di stampa del sistema, con un lavoro separato dall’etichetta. Non mostra
+una finestra di anteprima EcoS e non genera o archivia PDF.
 Il foglio ha impaginazione fissa: **A4 orizzontale, margini di 10 mm e otto
 righe per pagina**. Sedici dischi occupano due pagine, trentadue quattro;
 l’ultima pagina contiene i dischi rimanenti senza aggiungere una pagina vuota.
@@ -245,8 +247,8 @@ l’elaborazione dell’ultima revisione salvata delle misure. Non vengono rical
 usando il modello di marcatura attuale. Le produzioni che condividono articolo e
 lotto rimangono separate; non si stampa l’intero catalogo del file Claricom.
 
-L’anteprima indica quanti dischi sono disponibili e quanti non hanno una
-marcatura salvata. I dischi parziali o senza elaborazione valida sono esclusi;
+L’esito nella schermata di lavoro indica quanti dischi sono stati inviati alla
+stampante e quanti non hanno una marcatura salvata. I dischi parziali o senza elaborazione valida sono esclusi;
 un numero storico sconosciuto impedisce di generare un barcode inventato.
 Le modifiche ancora locali in acquisizione rimangono intatte e non entrano
 nella stampa. È possibile ristampare anche dopo la pulizia Claricom: per
@@ -263,3 +265,9 @@ non vengono alterati i codici né tagliate le marcature. La stampante deve
 supportare A4 orizzontale con margini compatibili; copie e intervalli di pagina
 sono selezionabili nel dialogo nativo. La leggibilità con lo scanner fisico
 va verificata sulla postazione Claricom.
+
+Annullare il dialogo di sistema o un errore della stampante riporta al lavoro,
+conservando tutte le modifiche locali. Il comando può essere premuto di nuovo
+per riprovare. La chiusura di EcoS durante il caricamento annulla l’apertura del
+dialogo. La ristampa usa le revisioni più recenti salvate in quel momento,
+quindi comprende le eventuali correzioni delle misure intervenute nel frattempo.

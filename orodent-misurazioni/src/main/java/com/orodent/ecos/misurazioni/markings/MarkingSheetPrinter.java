@@ -3,59 +3,11 @@ package com.orodent.ecos.misurazioni.markings;
 import com.orodent.ecos.documents.DocumentPaper;
 import com.orodent.ecos.documents.PrinterPaper;
 
-import javafx.geometry.Insets;
 import javafx.print.*;
-import javafx.scene.Group;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.scene.transform.Scale;
 
-/** Fixed paper preview and a single native print job for all selected pages. */
-public final class MarkingSheetPreview extends BorderPane {
-    private final MarkingSheet sheet;
-    private final Pagination pages;
-
-    public MarkingSheetPreview(MarkingSheet sheet) {
-        this.sheet = sheet;
-        MarkingSheetPage.validate(sheet, MarkingSheetPage.BODY_WIDTH, MarkingSheetPage.BODY_HEIGHT);
-        pages = new Pagination(sheet.pageCount(), 0);
-        pages.setId("marking-sheet-pages");
-        pages.setMaxPageIndicatorCount(8);
-        pages.setPageFactory(
-                index -> {
-                    if (index < 0 || index >= sheet.pageCount()) return null;
-                    var paper = MarkingSheetPage.preview(sheet, index);
-                    var scale = new Scale(1, 1, 0, 0);
-                    paper.getTransforms().add(scale);
-                    var frame = new StackPane(new Group(paper));
-                    frame.setPadding(new Insets(14));
-                    frame.setStyle("-fx-background-color:#e3edf3;");
-                    var scroll = new ScrollPane(frame);
-                    scroll.setFitToWidth(true);
-                    scroll.setFitToHeight(true);
-                    scroll.viewportBoundsProperty()
-                            .addListener(
-                                    (o, old, bounds) -> {
-                                        double zoom =
-                                                Math.min(
-                                                        1.25,
-                                                        Math.min(
-                                                                (bounds.getWidth() - 28)
-                                                                        / MarkingSheetPage.WIDTH,
-                                                                (bounds.getHeight() - 28)
-                                                                        / MarkingSheetPage.HEIGHT));
-                                        scale.setX(Math.max(.25, zoom));
-                                        scale.setY(Math.max(.25, zoom));
-                                    });
-                    return scroll;
-                });
-        setCenter(pages);
-        setMinSize(0, 0);
-    }
-
-    public MarkingSheet sheet() {
-        return sheet;
-    }
+/** Renders in memory and opens only the system print dialog. */
+public final class MarkingSheetPrinter {
+    private MarkingSheetPrinter() {}
 
     public static java.util.List<Integer> selectedPages(int count, PageRange... ranges) {
         var result = new java.util.ArrayList<Integer>();
@@ -73,7 +25,8 @@ public final class MarkingSheetPreview extends BorderPane {
         return java.util.List.copyOf(result);
     }
 
-    public boolean print() {
+    public static boolean print(MarkingSheet sheet, javafx.stage.Window owner) {
+        MarkingSheetPage.validate(sheet, MarkingSheetPage.BODY_WIDTH, MarkingSheetPage.BODY_HEIGHT);
         var job = PrinterJob.createPrinterJob();
         if (job == null) throw new IllegalStateException("Nessuna stampante disponibile.");
         job.getJobSettings()
@@ -85,7 +38,7 @@ public final class MarkingSheetPreview extends BorderPane {
             } catch (IllegalStateException ignored) {
                 /* The operator may select an A4 printer in the dialog. */
             }
-            if (!job.showPrintDialog(getScene() == null ? null : getScene().getWindow())) {
+            if (!job.showPrintDialog(owner)) {
                 job.cancelJob();
                 return false;
             }
