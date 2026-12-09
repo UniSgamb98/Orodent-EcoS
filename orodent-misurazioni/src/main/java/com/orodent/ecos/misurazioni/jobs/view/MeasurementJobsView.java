@@ -30,13 +30,14 @@ public final class MeasurementJobsView extends BorderPane {
             cleanClaricom = button("Pulisci database Claricom", "jobs-clean-claricom"),
             open = button("Apri misurazioni", "jobs-open"),
             back = button("← Lavori", "jobs-back"),
-            printLabel = button("Stampa etichetta", "jobs-print-label"),
             printMarkings = button("Stampa foglio marcature", "jobs-print-markings"),
             printSelectedMarkings =
                     button("Stampa foglio marcature", "jobs-print-selected-markings"),
             saveAndPrint = button("Salva e stampa etichetta", "jobs-save-print"),
             retry = button("Riprova salvataggio", "jobs-retry"),
             reload = button("Ricarica lavoro", "jobs-reload");
+    public final SplitMenuButton printLabel = new SplitMenuButton();
+    public final MenuItem reprintLabel = new MenuItem("Ristampa ultima etichetta");
     public final TextField search = new TextField(), productSearch = new TextField();
     public final TableView<Row> table = new TableView<>();
     public final Label feedback = new Label(), saveState = new Label(), remaining = new Label();
@@ -278,7 +279,7 @@ public final class MeasurementJobsView extends BorderPane {
         printMarkings.setTooltip(
                 new Tooltip(
                         "Usa le marcature già salvate, conservando eventuali modifiche non"
-                            + " salvate."));
+                                + " salvate."));
         var footerActions = new HBox(10, spacer(), printSelectedMarkings, open);
         footerActions.setAlignment(Pos.CENTER_RIGHT);
         var footer =
@@ -286,6 +287,10 @@ public final class MeasurementJobsView extends BorderPane {
                         6,
                         new Label("Doppio clic su un lavoro per aprire Misurazioni"),
                         footerActions);
+        printLabel.setText("Stampa etichetta");
+        printLabel.setId("jobs-print-label");
+        reprintLabel.setId("jobs-reprint-label");
+        printLabel.getItems().setAll(reprintLabel);
         printActions.setAlignment(Pos.CENTER_RIGHT);
         printActions.setMinWidth(0);
         printActions.getChildren().setAll(printMarkings, printLabel);

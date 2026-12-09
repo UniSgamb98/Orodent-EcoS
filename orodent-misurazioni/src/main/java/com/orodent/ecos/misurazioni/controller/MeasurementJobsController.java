@@ -7,6 +7,7 @@ import com.orodent.ecos.misurazioni.config.MeasurementSettings;
 import com.orodent.ecos.misurazioni.devices.DeviceConnections;
 import com.orodent.ecos.misurazioni.jobs.service.MeasurementJobsService;
 import com.orodent.ecos.misurazioni.jobs.view.MeasurementJobsView;
+import com.orodent.ecos.misurazioni.labels.controller.LabelPrintingController;
 import com.orodent.ecos.misurazioni.model.*;
 import com.orodent.ecos.module.*;
 
@@ -35,7 +36,10 @@ public final class MeasurementJobsController implements ModuleSession {
 
     @FunctionalInterface
     interface PrintSessionFactory {
-        AutoCloseable open(Key key, Runnable onClosed);
+        AutoCloseable open(
+                Key key,
+                LabelPrintingController.Mode mode,
+                java.util.function.Consumer<LabelPrintingController.Outcome> onFinished);
     }
 
     private final PrintSessionFactory printSessions;
@@ -123,7 +127,7 @@ public final class MeasurementJobsController implements ModuleSession {
         this.service = service;
         this.printSessions =
                 printSessions == null
-                        ? (key, done) ->
+                        ? (key, mode, done) ->
                                 new com.orodent.ecos.misurazioni.labels.controller
                                         .LabelPrintingController(
                                         context,
@@ -132,6 +136,7 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 context.connections(), context.workers()),
                                         view.getScene().getWindow(),
                                         key,
+                                        mode,
                                         done)
                         : printSessions;
         view.sceneProperty().addListener(sceneListener);
@@ -173,6 +178,8 @@ public final class MeasurementJobsController implements ModuleSession {
                     if (canLeave()) context.showHome().run();
                 });
         view.printLabel.setOnAction(e -> openPrint(false));
+        view.reprintLabel.setOnAction(
+                e -> openPrint(false, LabelPrintingController.Mode.REPRINT_LAST));
         view.printMarkings.setOnAction(
                 e -> {
                     if (baseline != null) openMarkingSheet(baseline.job().key());
@@ -554,28 +561,39 @@ public final class MeasurementJobsController implements ModuleSession {
     }
 
     private void openPrint(boolean returnToJobs) {
+        openPrint(returnToJobs, LabelPrintingController.Mode.CREATE);
+    }
+
+    private void openPrint(boolean returnToJobs, LabelPrintingController.Mode mode) {
         if (closed || saving || printing || baseline == null || acquisition.reading()) return;
         printing = true;
         view.saving(true);
         acquisition.persistenceState(true, false);
+        acquisition.view.feedback.setText("Preparazione etichetta…");
         try {
             labelPrinting =
                     printSessions.open(
                             baseline.job().key(),
-                            () -> {
+                            mode,
+                            outcome -> {
                                 printing = false;
                                 labelPrinting = null;
                                 if (closed) return;
                                 acquisition.persistenceState(false, false);
                                 view.saving(false);
-                                if (returnToJobs) queue(completed);
-                                else Platform.runLater(acquisition::focusAcquisition);
+                                if (returnToJobs && !outcome.error()) {
+                                    notice = outcome.message();
+                                    queue(completed);
+                                } else {
+                                    acquisition.view.feedback.setText(outcome.message());
+                                    Platform.runLater(acquisition::focusAcquisition);
+                                }
                             });
         } catch (RuntimeException failure) {
             printing = false;
             acquisition.persistenceState(false, false);
             view.saving(false);
-            view.saveStatus("Impossibile aprire la stampa: " + message(failure), true);
+            acquisition.view.feedback.setText("Impossibile aprire la stampa: " + message(failure));
         }
     }
 

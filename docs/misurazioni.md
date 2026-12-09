@@ -47,11 +47,13 @@ Il contatore **N da completare** si aggiorna usando le letture correnti.
 nel database EcoS e prepara l’invio delle marcature a Claricom. Le revisioni dei singoli dischi
 restano conservate. È possibile salvare anche un lavoro parziale e riprenderlo.
 
-Dopo il salvataggio si apre la stampa con il modello della **specifica storica
-associata ai dischi prodotti**. Alla chiusura del dialogo di stampa si torna
-all'elenco lavori; anche annullando la stampa, le misure salvate rimangono nel
-database. Una stampante non disponibile permette di riprovare nella stessa
-finestra, senza ripetere il salvataggio delle letture. La scadenza è sempre
+Dopo il salvataggio si apre direttamente il dialogo di stampa del sistema con
+il modello della **specifica storica associata ai dischi prodotti**, senza una
+finestra di anteprima EcoS. Al termine o annullando il dialogo si torna all’elenco
+lavori; le misure salvate rimangono nel database. Se la preparazione o la stampa
+fallisce si resta nel lavoro con il messaggio di errore, senza ripetere il
+salvataggio delle letture. Dalla freccia accanto a **Stampa etichetta**, il comando
+**Ristampa ultima etichetta** riprende il contenuto originale già conservato. La scadenza è sempre
 calcolata dalla data di produzione registrata più cinque anni, anche nei dati
 GS1, senza chiedere una data all'operatore. Il 29 febbraio diventa il 28 febbraio
 quando l'anno di scadenza non è bisestile.
@@ -61,7 +63,7 @@ letture non salvate nel lavoro e senza salvarle implicitamente. Un modello
 assente nella specifica viene segnalato: non si selezionano altri modelli né
 il primo dell'elenco. La ristampa storica rimane un comando esplicito.
 
-La stampa mostra la versione della specifica realmente associata al piano.
+La stampa usa la versione della specifica realmente associata al piano.
 Se manca l'etichetta, il messaggio distingue questa versione dalla predefinita
 attuale del prodotto: approvare o visualizzare una nuova specifica non la rende
 predefinita e non aggiorna i piani già salvati.
@@ -271,3 +273,13 @@ conservando tutte le modifiche locali. Il comando può essere premuto di nuovo
 per riprovare. La chiusura di EcoS durante il caricamento annulla l’apertura del
 dialogo. La ristampa usa le revisioni più recenti salvate in quel momento,
 quindi comprende le eventuali correzioni delle misure intervenute nel frattempo.
+
+Anche le etichette vengono preparate fuori schermo e inviate direttamente al
+dialogo di stampa del sistema. I controlli di formato rimangono attivi: ad esempio,
+un riquadro di testo troppo basso segnala l’errore nella schermata del lavoro,
+senza aprire l’anteprima e senza dichiarare fallito il salvataggio delle misure.
+Il contenuto HTML dell’etichetta e i suoi riferimenti storici rimangono conservati
+come prima; non vengono generati PDF temporanei. **Stampa etichetta** genera dal
+modello assegnato, mentre **Ristampa ultima etichetta** usa lo snapshot originale,
+anche se il modello è stato modificato o non è più assegnato. Annullamento ed
+errori della stampante non eliminano lo snapshot già preparato.

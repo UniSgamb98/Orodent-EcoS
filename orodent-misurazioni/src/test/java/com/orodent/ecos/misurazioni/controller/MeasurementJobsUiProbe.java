@@ -236,10 +236,15 @@ public final class MeasurementJobsUiProbe {
                     () -> {
                         assertEquals(3, count("TON.DISCO_MISURE_REVISIONI"));
                         assertEquals(2, printAttempts);
-                        assertNull(printWindow().getScene().lookup("#label-expiry"));
-                        screenshot(printWindow(), "target/measurement-label-dates.png");
+                        assertNull(printWindow());
                         failPrint = false;
-                        ((Button) printWindow().getScene().lookup("#label-print")).fire();
+                        session.view.reprintLabel.fire();
+                        return null;
+                    });
+            await(() -> printAttempts == 3 && !session.view.printLabel.isDisabled());
+            fx(
+                    () -> {
+                        session.view.back.fire();
                         return null;
                     });
             await(() -> session.view.table.getScene() != null && !session.view.table.isDisabled());
@@ -333,16 +338,9 @@ public final class MeasurementJobsUiProbe {
             fx(
                     () -> {
                         assertEquals(3, printAttempts);
-                        var picker =
-                                (ComboBox<?>) printWindow().getScene().lookup("#label-template");
-                        assertNull(picker.getValue());
+                        assertNull(printWindow());
                         assertTrue(labelFeedback().contains("specifica v1"));
-                        assertNull(printWindow().getScene().lookup("#label-expiry"));
-                        assertTrue(picker.isDisabled());
-                        ((Button)
-                                        ((DialogPane) printWindow().getScene().getRoot())
-                                                .lookupButton(ButtonType.CLOSE))
-                                .fire();
+                        assertFalse(session.view.printLabel.isDisabled());
                         return null;
                     });
             sql(
@@ -413,6 +411,7 @@ public final class MeasurementJobsUiProbe {
                         screenshot("target/measurement-job-small.png");
                         return null;
                     });
+            directLabelChecks();
             claricomLifecycle();
             assertTrue(errors.isEmpty(), errors::toString);
         } finally {
@@ -429,6 +428,73 @@ public final class MeasurementJobsUiProbe {
                 DriverManager.getConnection(url + ";drop=true", "APP", "pw");
             } catch (SQLException ignored) {
             }
+        }
+    }
+
+    void directLabelChecks() throws Exception {
+        String original =
+                db.withConnection(
+                        c -> {
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT contenuto_modello FROM"
+                                                            + " TON.MODELLI_DOCUMENTO WHERE"
+                                                            + " modello_documento_id=1")) {
+                                r.next();
+                                return r.getString(1);
+                            }
+                        });
+        String overflow =
+                """
+{"schemaVersion":10,"purpose":"ETICHETTA","title":"Overflow","layout":"canvas","page":{"format":"custom","orientation":"landscape","width":100,"height":65,"margin":0,"count":1},"content":{"type":"doc","content":[{"type":"canvasObject","attrs":{"id":"obj-ce-test","kind":"text","x":10,"y":10,"width":100,"height":8,"z":0,"page":0,"fontFamily":"Arial","fontSize":"11pt","lineHeight":1.2,"color":"#000000","textAlign":"left","bold":false,"italic":false,"underline":false,"keepRatio":false,"groupId":""},"content":[{"type":"paragraph","content":[{"type":"text","text":"0051"}]}]}]}}
+""";
+        int before = printAttempts,
+                labels = count("TON.ETICHETTE_EMESSE"),
+                measurements = count("TON.DISCO_MISURE_REVISIONI");
+        try {
+            db.withTransaction(
+                    c -> {
+                        try (var q =
+                                c.prepareStatement(
+                                        "UPDATE TON.MODELLI_DOCUMENTO SET contenuto_modello=? WHERE"
+                                                + " modello_documento_id=1")) {
+                            q.setString(1, overflow);
+                            q.executeUpdate();
+                        }
+                        return null;
+                    });
+            fx(
+                    () -> {
+                        session.view.printLabel.fire();
+                        return null;
+                    });
+            await(() -> labelFeedback().contains("0051") && !session.view.printLabel.isDisabled());
+            fx(
+                    () -> {
+                        assertTrue(labelFeedback().contains("altezza"));
+                        assertNull(printWindow());
+                        assertEquals(before, printAttempts);
+                        assertEquals(labels, count("TON.ETICHETTE_EMESSE"));
+                        assertEquals(measurements, count("TON.DISCO_MISURE_REVISIONI"));
+                        assertFalse(session.view.retry.isVisible());
+                        session.view.reprintLabel.fire();
+                        return null;
+                    });
+            await(() -> printAttempts == before + 1 && !session.view.printLabel.isDisabled());
+            assertEquals(labels, count("TON.ETICHETTE_EMESSE"));
+        } finally {
+            db.withTransaction(
+                    c -> {
+                        try (var q =
+                                c.prepareStatement(
+                                        "UPDATE TON.MODELLI_DOCUMENTO SET contenuto_modello=? WHERE"
+                                                + " modello_documento_id=1")) {
+                            q.setString(1, original);
+                            q.executeUpdate();
+                        }
+                        return null;
+                    });
         }
     }
 
@@ -505,11 +571,22 @@ public final class MeasurementJobsUiProbe {
 
                                                 public void close() {}
                                             },
-                                    (k, done) -> {
-                                        printAttempts++;
-                                        Platform.runLater(done);
-                                        return () -> {};
-                                    },
+                                    (k, mode, done) ->
+                                            new com.orodent.ecos.misurazioni.labels.controller
+                                                    .LabelPrintingController(
+                                                    context,
+                                                    new com.orodent.ecos.misurazioni.labels.service
+                                                            .LabelService(db, workers, clock),
+                                                    stage,
+                                                    k,
+                                                    mode,
+                                                    done,
+                                                    renderer -> {
+                                                        assertTrue(renderer.printable());
+                                                        assertNull(printWindow());
+                                                        printAttempts++;
+                                                        return false;
+                                                    }),
                                     export,
                                     (sheet, owner) -> {
                                         assertSame(stage, owner);
@@ -703,6 +780,7 @@ public final class MeasurementJobsUiProbe {
                     return null;
                 });
         // A print requested just before closing the session must not open a late native dialog.
+        int labelPrintsBeforeClose = printAttempts;
         var release = new CountDownLatch(1);
         var blocked = new CountDownLatch(2);
         for (int i = 0; i < 2; i++)
@@ -720,8 +798,8 @@ public final class MeasurementJobsUiProbe {
             fx(
                     () -> {
                         failMarkingPrint = false;
-                        session.view.printMarkings.fire();
-                        assertTrue(session.view.printMarkings.isDisabled());
+                        session.view.printLabel.fire();
+                        assertTrue(session.view.printLabel.isDisabled());
                         session.close();
                         return null;
                     });
@@ -733,6 +811,7 @@ public final class MeasurementJobsUiProbe {
         fx(
                 () -> {
                     assertEquals(3, markingPrintAttempts);
+                    assertEquals(labelPrintsBeforeClose, printAttempts);
                     return null;
                 });
     }
@@ -794,8 +873,7 @@ public final class MeasurementJobsUiProbe {
     }
 
     String labelFeedback() {
-        var w = printWindow();
-        return w == null ? "" : ((Label) w.getScene().lookup("#label-feedback")).getText();
+        return session.acquisition.view.feedback.getText();
     }
 
     void answerDiscard(ButtonType type) {
@@ -838,7 +916,7 @@ public final class MeasurementJobsUiProbe {
 
                                     public void close() {}
                                 },
-                        (key, done) ->
+                        (key, mode, done) ->
                                 new com.orodent.ecos.misurazioni.labels.controller
                                         .LabelPrintingController(
                                         context,
@@ -847,21 +925,20 @@ public final class MeasurementJobsUiProbe {
                                                 db, workers, MeasurementJobsFixture.CLOCK),
                                         stage,
                                         key,
+                                        mode,
                                         done,
                                         preview -> {
                                             assertTrue(preview.printable());
-                                            var picker =
-                                                    (ComboBox<?>)
-                                                            printWindow()
-                                                                    .getScene()
-                                                                    .lookup("#label-template");
-                                            assertTrue(picker.isDisabled());
-                                            assertEquals(
-                                                    1,
-                                                    ((com.orodent.ecos.misurazioni.labels.model
-                                                                            .Labels.Template)
-                                                                    picker.getValue())
-                                                            .id());
+                                            assertNull(printWindow());
+                                            assertNull(preview.getScene().getWindow());
+                                            var web =
+                                                    (javafx.scene.web.WebView) preview.getCenter();
+                                            assertTrue(
+                                                    web.getEngine()
+                                                            .executeScript(
+                                                                    "document.getElementById('label-output').textContent")
+                                                            .toString()
+                                                            .contains("21/11/2031"));
                                             printAttempts++;
                                             if (failPrint)
                                                 throw new IllegalStateException(

@@ -9,7 +9,7 @@ import javafx.scene.web.WebView;
 
 import java.util.function.Consumer;
 
-/** Shared passive label preview; the exact returned HTML is persisted before printing. */
+/** Shared label renderer, usable offscreen; returned HTML is persisted before printing. */
 public final class LabelPreviewPane extends BorderPane implements AutoCloseable {
     private final DocumentEditorPane renderer = new DocumentEditorPane();
     private final WebView preview = new WebView();
@@ -68,10 +68,11 @@ public final class LabelPreviewPane extends BorderPane implements AutoCloseable 
                                                                 return;
                                                             if (a == Worker.State.FAILED) {
                                                                 error.accept(
-                                                                        "Impossibile caricare"
-                                                                                + " l’anteprima.");
+                                                                        "Impossibile preparare"
+                                                                                + " l’etichetta.");
                                                                 return;
                                                             }
+                                                            layoutForPrinting();
                                                             boolean fits =
                                                                     CanvasPrintLayout.canvas(
                                                                                     preview)
@@ -109,6 +110,7 @@ public final class LabelPreviewPane extends BorderPane implements AutoCloseable 
                                             }
                                         });
                         setCenter(preview);
+                        layoutForPrinting();
                         preview.getEngine().loadContent(value);
                     } catch (RuntimeException failure) {
                         error.accept(failure.getMessage());
@@ -146,6 +148,7 @@ public final class LabelPreviewPane extends BorderPane implements AutoCloseable 
                             }
                         });
         setCenter(preview);
+        layoutForPrinting();
         engine.loadContent(value);
     }
 
@@ -153,13 +156,24 @@ public final class LabelPreviewPane extends BorderPane implements AutoCloseable 
         return ready && html != null && !closed;
     }
 
+    private void layoutForPrinting() {
+        if (getWidth() <= 0 || getHeight() <= 0) resize(820, 600);
+        applyCss();
+        layout();
+    }
+
     /** true means accepted by the print spooler; it does not certify physical output. */
     public boolean print() {
-        if (!printable()) throw new IllegalStateException("Attendi l’anteprima dell’etichetta.");
+        return print(getScene() == null ? null : getScene().getWindow());
+    }
+
+    public boolean print(javafx.stage.Window owner) {
+        if (!printable())
+            throw new IllegalStateException("Attendi la preparazione dell’etichetta.");
         var job = PrinterJob.createPrinterJob();
         if (job == null) throw new IllegalStateException("Nessuna stampante disponibile.");
         try {
-            if (!job.showPrintDialog(getScene() == null ? null : getScene().getWindow())) {
+            if (!job.showPrintDialog(owner)) {
                 job.cancelJob();
                 return false;
             }
