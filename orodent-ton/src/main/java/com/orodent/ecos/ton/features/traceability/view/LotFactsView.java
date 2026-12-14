@@ -431,9 +431,10 @@ public final class LotFactsView extends ScrollPane {
         content.getChildren()
                 .add(
                         label(
-                                "Piani associati all’articolo e al lotto. Le quantità dei piani"
-                                    + " possono comprendere altri articoli o dischi assegnati ad"
-                                    + " altri lotti.",
+                                "Piani associati all’articolo e al lotto. Quantità e pesi restano"
+                                    + " quelli registrati nel piano. Le quantità dei piani possono"
+                                    + " comprendere altri articoli o dischi assegnati ad altri"
+                                    + " lotti.",
                                 "muted-label"));
         var rows = new ArrayList<List<Node>>();
         for (var entry : plans) {

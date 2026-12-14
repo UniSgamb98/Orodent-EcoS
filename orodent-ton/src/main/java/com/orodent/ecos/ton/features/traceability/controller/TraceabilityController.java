@@ -1,9 +1,11 @@
 package com.orodent.ecos.ton.features.traceability.controller;
 
+import com.orodent.ecos.database.LotConfiguration;
 import com.orodent.ecos.database.TraceabilityBrowser.*;
 import com.orodent.ecos.ton.features.traceability.model.TraceabilityCatalogue;
 import com.orodent.ecos.ton.features.traceability.model.TraceabilityCatalogue.Selection;
 import com.orodent.ecos.ton.features.traceability.service.TraceabilityService;
+import com.orodent.ecos.ton.features.traceability.view.LotConfigurationDialog;
 import com.orodent.ecos.ton.features.traceability.view.TraceabilityView;
 import com.orodent.ecos.ton.navigation.FeatureController;
 
@@ -22,13 +24,16 @@ public final class TraceabilityController implements FeatureController {
     private String selectedLot;
     private Scope scope;
     private boolean closed, updating;
-    private long catalogueRequest, detailRequest, discRequest;
+    private long catalogueRequest, detailRequest, discRequest, editRequest;
+    private LotConfigurationDialog editor;
+    private String afterChange;
 
     public TraceabilityController(TraceabilityView view, TraceabilityService service) {
         this.view = view;
         this.service = service;
         view.refresh.setOnAction(e -> refresh());
         view.reset.setOnAction(e -> reset());
+        view.change.setOnAction(e -> edit());
         view.article
                 .textProperty()
                 .addListener(
@@ -147,8 +152,8 @@ public final class TraceabilityController implements FeatureController {
                                 ? "Seleziona un lotto dall'elenco, ordinato dal più recente."
                                 : selected == null || selected.article() == null
                                         ? "Seleziona un articolo del lotto per consultarne i dati."
-                                        : "Dati storici in sola lettura. Seleziona un disco per la"
-                                              + " marcatura esatta.");
+                                        : "Dati registrati del lotto. Seleziona un disco per la"
+                                                + " marcatura esatta.");
         Scope next =
                 selected != null && selected.article() != null && selectedLot != null
                         ? matching.stream()
@@ -177,18 +182,23 @@ public final class TraceabilityController implements FeatureController {
                                                 scope = null;
                                                 view.message(
                                                         "Il lotto non è più disponibile. Aggiorna i"
-                                                            + " dati.");
+                                                                + " dati.");
                                                 return;
                                             }
                                             view.message(
-                                                    "Dati storici in sola lettura. Seleziona un"
-                                                        + " disco per la marcatura esatta.");
+                                                    "Dati registrati del lotto. Seleziona un"
+                                                            + " disco per la marcatura esatta.");
                                             view.show(next, data.get());
+                                            if (afterChange != null) {
+                                                view.message(afterChange);
+                                                afterChange = null;
+                                            }
                                         }));
     }
 
     private void invalidate() {
         scope = null;
+        ++editRequest;
         ++detailRequest;
         ++discRequest;
         view.clear();
@@ -212,16 +222,93 @@ public final class TraceabilityController implements FeatureController {
                                             if (data.isEmpty()) {
                                                 view.discMessage(
                                                         "Disco non disponibile in questo articolo e"
-                                                            + " lotto.");
+                                                                + " lotto.");
                                                 return;
                                             }
                                             view.showDisc(data.get());
                                         }));
     }
 
+    private void edit() {
+        if (scope == null || saving.get() || editor != null) return;
+        var selectedScope = scope;
+        long token = ++editRequest;
+        view.change.setDisable(true);
+        service.configuration(selectedScope)
+                .whenComplete(
+                        (selection, failure) ->
+                                Platform.runLater(
+                                        () -> {
+                                            if (closed || token != editRequest) return;
+                                            view.change.setDisable(false);
+                                            if (failure != null) {
+                                                view.message(error(failure));
+                                                return;
+                                            }
+                                            editor =
+                                                    new LotConfigurationDialog(
+                                                            view.getScene().getWindow(),
+                                                            selection,
+                                                            (specification, program) ->
+                                                                    apply(
+                                                                            selection,
+                                                                            specification,
+                                                                            program));
+                                            editor.setOnHidden(
+                                                    e -> {
+                                                        if (!saving.get()) editor = null;
+                                                    });
+                                            editor.show();
+                                        }));
+    }
+
+    private void apply(LotConfiguration.Selection selection, Long specification, Long program) {
+        if (editor == null || saving.get()) return;
+        var dialog = editor;
+        saving.set(true);
+        dialog.busy(true);
+        service.replace(selection, specification, program)
+                .whenComplete(
+                        (result, failure) ->
+                                Platform.runLater(
+                                        () -> {
+                                            saving.set(false);
+                                            if (closed) {
+                                                dialog.busy(false);
+                                                dialog.close();
+                                                editor = null;
+                                                return;
+                                            }
+                                            if (failure != null) {
+                                                dialog.failure(error(failure));
+                                                return;
+                                            }
+                                            dialog.busy(false);
+                                            dialog.close();
+                                            editor = null;
+                                            afterChange =
+                                                    "Configurazione aggiornata per "
+                                                            + result.discs()
+                                                            + " dischi. "
+                                                            + result.recalculated()
+                                                            + " dischi ricalcolati."
+                                                            + (result.claricomPending() == 0
+                                                                    ? ""
+                                                                    : " "
+                                                                            + result
+                                                                                    .claricomPending()
+                                                                            + " marcature pronte"
+                                                                            + " per la"
+                                                                            + " sincronizzazione"
+                                                                            + " con Claricom da"
+                                                                            + " Misurazioni.");
+                                            refresh();
+                                        }));
+    }
+
     private static String error(Throwable failure) {
         while (failure.getCause() != null) failure = failure.getCause();
-        return "Impossibile leggere la tracciabilità: "
+        return "Operazione di tracciabilità non riuscita: "
                 + Objects.requireNonNullElse(failure.getMessage(), "errore di lettura");
     }
 
@@ -232,12 +319,14 @@ public final class TraceabilityController implements FeatureController {
 
     @Override
     public boolean canLeave() {
-        return true;
+        return !saving.get();
     }
 
     @Override
     public void dispose() {
         closed = true;
+        ++editRequest;
+        if (editor != null && !saving.get()) editor.close();
         ++catalogueRequest;
         ++detailRequest;
         ++discRequest;

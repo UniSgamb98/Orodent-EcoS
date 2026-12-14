@@ -334,7 +334,10 @@ public final class DiscTraceability {
                                 "riferimento", "PR-" + String.format(Locale.ROOT, "%06d", plan));
                         String raw = r.getString(1);
                         try {
-                            saved.add("piano_conservato", JsonParser.parseString(raw));
+                            saved.add(
+                                    "piano_conservato",
+                                    currentPlanReferences(
+                                            c, scope, plan, article, JsonParser.parseString(raw)));
                         } catch (JsonParseException invalid) {
                             saved.addProperty("contenuto_originale", raw);
                         }
@@ -374,6 +377,66 @@ public final class DiscTraceability {
                         number,
                         disc,
                         measurements));
+    }
+
+    /**
+     * A shared production plan stays archived; its lot view presents this lot's current references.
+     */
+    private static JsonElement currentPlanReferences(
+            Connection c, long scope, long plan, String article, JsonElement value)
+            throws SQLException {
+        if (!value.isJsonObject()) return value;
+        var data = value.getAsJsonObject();
+        if (!data.has("formats") || !data.get("formats").isJsonArray()) return value;
+        Long specification = null;
+        try (var q =
+                c.prepareStatement(
+                        "SELECT DISTINCT d.specifica_prodotto_id FROM TON.DISCHI_PRODOTTI d JOIN"
+                            + " TON.ARTICOLO_LOTTO_DISCHI n ON n.disco_id=d.disco_id WHERE"
+                            + " n.lotto_articolo_id=? AND d.piano_id=?")) {
+            q.setLong(1, scope);
+            q.setLong(2, plan);
+            try (var r = q.executeQuery()) {
+                if (!r.next()) return value;
+                specification = (Long) r.getObject(1);
+                if (specification == null || r.next()) return value;
+            }
+        }
+        try (var q =
+                c.prepareStatement(
+                        "SELECT"
+                            + " p.numero_versione,p.composizione_id,comp.numero_versione,p.modello_id,m.numero_versione,m.codice,p.etichetta_modello_id,e.codice,e.numero_versione"
+                            + " FROM TON.CONFIGURAZIONI_PRODOTTO p LEFT JOIN TON.COMPOSIZIONI comp"
+                            + " ON comp.composizione_id=p.composizione_id LEFT JOIN"
+                            + " TON.MODELLI_DISCO m ON m.modello_id=p.modello_id LEFT JOIN"
+                            + " TON.MODELLI_DOCUMENTO e ON"
+                            + " e.modello_documento_id=p.etichetta_modello_id WHERE"
+                            + " p.configurazione_id=?")) {
+            q.setLong(1, specification);
+            try (var r = q.executeQuery()) {
+                if (!r.next()) return value;
+                for (var format : data.getAsJsonArray("formats")) {
+                    if (!format.isJsonObject()) continue;
+                    var row = format.getAsJsonObject();
+                    if (!row.has("article") || !row.get("article").isJsonObject()) continue;
+                    var identity = row.getAsJsonObject("article");
+                    if (!identity.has("code")
+                            || !article.equals(identity.get("code").getAsString())) continue;
+                    identity.addProperty("specificationId", specification);
+                    identity.addProperty("specificationVersion", r.getInt(1));
+                    identity.addProperty("compositionId", (Number) r.getObject(2));
+                    identity.addProperty("compositionVersion", (Number) r.getObject(3));
+                    identity.addProperty("modelId", (Number) r.getObject(4));
+                    identity.addProperty("modelVersion", (Number) r.getObject(5));
+                    identity.addProperty("modelCode", r.getString(6));
+                    identity.addProperty("labelTemplateId", (Number) r.getObject(7));
+                    identity.addProperty(
+                            "labelTemplateLabel",
+                            r.getString(8) == null ? null : r.getString(8) + " · v" + r.getInt(9));
+                }
+            }
+        }
+        return data;
     }
 
     private static JsonObject facts(Connection c, long disc) throws SQLException {

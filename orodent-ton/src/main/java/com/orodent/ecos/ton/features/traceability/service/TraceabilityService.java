@@ -42,6 +42,20 @@ public final class TraceabilityService {
         return read(c -> DiscTraceability.lookupDisc(c, scope.article(), scope.lot(), discId));
     }
 
+    public CompletableFuture<LotConfiguration.Selection> configuration(
+            TraceabilityBrowser.Scope scope) {
+        return read(c -> LotConfiguration.options(c, scope.id()));
+    }
+
+    public CompletableFuture<LotConfiguration.Result> replace(
+            LotConfiguration.Selection expected, Long specification, Long program) {
+        return CompletableFuture.supplyAsync(
+                () ->
+                        db.withTransaction(
+                                c -> LotConfiguration.apply(c, expected, specification, program)),
+                workers);
+    }
+
     private <T> CompletableFuture<T> read(ConnectionProvider.ConnectionWork<T> work) {
         return CompletableFuture.supplyAsync(
                 () ->

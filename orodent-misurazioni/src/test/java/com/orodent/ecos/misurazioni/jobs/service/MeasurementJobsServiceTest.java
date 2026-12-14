@@ -110,6 +110,130 @@ class MeasurementJobsServiceTest {
     }
 
     @Test
+    void replacedLotSpecificationFeedsLabelsAndKeepsTheEffectiveProgramScopedToThatArticle() {
+        var selectedKey = new Key(1, 1, 1);
+        var otherKey = new Key(1, 1, 2);
+        var ids =
+                db.withTransaction(
+                        c -> {
+                            var source = com.orodent.ecos.database.ProductVersions.load(c, 1);
+                            var target =
+                                    com.orodent.ecos.database.ProductVersions.create(
+                                            c, 1, 1L, source.metadata());
+                            long label;
+                            try (var q =
+                                    c.prepareStatement(
+                                            "INSERT INTO"
+                                                + " TON.MODELLI_DOCUMENTO(codice,numero_versione,tipo,nome,contenuto_modello,stato,approvato_il)"
+                                                + " VALUES ('RETRO',1,'ETICHETTA','Etichetta"
+                                                + " corretta','{}','APPROVATA',CURRENT_TIMESTAMP)",
+                                            Statement.RETURN_GENERATED_KEYS)) {
+                                q.executeUpdate();
+                                try (var r = q.getGeneratedKeys()) {
+                                    r.next();
+                                    label = r.getLong(1);
+                                }
+                            }
+                            try (var q = c.createStatement()) {
+                                q.executeUpdate(
+                                        "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES"
+                                                + " (1,1,'Strato'),(2,1,'Strato')");
+                                q.executeUpdate("INSERT INTO TON.MODELLO_STRATI VALUES (1,1,100)");
+                                q.executeUpdate(
+                                        "UPDATE TON.CONFIGURAZIONI_PRODOTTO SET"
+                                            + " stato='APPROVATA',approvato_il=CURRENT_TIMESTAMP,linea_id=1,linea_revisione=1,prodotto_revisione=1,etichetta_modello_id="
+                                                + label
+                                                + " WHERE configurazione_id="
+                                                + target.id());
+                                q.executeUpdate(
+                                        "INSERT INTO TON.PROGRAMMI_FAMIGLIE(codice) VALUES"
+                                                + " ('ALT')");
+                                q.executeUpdate(
+                                        "INSERT INTO"
+                                            + " TON.PROGRAMMI_COTTURA(famiglia_id,codice,numero_versione,nome,stato,approvato_il)"
+                                            + " VALUES"
+                                            + " (2,'ALT',1,'Alternativo','APPROVATA',CURRENT_TIMESTAMP)");
+                                q.executeUpdate(
+                                        "INSERT INTO TON.PROGRAMMA_PASSI VALUES (2,1,1000,3000,0)");
+                            }
+                            new com.orodent.ecos.database.TechnicalApprovals(c)
+                                    .approve(
+                                            com.orodent.ecos.database.TechnicalEntity.PRODUCT,
+                                            target.id());
+                            long scope;
+                            try (var q = c.createStatement();
+                                    var r =
+                                            q.executeQuery(
+                                                    "SELECT lotto_articolo_id FROM"
+                                                            + " TON.LOTTO_ARTICOLI WHERE"
+                                                            + " articolo_codice='ZR9814MSTA1' AND"
+                                                            + " lotto_codice='L-01'")) {
+                                r.next();
+                                scope = r.getLong(1);
+                            }
+                            var baseline =
+                                    com.orodent.ecos.database.LotConfiguration.options(c, scope);
+                            assertTrue(
+                                    baseline.specifications().stream()
+                                            .anyMatch(v -> v.id() == target.id()));
+                            com.orodent.ecos.database.LotConfiguration.apply(
+                                    c, baseline, target.id(), 2L);
+                            return new long[] {target.id(), label};
+                        });
+        db.withConnection(
+                c -> {
+                    var jobs =
+                            new com.orodent.ecos.misurazioni.jobs.repository
+                                            .MeasurementJobsRepository(c)
+                                    .list(java.time.LocalDate.of(2026, 12, 10));
+                    var selected =
+                            jobs.stream()
+                                    .filter(j -> j.key().equals(selectedKey))
+                                    .findFirst()
+                                    .orElseThrow();
+                    var other =
+                            jobs.stream()
+                                    .filter(j -> j.key().equals(otherKey))
+                                    .findFirst()
+                                    .orElseThrow();
+                    assertEquals(java.time.LocalDate.of(2026, 11, 27), selected.finished());
+                    assertEquals(java.time.LocalDate.of(2026, 11, 25), other.finished());
+                    var labels =
+                            new com.orodent.ecos.misurazioni.labels.repository.LabelRepository(c);
+                    var changed = labels.source(selectedKey, java.time.LocalDate.of(2026, 12, 10));
+                    assertEquals(ids[1], changed.assignedTemplate());
+                    assertEquals("09506000134352", changed.gtin());
+                    assertNull(
+                            labels.source(otherKey, java.time.LocalDate.of(2026, 12, 10))
+                                    .assignedTemplate());
+                    return null;
+                });
+    }
+
+    @Test
+    void resendCanWithdrawPreviouslyExportedTextWhenTheNewConfigurationHasNoMarking()
+            throws Exception {
+        var export = exports(new ExportClock());
+        assignMarking();
+        var key = new Key(1, 1, 1);
+        complete(service.load(key).join());
+        export.flush().join();
+        assertEquals(3, catalogue().size());
+        db.withTransaction(
+                c -> {
+                    try (var q = c.createStatement()) {
+                        q.executeUpdate(
+                                "UPDATE TON.DISCO_ELABORAZIONI SET marcatura=NULL WHERE disco_id IN"
+                                    + " (1,2,3)");
+                        q.executeUpdate("UPDATE TON.CLARICOM_RIGHE SET stato='RITIRA'");
+                    }
+                    return null;
+                });
+        assertEquals(0, export.send(key, null).join());
+        assertTrue(catalogue().isEmpty());
+    }
+
+    @Test
     void claricomKeepsOtherLotsAndExportsExactImmutableMarkingsAsRealXls() throws Exception {
         assignMarking();
         var clock = new ExportClock();
@@ -456,7 +580,7 @@ class MeasurementJobsServiceTest {
                         q.executeUpdate("DELETE FROM TON.ARTICOLO_LOTTO_DISCHI WHERE disco_id=6");
                         q.executeUpdate(
                                 "UPDATE TON.CARICO_DISCHI SET ciclo_id=1,lotto_id=1 WHERE"
-                                    + " disco_id=6");
+                                        + " disco_id=6");
                         q.executeUpdate(
                                 "INSERT INTO"
                                     + " TON.ARTICOLO_LOTTO_DISCHI(disco_id,lotto_articolo_id,numero_disco,origine)"

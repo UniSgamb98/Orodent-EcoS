@@ -19,13 +19,15 @@ SELECT d.*,c.ciclo_id,c.data_prevista,c.terminato_il,c.programma_id,c.forno_codi
        l.codice AS lotto,COALESCE(ph.descrizione,d.prodotto_codice) AS prodotto_nome,
        COALESCE(lh.nome,d.linea_codice) AS linea_nome,
        COALESCE(m.calcolo_versione_id,cp.calcolo_versione_id) AS regola_versione,
-       m.numero_revisione,m.micrometro,m.bilancia,ns.numero_disco,cr.stato AS claricom_stato
+       m.numero_revisione,m.micrometro,m.bilancia,ns.numero_disco,cr.stato AS claricom_stato,ns.lotto_articolo_id,trace_scope.dati_comuni AS lotto_dati,ph.descrizione AS nome_storico,lh.nome AS linea_storica,plan.contenuto_piano AS piano_conservato
 FROM TON.DISCHI_PRODOTTI d
 JOIN TON.CARICO_DISCHI a ON a.disco_id=d.disco_id
 JOIN TON.CICLI_COTTURA c ON c.ciclo_id=a.ciclo_id
 JOIN TON.LOTTI_COTTURA l ON l.lotto_id=a.lotto_id
 JOIN TON.PRODOTTI p ON p.prodotto_id=d.prodotto_id
 LEFT JOIN TON.ARTICOLO_LOTTO_DISCHI ns ON ns.disco_id=d.disco_id
+LEFT JOIN TON.LOTTO_ARTICOLI trace_scope ON trace_scope.lotto_articolo_id=ns.lotto_articolo_id
+LEFT JOIN TON.PIANI_PRODUZIONE plan ON plan.piano_id=d.piano_id
 LEFT JOIN TON.LINEE li ON li.codice=d.linea_codice
 LEFT JOIN TON.CONFIGURAZIONI_PRODOTTO cp ON cp.configurazione_id=d.specifica_prodotto_id
 LEFT JOIN TON.PRODOTTI_REVISIONI ph ON ph.prodotto_id=d.prodotto_id AND ph.numero_revisione=cp.prodotto_revisione
@@ -162,6 +164,7 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                                         + " TON.PROGRAMMA_PASSI GROUP BY programma_id")) {
             while (r.next()) durations.put(r.getLong(1), r.getLong(2));
         }
+        var effectivePrograms = new HashMap<String, Long>();
         var groups = new LinkedHashMap<Key, List<Reading>>();
         var headers = new LinkedHashMap<Key, Job>();
         try (var q =
@@ -199,7 +202,22 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                                             (Integer) r.getObject("numero_disco"),
                                             "MARCATO".equals(r.getString("claricom_stato"))));
                     if (!headers.containsKey(identity)) {
-                        Long minutes = durations.get(r.getLong("programma_id"));
+                        long program = r.getLong("programma_id");
+                        Long scopeId = (Long) r.getObject("lotto_articolo_id");
+                        if (scopeId != null) {
+                            String token = scopeId + ":" + r.getLong("ciclo_id");
+                            Long known = effectivePrograms.get(token);
+                            if (known == null) {
+                                known =
+                                        com.orodent.ecos.database.LotConfiguration.program(
+                                                r.getString("lotto_dati"),
+                                                r.getLong("ciclo_id"),
+                                                program);
+                                effectivePrograms.put(token, known);
+                            }
+                            program = known;
+                        }
+                        Long minutes = durations.get(program);
                         LocalDate end =
                                 r.getTimestamp("terminato_il") != null
                                         ? r.getTimestamp("terminato_il")
@@ -210,13 +228,34 @@ WHERE c.caricato_il IS NOT NULL AND c.stato<>'ANNULLATA'
                                                 : r.getDate("data_prevista")
                                                         .toLocalDate()
                                                         .plusDays((minutes + 1439) / 1440);
+                        String productName = r.getString("prodotto_nome"),
+                                lineName = r.getString("linea_nome");
+                        if (r.getString("nome_storico") == null
+                                || r.getString("linea_storica") == null) {
+                            var data =
+                                    com.google.gson.JsonParser.parseString(
+                                            r.getString("piano_conservato"));
+                            if (data.isJsonObject()
+                                    && data.getAsJsonObject().has("product")
+                                    && data.getAsJsonObject().get("product").isJsonObject()) {
+                                var product = data.getAsJsonObject().getAsJsonObject("product");
+                                if (r.getString("nome_storico") == null
+                                        && product.has("name")
+                                        && !product.get("name").isJsonNull())
+                                    productName = product.get("name").getAsString();
+                                if (r.getString("linea_storica") == null
+                                        && product.has("lineName")
+                                        && !product.get("lineName").isJsonNull())
+                                    lineName = product.get("lineName").getAsString();
+                            }
+                        }
                         headers.put(
                                 identity,
                                 new Job(
                                         identity,
                                         r.getString("prodotto_codice"),
-                                        r.getString("prodotto_nome"),
-                                        r.getString("linea_nome"),
+                                        productName,
+                                        lineName,
                                         r.getString("articolo_codice"),
                                         r.getBigDecimal("diametro_mm"),
                                         r.getBigDecimal("altezza_mm"),

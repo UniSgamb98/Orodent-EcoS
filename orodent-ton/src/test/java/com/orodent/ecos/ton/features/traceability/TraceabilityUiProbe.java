@@ -36,6 +36,7 @@ public final class TraceabilityUiProbe {
 
     void run() throws Exception {
         try (var fixture = new TraceabilityFixture()) {
+            var changes = new LotConfigurationFixture(fixture);
             Platform.startup(() -> {});
             Platform.setImplicitExit(false);
             fx(
@@ -183,6 +184,7 @@ public final class TraceabilityUiProbe {
             read();
             read();
             await(() -> view.discs.getItems().size() == 32);
+            verifyConfigurationChange(changes);
             // Disposal prevents an already scheduled catalogue result from resurrecting the screen.
             fx(
                     () -> {
@@ -202,6 +204,116 @@ public final class TraceabilityUiProbe {
         } finally {
             Platform.exit();
         }
+    }
+
+    void verifyConfigurationChange(LotConfigurationFixture changes) throws Exception {
+        fx(
+                () -> {
+                    selectArticle("ZR9814MSTA4");
+                    return null;
+                });
+        read();
+        await(() -> view.discs.getItems().size() == 16);
+        fx(
+                () -> {
+                    assertFalse(view.change.isDisabled());
+                    view.change.fire();
+                    return null;
+                });
+        read();
+        fx(
+                () -> {
+                    var dialog = changeDialog();
+                    assertNotNull(dialog);
+                    var spec =
+                            (ComboBox<com.orodent.ecos.database.LotConfiguration.Choice>)
+                                    dialog.lookup("#ton-trace-change-specification");
+                    spec.getSelectionModel()
+                            .select(
+                                    spec.getItems().stream()
+                                            .filter(c -> c.id() == changes.replacement)
+                                            .findFirst()
+                                            .orElseThrow());
+                    assertFalse(dialog.lookup("#ton-trace-change-warnings").isVisible());
+                    var program =
+                            (ComboBox<com.orodent.ecos.database.LotConfiguration.Choice>)
+                                    dialog.lookup("#ton-trace-change-program");
+                    program.getSelectionModel()
+                            .select(
+                                    program.getItems().stream()
+                                            .filter(c -> c.id() == changes.program)
+                                            .findFirst()
+                                            .orElseThrow());
+                    assertTrue(
+                            ((Label) dialog.lookup("#ton-trace-change-warnings"))
+                                    .getText()
+                                    .contains("sinterizzazione"));
+                    assertTrue(
+                            ((Label) dialog.lookup("#ton-trace-change-preview"))
+                                    .getText()
+                                    .contains("Marcatura"));
+                    dialog.applyCss();
+                    dialog.layout();
+                    var warningBounds =
+                            dialog.lookup("#ton-trace-change-warnings")
+                                    .localToScene(
+                                            dialog.lookup("#ton-trace-change-warnings")
+                                                    .getBoundsInLocal());
+                    var applyBounds =
+                            dialog.lookup("#ton-trace-change-apply")
+                                    .localToScene(
+                                            dialog.lookup("#ton-trace-change-apply")
+                                                    .getBoundsInLocal());
+                    assertTrue(
+                            warningBounds.getMinY() > 0
+                                    && warningBounds.getMaxY() < applyBounds.getMinY());
+                    var shot = dialog.getScene().snapshot(null);
+                    var preview =
+                            new java.awt.image.BufferedImage(
+                                    (int) shot.getWidth(),
+                                    (int) shot.getHeight(),
+                                    java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                    for (int y = 0; y < preview.getHeight(); y++)
+                        for (int x = 0; x < preview.getWidth(); x++)
+                            preview.setRGB(x, y, shot.getPixelReader().getArgb(x, y));
+                    javax.imageio.ImageIO.write(
+                            preview,
+                            "png",
+                            Path.of("target/traceability-configuration-dialog.png").toFile());
+                    ((Button) dialog.lookup("#ton-trace-change-apply")).fire();
+                    assertTrue(controller.savingProperty().get());
+                    assertFalse(controller.canLeave());
+                    assertTrue(dialog.lookup("#ton-trace-change-apply").isDisabled());
+                    return null;
+                });
+        read();
+        read();
+        read();
+        await(() -> view.discs.getItems().size() == 16 && !controller.savingProperty().get());
+        fx(
+                () -> {
+                    assertTrue(controller.canLeave());
+                    assertNull(changeDialog());
+                    assertTrue(
+                            ((Label) view.lookup("#ton-trace-title"))
+                                    .getText()
+                                    .contains("Thor A4"));
+                    var details = (TitledPane) view.lookup("#ton-trace-lot-rules");
+                    details.setExpanded(true);
+                    assertTrue(labels().contains("RETRO"));
+                    details.setExpanded(false);
+                    screenshot("target/traceability-configuration-updated.png");
+                    return null;
+                });
+    }
+
+    javafx.scene.Parent changeDialog() {
+        for (var window : javafx.stage.Window.getWindows())
+            if (window.getScene() != null) {
+                var node = window.getScene().lookup("#ton-trace-change-dialog");
+                if (node instanceof javafx.scene.Parent parent && window.isShowing()) return parent;
+            }
+        return null;
     }
 
     void verifyLotSheet() throws Exception {
@@ -326,7 +438,7 @@ public final class TraceabilityUiProbe {
         second.getAsJsonObject("caratteristiche")
                 .getAsJsonObject("prodotto")
                 .getAsJsonObject("record")
-                .addProperty("NUMERO_VERSIONE", 2);
+                .addProperty("NUMERO_VERSIONE", 999);
         var combined = new com.google.gson.JsonObject();
         var variants = new com.google.gson.JsonArray();
         variants.add(first);
@@ -355,12 +467,12 @@ public final class TraceabilityUiProbe {
         view.applyCss();
         view.layout();
         assertEquals("02/12/2026", ((Label) view.lookup("#ton-trace-lot-produced")).getText());
-        assertTrue(labels().contains("v2 · r1"));
+        assertTrue(labels().contains("v999 · r1"));
         picker.getSelectionModel().select(0);
         view.applyCss();
         view.layout();
         assertEquals("19/11/2026", ((Label) view.lookup("#ton-trace-lot-produced")).getText());
-        assertFalse(labels().contains("v2 · r1"));
+        assertFalse(labels().contains("v999 · r1"));
     }
 
     void selectArticle(String article) {

@@ -133,13 +133,23 @@ public final class ClaricomService {
                             db.withTransaction(
                                     c -> {
                                         TechnicalApprovals.lock(c);
-                                        int n =
-                                                stage(
-                                                        c,
-                                                        new MeasurementJobsRepository(c)
-                                                                .load(key, LocalDate.now(clock)),
-                                                        operator);
-                                        if (n == 0)
+                                        var detail =
+                                                new MeasurementJobsRepository(c)
+                                                        .load(key, LocalDate.now(clock));
+                                        int n = stage(c, detail, operator);
+                                        var discIds = new HashSet<Long>();
+                                        detail.job()
+                                                .readings()
+                                                .forEach(r -> discIds.add(r.discId()));
+                                        boolean withdrawal =
+                                                entries(c).values().stream()
+                                                        .anyMatch(
+                                                                e ->
+                                                                        discIds.contains(e.disc())
+                                                                                && e.state()
+                                                                                        .equals(
+                                                                                                "RITIRA"));
+                                        if (n == 0 && !withdrawal)
                                             throw new IllegalArgumentException(
                                                     "Nessuna marcatura disponibile: completa le"
                                                         + " misure e verifica la marcatura nella"

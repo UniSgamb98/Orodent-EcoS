@@ -53,10 +53,11 @@ SELECT l.lotto_articolo_id,l.articolo_codice,l.lotto_codice,d.linea_codice,
          JOIN TON.ESECUZIONI_PIANO e ON e.esecuzione_id=d2.esecuzione_id
          WHERE n2.lotto_articolo_id=l.lotto_articolo_id) AS data_produzione,
        (SELECT COUNT(*) FROM TON.ARTICOLO_LOTTO_DISCHI n3
-         WHERE n3.lotto_articolo_id=l.lotto_articolo_id) AS numero_dischi
+         WHERE n3.lotto_articolo_id=l.lotto_articolo_id) AS numero_dischi,pp.contenuto_piano AS piano_conservato,ph.descrizione AS nome_storico,lh.nome AS linea_storica
 FROM TON.LOTTO_ARTICOLI l
 JOIN TON.ARTICOLO_LOTTO_DISCHI n ON n.lotto_articolo_id=l.lotto_articolo_id
 JOIN TON.DISCHI_PRODOTTI d ON d.disco_id=n.disco_id
+LEFT JOIN TON.PIANI_PRODUZIONE pp ON pp.piano_id=d.piano_id
 LEFT JOIN TON.CONFIGURAZIONI_PRODOTTO cp ON cp.configurazione_id=d.specifica_prodotto_id
 LEFT JOIN TON.PRODOTTI_REVISIONI ph
   ON ph.prodotto_id=d.prodotto_id AND ph.numero_revisione=cp.prodotto_revisione
@@ -68,15 +69,33 @@ ORDER BY data_produzione DESC,l.lotto_codice,l.articolo_codice
 """)) {
             while (r.next()) {
                 var date = r.getDate("data_produzione");
+                String productName = r.getString(7), lineName = r.getString(5);
+                if (r.getString("nome_storico") == null || r.getString("linea_storica") == null) {
+                    var data =
+                            com.google.gson.JsonParser.parseString(r.getString("piano_conservato"));
+                    if (data.isJsonObject()
+                            && data.getAsJsonObject().has("product")
+                            && data.getAsJsonObject().get("product").isJsonObject()) {
+                        var product = data.getAsJsonObject().getAsJsonObject("product");
+                        if (r.getString("nome_storico") == null
+                                && product.has("name")
+                                && !product.get("name").isJsonNull())
+                            productName = product.get("name").getAsString();
+                        if (r.getString("linea_storica") == null
+                                && product.has("lineName")
+                                && !product.get("lineName").isJsonNull())
+                            lineName = product.get("lineName").getAsString();
+                    }
+                }
                 result.add(
                         new Scope(
                                 r.getLong(1),
                                 r.getString(2),
                                 r.getString(3),
                                 r.getString(4),
-                                r.getString(5),
+                                lineName,
                                 r.getString(6),
-                                r.getString(7),
+                                productName,
                                 r.getBigDecimal(8),
                                 r.getBigDecimal(9),
                                 date == null ? null : date.toLocalDate(),

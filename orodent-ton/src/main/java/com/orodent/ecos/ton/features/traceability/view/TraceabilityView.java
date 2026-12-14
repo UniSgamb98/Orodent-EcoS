@@ -24,6 +24,8 @@ public final class TraceabilityView extends VBox {
                     TechnicalUi.input("ton-trace-article", "Linea, prodotto, articolo o formato…"),
             lot = TechnicalUi.input("ton-trace-lot", "Cerca lotto…"),
             number = TechnicalUi.input("ton-trace-number", "Cerca numero disco · facoltativo…");
+    public final Button change =
+            TechnicalUi.button("Cambia configurazione", "ton-trace-change", false);
     public final Button reset = TechnicalUi.button("Azzera filtri", "ton-trace-reset", false),
             refresh = TechnicalUi.button("Aggiorna dati", "ton-trace-refresh", false);
     public final TreeView<Selection> products = new TreeView<>();
@@ -225,7 +227,13 @@ public final class TraceabilityView extends VBox {
         tabs.setId("ton-trace-tabs");
         tabs.getStyleClass().add("ton-editor-tabs");
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        var detail = new VBox(10, title, subtitle, tabs);
+        var headingGap = new Region();
+        HBox.setHgrow(headingGap, Priority.ALWAYS);
+        change.setMinWidth(Region.USE_PREF_SIZE);
+        change.setDisable(true);
+        var heading = new HBox(10, title, headingGap, change);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        var detail = new VBox(10, heading, subtitle, tabs);
         detail.getStyleClass().add("trace-panel");
         detail.setMinWidth(340);
         VBox.setVgrow(tabs, Priority.ALWAYS);
@@ -350,6 +358,7 @@ public final class TraceabilityView extends VBox {
     }
 
     public void clear() {
+        change.setDisable(true);
         common.clear();
         allDiscs = List.of();
         discs.getItems().clear();
@@ -375,6 +384,7 @@ public final class TraceabilityView extends VBox {
         allDiscs = detail.discs();
         filterDiscs();
         discTab.setDisable(false);
+        change.setDisable(false);
         if (!detail.facts().homogeneous())
             message(
                     "Lotto storico con configurazioni differenti: consulta tutte le varianti"
