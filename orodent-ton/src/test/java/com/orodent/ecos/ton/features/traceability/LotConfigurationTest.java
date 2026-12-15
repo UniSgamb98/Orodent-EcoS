@@ -222,6 +222,93 @@ class LotConfigurationTest {
     }
 
     @Test
+    void historicalLotReplacementAllowsRetiredPartsWithoutReapplyingCatalogueAvailability()
+            throws Exception {
+        try (var f = new LotConfigurationFixture()) {
+            f.source.db.withTransaction(
+                    c -> {
+                        try (var q = c.createStatement()) {
+                            q.executeUpdate("UPDATE TON.COMPOSIZIONI SET stato='RITIRATA'");
+                            q.executeUpdate("UPDATE TON.MODELLI_DISCO SET stato='RITIRATA'");
+                            q.executeUpdate("UPDATE TON.POLVERI SET attivo=FALSE");
+                        }
+                        return null;
+                    });
+            // A new approval must reject the archived powder; a historical lot keeps its
+            // references.
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () ->
+                            f.source.db.withConnection(
+                                    c -> {
+                                        TechnicalRules.requireProductionRecipe(c, 1, 1);
+                                        return null;
+                                    }));
+            var before = f.selection();
+            assertTrue(before.specifications().stream().anyMatch(v -> v.id() == f.replacement));
+            assertEquals(1, f.apply(before, f.replacement, null).recalculated());
+        }
+    }
+
+    @Test
+    void aLateClaricomFailureRollsBackConfigurationAndRecalculatedReadingsTogether()
+            throws Exception {
+        try (var f = new LotConfigurationFixture()) {
+            f.source.db.withTransaction(
+                    c -> {
+                        try (var q = c.createStatement()) {
+                            q.executeUpdate(
+                                    "INSERT INTO TON.CLARICOM_RIGHE"
+                                        + "(codice,disco_id,misura_revisione,riferimento_ciff,marcatura,stato,inviato_il)"
+                                        + " VALUES ('ROLLBACK',"
+                                            + f.source.first
+                                            + ",2,'CIFF','MARCATURA SALVATA"
+                                            + " r2','PRESENTE',CURRENT_TIMESTAMP)");
+                            q.executeUpdate(
+                                    "ALTER TABLE TON.CLARICOM_RIGHE ADD CONSTRAINT"
+                                            + " ck_test_queue_reject CHECK (stato<>'INVIA')");
+                        }
+                        return null;
+                    });
+            var before = f.selection();
+            var raw = rawReadings(f);
+            var elaborations =
+                    rows(
+                            f,
+                            "SELECT * FROM TON.DISCO_ELABORAZIONI ORDER BY"
+                                    + " disco_id,misura_revisione");
+            var discReferences =
+                    rows(
+                            f,
+                            "SELECT disco_id,specifica_prodotto_id FROM TON.DISCHI_PRODOTTI ORDER"
+                                    + " BY disco_id");
+            var queue = rows(f, "SELECT * FROM TON.CLARICOM_RIGHE ORDER BY codice");
+
+            var failure =
+                    assertThrows(
+                            RuntimeException.class,
+                            () -> f.apply(before, f.replacement, f.program));
+            assertInstanceOf(SQLException.class, failure.getCause());
+            assertEquals("23513", ((SQLException) failure.getCause()).getSQLState());
+            assertEquals(before, f.selection());
+            assertEquals(raw, rawReadings(f));
+            assertEquals(
+                    elaborations,
+                    rows(
+                            f,
+                            "SELECT * FROM TON.DISCO_ELABORAZIONI ORDER BY"
+                                    + " disco_id,misura_revisione"));
+            assertEquals(
+                    discReferences,
+                    rows(
+                            f,
+                            "SELECT disco_id,specifica_prodotto_id FROM TON.DISCHI_PRODOTTI ORDER"
+                                    + " BY disco_id"));
+            assertEquals(queue, rows(f, "SELECT * FROM TON.CLARICOM_RIGHE ORDER BY codice"));
+        }
+    }
+
+    @Test
     void explicitCompositionAndModelReplacementsShowBothWarnings() throws Exception {
         try (var f = new LotConfigurationFixture()) {
             f.source.db.withTransaction(
@@ -248,8 +335,8 @@ class LotConfigurationTest {
                                         + " FROM TON.MODELLI_DISCO WHERE modello_id=1");
                             q.executeUpdate(
                                     "INSERT INTO TON.MODELLO_STRATI SELECT"
-                                        + " 2,numero_strato,percentuale_altezza FROM"
-                                        + " TON.MODELLO_STRATI WHERE modello_id=1");
+                                            + " 2,numero_strato,percentuale_altezza FROM"
+                                            + " TON.MODELLO_STRATI WHERE modello_id=1");
                             q.executeUpdate(
                                     "INSERT INTO"
                                         + " TON.MODELLO_DIAMETRI(modello_id,diametro_articolo_mm,grammi_per_mm,stampo_id,stampo_revisione,codice,nome,diametro_mm,stampo_versione_id)"
@@ -275,20 +362,23 @@ class LotConfigurationTest {
     }
 
     private static List<String> rawReadings(LotConfigurationFixture f) {
+        return rows(
+                f,
+                "SELECT"
+                    + " disco_id,numero_revisione,micrometro,bilancia,registrato_il,operatore_id,operatore_nome"
+                    + " FROM TON.DISCO_MISURE_REVISIONI ORDER BY disco_id,numero_revisione");
+    }
+
+    private static List<String> rows(LotConfigurationFixture f, String sql) {
         return f.source.db.withConnection(
                 c -> {
                     var saved = new ArrayList<String>();
                     try (var q = c.createStatement();
-                            var r =
-                                    q.executeQuery(
-                                            "SELECT"
-                                                + " disco_id,numero_revisione,micrometro,bilancia,registrato_il,operatore_id,operatore_nome"
-                                                + " FROM TON.DISCO_MISURE_REVISIONI ORDER BY"
-                                                + " disco_id,numero_revisione")) {
+                            var r = q.executeQuery(sql)) {
                         while (r.next()) {
                             var line = new ArrayList<String>();
-                            for (int i = 1; i <= 7; i++)
-                                line.add(Objects.toString(r.getObject(i), ""));
+                            for (int i = 1; i <= r.getMetaData().getColumnCount(); i++)
+                                line.add(Objects.toString(r.getString(i), ""));
                             saved.add(String.join("|", line));
                         }
                     }

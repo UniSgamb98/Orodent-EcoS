@@ -6,7 +6,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Pure aggregation over a bounded snapshot; grouping and details never need another database read. */
+/** Pure aggregation over supplied rows. The service chooses overview or full group history. */
 public final class ProductAnalysisCalculator {
     private final ProductCodeParser parser = new ProductCodeParser();
     private final ProductTotalsCalculator totals = new ProductTotalsCalculator();

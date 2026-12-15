@@ -40,6 +40,8 @@ public final class SchedaClienteController {
                                         fresatori = view.fresatoriChanged(),
                                         materiali = view.materialiChanged();
                                 tasks.run(
+                                        "CRM salva scheda cliente",
+                                        "cliente=" + id,
                                         () ->
                                                 service.saveWorkspace(
                                                         draft, forni, fresatori, materiali),
@@ -82,6 +84,8 @@ public final class SchedaClienteController {
 
     private void load() {
         tasks.run(
+                "CRM carica scheda cliente",
+                "cliente=" + id,
                 () ->
                         new Initial(
                                 service.loadProfile(id),

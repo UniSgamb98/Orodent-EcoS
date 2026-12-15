@@ -51,6 +51,7 @@ public final class HeadlessScenario {
             BigDecimal expected = new BigDecimal(dataset.getProperty("expected.lastYear.netRevenue"));
             int year = settings.lastYear();
             int timeout = settings.timeoutSeconds();
+            var productPage = new java.util.concurrent.atomic.AtomicReference<com.orodent.ecos.statistiche.features.sales.products.model.ProductOverview>();
             var operations = new LinkedHashMap<String, Callable<?>>();
             operations.put("dashboard", () -> {
                 var data = dashboard.load(year, null, null).get(timeout, TimeUnit.SECONDS);
@@ -71,6 +72,13 @@ public final class HeadlessScenario {
             operations.put("products.overview", () -> {
                 var data = products.load(year, ProductGrouping.FAMILY).get(timeout, TimeUnit.SECONDS);
                 check(!data.snapshot().sales().isEmpty(), "Analisi prodotti vuota sul dataset generato");
+                productPage.set(data);
+                return data;
+            });
+            operations.put("products.detail", () -> {
+                var page = productPage.get();
+                var data = products.detail(page.snapshot(), page.groups().getFirst()).get(timeout, TimeUnit.SECONDS);
+                check(!data.customers().isEmpty(), "Dettaglio prodotti vuoto sul dataset generato");
                 return data;
             });
             operations.put("discounts", () -> analysis.loadDiscounts(year).get(timeout, TimeUnit.SECONDS));

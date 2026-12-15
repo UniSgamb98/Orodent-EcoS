@@ -42,11 +42,7 @@ public final class MeasurementJobsController implements ModuleSession {
                 java.util.function.Consumer<LabelPrintingController.Outcome> onFinished);
     }
 
-    private final PrintSessionFactory printSessions;
-    private AutoCloseable labelPrinting, markingPrinting;
-    private final java.util.function.BiFunction<
-                    com.orodent.ecos.misurazioni.markings.MarkingSheet, Window, Boolean>
-            markingPrintJob;
+    private final MeasurementJobPrinting printJobs;
     private Window window;
     private boolean printing, closed, saving, unsaved, completed;
     private final EventHandler<WindowEvent> closeRequest =
@@ -117,28 +113,16 @@ public final class MeasurementJobsController implements ModuleSession {
             java.util.function.BiFunction<
                             com.orodent.ecos.misurazioni.markings.MarkingSheet, Window, Boolean>
                     markingPrintJob) {
-        this.markingPrintJob =
-                markingPrintJob == null
-                        ? com.orodent.ecos.misurazioni.markings.MarkingSheetPrinter::print
-                        : markingPrintJob;
         this.claricom = claricom;
         view.claricomEnabled(claricom != null);
         this.context = context;
         this.service = service;
-        this.printSessions =
-                printSessions == null
-                        ? (key, mode, done) ->
-                                new com.orodent.ecos.misurazioni.labels.controller
-                                        .LabelPrintingController(
-                                        context,
-                                        new com.orodent.ecos.misurazioni.labels.service
-                                                .LabelService(
-                                                context.connections(), context.workers()),
-                                        view.getScene().getWindow(),
-                                        key,
-                                        mode,
-                                        done)
-                        : printSessions;
+        this.printJobs =
+                new MeasurementJobPrinting(
+                        context,
+                        () -> view.getScene() == null ? null : view.getScene().getWindow(),
+                        printSessions,
+                        markingPrintJob);
         view.sceneProperty().addListener(sceneListener);
         acquisition = new MeasurementsController(context.showHome(), factory);
         acquisition.view.embedded();
@@ -424,9 +408,14 @@ public final class MeasurementJobsController implements ModuleSession {
         view.busy(true);
         view.feedback.setText(
                 "Ricerca lavori Claricom inviati da oltre " + claricom.days() + " giorni…");
-        claricom.previewCleanup()
+        new ClaricomCleanup(claricom)
+                .run(
+                        view.getScene() == null ? null : view.getScene().getWindow(),
+                        () -> !closed,
+                        this::currentOperator,
+                        () -> view.feedback.setText("Aggiornamento database Claricom…"))
                 .whenComplete(
-                        (works, error) ->
+                        (result, error) ->
                                 Platform.runLater(
                                         () -> {
                                             saving = false;
@@ -437,86 +426,11 @@ public final class MeasurementJobsController implements ModuleSession {
                                                 view.feedback.setText(message(error));
                                                 return;
                                             }
-                                            if (works.isEmpty()) {
-                                                view.feedback.setText(
-                                                        "Nessun lavoro completato da pulire: devono"
-                                                                + " essere trascorsi più di "
-                                                                + claricom.days()
-                                                                + " giorni dall’ultimo invio di"
-                                                                + " tutti i dischi.");
-                                                return;
-                                            }
-                                            var dialog = new Dialog<ButtonType>();
-                                            dialog.setTitle("Pulisci database Claricom");
-                                            dialog.setHeaderText(
-                                                    "Confermi che tutti i dischi dei lavori"
-                                                            + " selezionati sono stati marcati?");
-                                            if (view.getScene() != null)
-                                                dialog.initOwner(view.getScene().getWindow());
-                                            var checks =
-                                                    new LinkedHashMap<
-                                                            ClaricomService.CleanupWork,
-                                                            CheckBox>();
-                                            var list = new javafx.scene.layout.VBox(10);
-                                            for (var work : works) {
-                                                var check = new CheckBox(work.toString());
-                                                check.setSelected(true);
-                                                check.setWrapText(true);
-                                                checks.put(work, check);
-                                                list.getChildren().add(check);
-                                            }
-                                            var scroll = new ScrollPane(list);
-                                            scroll.setFitToWidth(true);
-                                            scroll.setPrefViewportHeight(
-                                                    Math.min(350, works.size() * 40));
-                                            var explanation =
-                                                    new Label(
-                                                            "Saranno rimosse solo le marcature"
-                                                                + " selezionate dal file Claricom."
-                                                                + " Misure e storico rimangono in"
-                                                                + " EcoS. I lavori passeranno a"
-                                                                + " Dischi marcati.");
-                                            explanation.setWrapText(true);
-                                            var content =
-                                                    new javafx.scene.layout.VBox(
-                                                            15, explanation, scroll);
-                                            content.setPrefWidth(650);
-                                            dialog.getDialogPane().setContent(content);
-                                            var accept =
-                                                    new ButtonType(
-                                                            "Conferma e pulisci",
-                                                            ButtonBar.ButtonData.OK_DONE);
-                                            dialog.getDialogPane()
-                                                    .getButtonTypes()
-                                                    .setAll(accept, ButtonType.CANCEL);
-                                            var confirm =
-                                                    dialog.getDialogPane().lookupButton(accept);
-                                            confirm.setId("jobs-cleanup-confirm");
-                                            checks.values()
-                                                    .forEach(
-                                                            check ->
-                                                                    check.selectedProperty()
-                                                                            .addListener(
-                                                                                    (o, a, b) ->
-                                                                                            confirm
-                                                                                                    .setDisable(
-                                                                                                            checks
-                                                                                                                    .values()
-                                                                                                                    .stream()
-                                                                                                                    .noneMatch(
-                                                                                                                            CheckBox
-                                                                                                                                    ::isSelected))));
-                                            if (dialog.showAndWait().orElse(ButtonType.CANCEL)
-                                                    != accept) return;
-                                            var selected =
-                                                    checks.entrySet().stream()
-                                                            .filter(e -> e.getValue().isSelected())
-                                                            .map(Map.Entry::getKey)
-                                                            .toList();
-                                            claricomAction(
-                                                    claricom.clean(selected, currentOperator()),
-                                                    "Dischi confermati come marcati e rimossi da"
-                                                            + " Claricom.");
+                                            if (result == null) return;
+                                            if (result.cleaned()) {
+                                                notice = result.message();
+                                                refresh();
+                                            } else view.feedback.setText(result.message());
                                         }));
     }
 
@@ -528,24 +442,17 @@ public final class MeasurementJobsController implements ModuleSession {
         acquisition.persistenceState(true, false);
         markingFeedback("Preparazione foglio marcature…");
         try {
-            markingPrinting =
-                    new com.orodent.ecos.misurazioni.markings.MarkingSheetController(
-                            new com.orodent.ecos.misurazioni.markings.MarkingSheetService(
-                                    context.connections(), context.workers()),
-                            view.getScene() == null ? null : view.getScene().getWindow(),
-                            key,
-                            outcome -> {
-                                printing = false;
-                                markingPrinting = null;
-                                if (closed) return;
-                                acquisition.persistenceState(false, false);
-                                view.saving(false);
-                                view.busy(false);
-                                markingFeedback(outcome.message());
-                                if (baseline != null)
-                                    Platform.runLater(acquisition::focusAcquisition);
-                            },
-                            markingPrintJob);
+            printJobs.markings(
+                    key,
+                    outcome -> {
+                        printing = false;
+                        if (closed) return;
+                        acquisition.persistenceState(false, false);
+                        view.saving(false);
+                        view.busy(false);
+                        markingFeedback(outcome.message());
+                        if (baseline != null) Platform.runLater(acquisition::focusAcquisition);
+                    });
         } catch (RuntimeException failure) {
             printing = false;
             acquisition.persistenceState(false, false);
@@ -571,24 +478,22 @@ public final class MeasurementJobsController implements ModuleSession {
         acquisition.persistenceState(true, false);
         acquisition.view.feedback.setText("Preparazione etichetta…");
         try {
-            labelPrinting =
-                    printSessions.open(
-                            baseline.job().key(),
-                            mode,
-                            outcome -> {
-                                printing = false;
-                                labelPrinting = null;
-                                if (closed) return;
-                                acquisition.persistenceState(false, false);
-                                view.saving(false);
-                                if (returnToJobs && !outcome.error()) {
-                                    notice = outcome.message();
-                                    queue(completed);
-                                } else {
-                                    acquisition.view.feedback.setText(outcome.message());
-                                    Platform.runLater(acquisition::focusAcquisition);
-                                }
-                            });
+            printJobs.label(
+                    baseline.job().key(),
+                    mode,
+                    outcome -> {
+                        printing = false;
+                        if (closed) return;
+                        acquisition.persistenceState(false, false);
+                        view.saving(false);
+                        if (returnToJobs && !outcome.error()) {
+                            notice = outcome.message();
+                            queue(completed);
+                        } else {
+                            acquisition.view.feedback.setText(outcome.message());
+                            Platform.runLater(acquisition::focusAcquisition);
+                        }
+                    });
         } catch (RuntimeException failure) {
             printing = false;
             acquisition.persistenceState(false, false);
@@ -650,16 +555,7 @@ public final class MeasurementJobsController implements ModuleSession {
         if (view.getScene() != null)
             view.getScene().windowProperty().removeListener(windowListener);
         attachWindow(null);
-        if (labelPrinting != null)
-            try {
-                labelPrinting.close();
-            } catch (Exception ignored) {
-            }
-        if (markingPrinting != null)
-            try {
-                markingPrinting.close();
-            } catch (Exception ignored) {
-            }
+        printJobs.close();
         request++;
         acquisition.close(); /* In-flight database writes are intentionally allowed to finish. */
     }

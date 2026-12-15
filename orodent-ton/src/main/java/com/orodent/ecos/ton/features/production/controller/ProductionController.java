@@ -2,12 +2,13 @@ package com.orodent.ecos.ton.features.production.controller;
 
 import static com.orodent.ecos.ton.features.production.model.Production.*;
 
+import com.orodent.ecos.module.view.FxCompletion;
+import com.orodent.ecos.module.view.FxRequests;
 import com.orodent.ecos.ton.features.production.service.*;
 import com.orodent.ecos.ton.features.production.view.ProductionView;
 import com.orodent.ecos.ton.navigation.FeatureController;
 
 import javafx.animation.PauseTransition;
-import javafx.application.Platform;
 import javafx.beans.property.*;
 import javafx.beans.value.ChangeListener;
 import javafx.scene.control.*;
@@ -24,7 +25,7 @@ public final class ProductionController implements FeatureController {
     private final ProductionView view;
     private final ProductionService service;
     private final ReadOnlyBooleanWrapper saving = new ReadOnlyBooleanWrapper();
-    private final Map<String, CompletableFuture<?>> reads = new HashMap<>();
+    private final FxRequests reads = new FxRequests("TON produzione");
     private final PauseTransition searchDelay = new PauseTransition(Duration.millis(250)),
             documentDelay = new PauseTransition(Duration.millis(350));
     private final ChangeListener<String> searchListener = (o, a, b) -> searchDelay.playFromStart();
@@ -532,40 +533,40 @@ public final class ProductionController implements FeatureController {
         Request request = request();
         saving.set(true);
         controls();
-        service.save(saved, workspace, request, prepare)
-                .whenComplete(
-                        (value, error) ->
-                                Platform.runLater(
-                                        () -> {
-                                            if (disposed) return;
-                                            if (error != null) {
-                                                saving.set(false);
-                                                view.feedback(message(error));
-                                                controls();
-                                                return;
-                                            }
-                                            saved = value;
-                                            plan = value.plan();
-                                            dirty = false;
-                                            formVersion++;
-                                            renderedVersion = -1;
-                                            view.state(value);
-                                            view.plan(plan);
-                                            view.feedback(
-                                                    prepare
-                                                            ? "Produzione confermata. Dischi"
-                                                                    + " disponibili in Cotture."
-                                                            : "Bozza salvata nel database"
-                                                                    + " condiviso.",
-                                                    false);
-                                            if (prepare && plan.template() != null) {
-                                                renderDocument(true);
-                                            } else {
-                                                saving.set(false);
-                                                controls();
-                                                if (view.documentSelected()) renderDocument(false);
-                                            }
-                                        }));
+        FxCompletion.onComplete(
+                prepare ? "Conferma produzione" : "Salva produzione",
+                "prodotto="
+                        + request.productId()
+                        + (saved == null ? "" : " produzione=" + saved.id()),
+                service.save(saved, workspace, request, prepare),
+                (value, error) -> {
+                    if (disposed) return;
+                    if (error != null) {
+                        saving.set(false);
+                        view.feedback(message(error));
+                        controls();
+                        return;
+                    }
+                    saved = value;
+                    plan = value.plan();
+                    dirty = false;
+                    formVersion++;
+                    renderedVersion = -1;
+                    view.state(value);
+                    view.plan(plan);
+                    view.feedback(
+                            prepare
+                                    ? "Produzione confermata. Dischi" + " disponibili in Cotture."
+                                    : "Bozza salvata nel database" + " condiviso.",
+                            false);
+                    if (prepare && plan.template() != null) {
+                        renderDocument(true);
+                    } else {
+                        saving.set(false);
+                        controls();
+                        if (view.documentSelected()) renderDocument(false);
+                    }
+                });
     }
 
     private void duplicate() {
@@ -620,35 +621,35 @@ public final class ProductionController implements FeatureController {
                     if (disposed || version != formVersion) return;
                     documentLoading = false;
                     if (store) {
-                        service.storeDocument(record.id(), html)
-                                .whenComplete(
-                                        (document, error) ->
-                                                Platform.runLater(
-                                                        () -> {
-                                                            if (disposed) return;
-                                                            saving.set(false);
-                                                            if (error != null)
-                                                                view.feedback(
-                                                                        "Produzione confermata, ma"
-                                                                            + " il documento non è"
-                                                                            + " stato conservato: "
-                                                                                + message(error));
-                                                            else {
-                                                                saved =
-                                                                        new Saved(
-                                                                                record.id(),
-                                                                                record.token(),
-                                                                                record.state(),
-                                                                                record.plan(),
-                                                                                document);
-                                                                view.feedback(
-                                                                        "Produzione confermata e"
-                                                                            + " foglio operativo"
-                                                                            + " conservato.",
-                                                                        false);
-                                                            }
-                                                            controls();
-                                                        }));
+                        FxCompletion.onComplete(
+                                "Conserva documento produzione",
+                                "produzione=" + record.id(),
+                                service.storeDocument(record.id(), html),
+                                (document, error) -> {
+                                    if (disposed) return;
+                                    saving.set(false);
+                                    if (error != null)
+                                        view.feedback(
+                                                "Produzione confermata, ma"
+                                                        + " il documento non è"
+                                                        + " stato conservato: "
+                                                        + message(error));
+                                    else {
+                                        saved =
+                                                new Saved(
+                                                        record.id(),
+                                                        record.token(),
+                                                        record.state(),
+                                                        record.plan(),
+                                                        document);
+                                        view.feedback(
+                                                "Produzione confermata e"
+                                                        + " foglio operativo"
+                                                        + " conservato.",
+                                                false);
+                                    }
+                                    controls();
+                                });
                     } else if (afterPreparation) {
                         saving.set(false);
                         controls();
@@ -698,23 +699,20 @@ public final class ProductionController implements FeatureController {
             CompletableFuture<T> future,
             Consumer<T> success,
             Consumer<String> failure) {
-        var previous = reads.put(key, future);
-        if (previous != null) previous.cancel(false);
-        future.whenComplete(
-                (value, error) ->
-                        Platform.runLater(
-                                () -> {
-                                    if (disposed || reads.get(key) != future) return;
-                                    reads.remove(key);
-                                    if (error != null) failure.accept(message(error));
-                                    else success.accept(value);
-                                }));
+        reads.read(
+                key,
+                (saved == null ? "" : "produzione=" + saved.id() + " ")
+                        + (product == null ? "" : "prodotto=" + product.id()),
+                future,
+                (value, error) -> {
+                    if (error != null) failure.accept(message(error));
+                    else success.accept(value);
+                });
     }
 
     private void cancelReads() {
         searchDelay.stop();
         documentDelay.stop();
-        reads.values().forEach(f -> f.cancel(false));
         reads.clear();
     }
 
@@ -728,6 +726,7 @@ public final class ProductionController implements FeatureController {
 
     public void dispose() {
         disposed = true;
+        reads.close();
         cancelReads();
         view.listing.search().textProperty().removeListener(searchListener);
         view.date.valueProperty().removeListener(dateListener);

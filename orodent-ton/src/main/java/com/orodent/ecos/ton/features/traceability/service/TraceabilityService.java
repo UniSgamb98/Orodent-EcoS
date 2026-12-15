@@ -2,6 +2,8 @@ package com.orodent.ecos.ton.features.traceability.service;
 
 import com.orodent.ecos.core.ConnectionProvider;
 import com.orodent.ecos.database.*;
+import com.orodent.ecos.ton.features.traceability.model.LotSheet;
+import com.orodent.ecos.ton.features.traceability.model.LotSheetMapper;
 import com.orodent.ecos.ton.features.traceability.model.TraceabilityCatalogue;
 
 import java.sql.Connection;
@@ -17,7 +19,8 @@ public final class TraceabilityService {
         this.workers = workers;
     }
 
-    public record Detail(DiscTraceability.Lookup facts, List<TraceabilityBrowser.Disc> discs) {
+    public record Detail(
+            DiscTraceability.Lookup facts, List<TraceabilityBrowser.Disc> discs, LotSheet sheet) {
         public Detail {
             discs = List.copyOf(discs);
         }
@@ -33,7 +36,10 @@ public final class TraceabilityService {
                     var facts = DiscTraceability.lookup(c, scope.article(), scope.lot(), null);
                     if (facts.isEmpty()) return Optional.empty();
                     return Optional.of(
-                            new Detail(facts.get(), TraceabilityBrowser.discs(c, scope.id())));
+                            new Detail(
+                                    facts.get(),
+                                    TraceabilityBrowser.discs(c, scope.id()),
+                                    LotSheetMapper.map(facts.get())));
                 });
     }
 

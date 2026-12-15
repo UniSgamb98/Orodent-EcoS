@@ -207,6 +207,79 @@ class ConsumptionUiTest {
                                 (TableView<?>) exportPane().lookup("#csv-export-preview");
                         assertEquals(3, table.getItems().size());
                         ((Button) exportPane().lookupButton(ButtonType.CLOSE)).fire();
+                        view().tabs.getSelectionModel().select(2);
+                        assertEquals("Storico da Excel", view().tabs.getTabs().get(2).getText());
+                        var clipboard = new javafx.scene.input.ClipboardContent();
+                        clipboard.putString(
+                                "03/11/2026\tMSTA2-98-10-\t10\t11\n03/11/2026\tMSTA2-98-10-\t10");
+                        javafx.scene.input.Clipboard.getSystemClipboard().setContent(clipboard);
+                        view().excel.paste.fire();
+                        assertTrue(view().export.isDisabled());
+                        view().excel.period.fire();
+                        return null;
+                    });
+            await(
+                    () ->
+                            view().from.getValue().equals(LocalDate.of(2026, 11, 3))
+                                    && view().through.getValue().equals(LocalDate.of(2026, 11, 3))
+                                    && !view().excel.calculate.isDisabled());
+            fx(
+                    () -> {
+                        view().from.setValue(LocalDate.of(2026, 11, 1));
+                        view().through.setValue(LocalDate.of(2026, 11, 8));
+                        view().excel.calculate.fire();
+                        return null;
+                    });
+            await(
+                    () ->
+                            view().excel.preview.getItems().size() == 2
+                                    && !view().excel.calculate.isDisabled()
+                                    && !view().export.isDisabled());
+            fx(
+                    () -> {
+                        assertTrue(
+                                view().excel.preview.getItems().stream()
+                                        .allMatch(ExcelHistory.Match::included));
+                        assertEquals(
+                                "MSTA2-98-10",
+                                view().excel.preview.getItems().getFirst().row().code());
+                        assertEquals(2, view().excel.chart.visibleSeriesCount());
+                        Balance white =
+                                view().excel.balances.getItems().stream()
+                                        .filter(b -> b.powder().id() == 1)
+                                        .findFirst()
+                                        .orElseThrow();
+                        assertEquals(0, ConsumptionTest.n("0.7160625").compareTo(white.rate()));
+                        assertEquals(Basis.EXCEL, white.basis());
+                        view().export.fire();
+                        return null;
+                    });
+            await(() -> exportPane() != null);
+            fx(
+                    () -> {
+                        assertEquals(
+                                2,
+                                ((TableView<?>) exportPane().lookup("#csv-export-preview"))
+                                        .getItems()
+                                        .size());
+                        ((Button) exportPane().lookupButton(ButtonType.CLOSE)).fire();
+                        view().excel.input.appendText("\n04/11/2026\tSCONOSCIUTO-\t1");
+                        assertTrue(view().export.isDisabled());
+                        assertTrue(view().excel.balances.getItems().isEmpty());
+                        view().excel.calculate.fire();
+                        return null;
+                    });
+            await(
+                    () ->
+                            view().excel.preview.getItems().size() == 3
+                                    && !view().excel.calculate.isDisabled());
+            fx(
+                    () -> {
+                        assertFalse(view().excel.preview.getItems().getLast().valid());
+                        assertTrue(
+                                view().excel.balances.getItems().stream()
+                                        .allMatch(b -> b.rate() == null && b.required() == null));
+                        view().tabs.getSelectionModel().select(1);
                         HBox row = (HBox) view().planRows.getChildren().getFirst();
                         ((TextField) row.getChildren().get(1)).setText("30");
                         assertTrue(view().export.isDisabled());

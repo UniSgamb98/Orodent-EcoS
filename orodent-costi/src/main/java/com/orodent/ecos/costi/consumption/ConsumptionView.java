@@ -32,6 +32,7 @@ public final class ConsumptionView extends CostsShell {
             minimum = button("Imposta scorta minima", "consumption-minimum"),
             exportPlanDetails =
                     button("Esporta dettaglio piano", "consumption-export-plan-details");
+    public final ExcelHistoryView excel = new ExcelHistoryView();
     public final PowderChart chart = new PowderChart();
     public final TableView<Balance> balances = new TableView<>(), planned = new TableView<>();
     public final TableView<Contribution> contributions = new TableView<>();
@@ -85,7 +86,7 @@ public final class ConsumptionView extends CostsShell {
         from.setId("consumption-from");
         through.setId("consumption-through");
         horizon.setId("consumption-horizon");
-        basis.getItems().setAll(Basis.values());
+        basis.getItems().setAll(Basis.PRODUZIONI, Basis.VENDITE, Basis.CONFRONTO);
         basis.setValue(Basis.PRODUZIONI);
         basis.setId("consumption-basis");
         planBasis.getItems().setAll(Basis.PRODUZIONI, Basis.VENDITE);
@@ -190,7 +191,8 @@ public final class ConsumptionView extends CostsShell {
         for (Tab t :
                 List.of(
                         new Tab("Consumo globale", global),
-                        new Tab("Simula produzione", simulation))) {
+                        new Tab("Simula produzione", simulation),
+                        new Tab("Storico da Excel", excel))) {
             t.setClosable(false);
             tabs.getTabs().add(t);
         }
@@ -343,6 +345,13 @@ public final class ConsumptionView extends CostsShell {
                 && powders.get(p.id()).isSelected();
     }
 
+    public void globalMessages(boolean visible) {
+        warnings.setVisible(visible);
+        warnings.setManaged(visible);
+        feedback.setVisible(visible);
+        feedback.setManaged(visible);
+    }
+
     public void warnings(List<String> values) {
         warnings.setText(String.join("\n", values));
     }
@@ -359,7 +368,7 @@ public final class ConsumptionView extends CostsShell {
         autonomy.setText(text);
     }
 
-    private static void setup(TableView<Balance> table) {
+    static void setup(TableView<Balance> table) {
         table.setFixedCellSize(38);
         var powderColumn = new TableColumn<Balance, Balance>("Polvere");
         powderColumn.setPrefWidth(180);

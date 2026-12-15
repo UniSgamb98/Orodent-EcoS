@@ -1,8 +1,7 @@
 package com.orodent.ecos.crm.core.async;
 
 import com.orodent.ecos.crm.core.database.Database;
-
-import javafx.application.Platform;
+import com.orodent.ecos.module.view.FxCompletion;
 
 import java.util.concurrent.*;
 import java.util.function.*;
@@ -48,6 +47,15 @@ public final class AsyncLoader implements AutoCloseable {
     }
 
     public <T> void run(Supplier<T> work, Consumer<T> success, Consumer<Throwable> failure) {
+        run("CRM operazione", null, work, success, failure);
+    }
+
+    public <T> void run(
+            String name,
+            String reference,
+            Supplier<T> work,
+            Consumer<T> success,
+            Consumer<Throwable> failure) {
         if (closed) return;
         if (uncertain) {
             failure.accept(
@@ -60,26 +68,25 @@ public final class AsyncLoader implements AutoCloseable {
                 tail.handle((v, e) -> null)
                         .thenApplyAsync(v -> database.transaction(work), workers);
         tail = operation.handle((v, e) -> null);
-        operation.whenComplete(
-                (value, error) ->
-                        Platform.runLater(
-                                () -> {
-                                    pending--;
-                                    if (closed) return;
-                                    if (error != null && CrmErrors.uncertain(error))
-                                        uncertain = true;
-                                    try {
-                                        if (error == null) success.accept(value);
-                                        else
-                                            failure.accept(
-                                                    error instanceof CompletionException
-                                                                    && error.getCause() != null
-                                                            ? error.getCause()
-                                                            : error);
-                                    } finally {
-                                        changed.run();
-                                    }
-                                }));
+        FxCompletion.onComplete(
+                name,
+                reference,
+                operation,
+                (value, error) -> {
+                    pending--;
+                    if (closed) return;
+                    if (error != null && CrmErrors.uncertain(error)) uncertain = true;
+                    try {
+                        if (error == null) success.accept(value);
+                        else
+                            failure.accept(
+                                    error instanceof CompletionException && error.getCause() != null
+                                            ? error.getCause()
+                                            : error);
+                    } finally {
+                        changed.run();
+                    }
+                });
     }
 
     @Override

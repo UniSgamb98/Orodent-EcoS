@@ -380,7 +380,7 @@ public final class TraceabilityView extends VBox {
                         + " · "
                         + detail.facts().count()
                         + " dischi");
-        common.show(scope, detail.facts());
+        common.show(detail.sheet());
         allDiscs = detail.discs();
         filterDiscs();
         discTab.setDisable(false);

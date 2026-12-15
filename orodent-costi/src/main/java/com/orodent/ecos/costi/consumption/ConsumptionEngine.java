@@ -13,8 +13,18 @@ public final class ConsumptionEngine {
     private final ProductCostCalculator calculator = new ProductCostCalculator();
 
     public Analysis analyse(Snapshot snapshot, Request request) {
+        return analyse(snapshot, request, List.of(Basis.PRODUZIONI, Basis.VENDITE), true);
+    }
+
+    public Analysis analyseExcel(Snapshot snapshot, Request request, boolean inputComplete) {
+        return analyse(snapshot, request, List.of(Basis.EXCEL), inputComplete);
+    }
+
+    private Analysis analyse(
+            Snapshot snapshot, Request request, List<Basis> sources, boolean inputComplete) {
         var history = new HashMap<String, TreeMap<LocalDate, BigDecimal>>();
         var invalid = EnumSet.noneOf(Basis.class);
+        if (!inputComplete) invalid.addAll(sources);
         var warnings = new LinkedHashSet<>(snapshot.warnings());
         if (snapshot.powders().stream()
                 .anyMatch(p -> p.stockDate() != null && p.stockDate().isBefore(request.today())))
@@ -102,7 +112,7 @@ public final class ConsumptionEngine {
         long denominator = Consumption.days(request.from(), request.through(), request.calendar());
         var series = new ArrayList<Series>();
         for (Powder powder : snapshot.powders())
-            for (Basis basis : List.of(Basis.PRODUZIONI, Basis.VENDITE)) {
+            for (Basis basis : sources) {
                 var observed = history.getOrDefault(key(powder.id(), basis), new TreeMap<>());
                 boolean hasSource = present.contains(basis);
                 boolean complete = hasSource && !invalid.contains(basis) && denominator > 0;

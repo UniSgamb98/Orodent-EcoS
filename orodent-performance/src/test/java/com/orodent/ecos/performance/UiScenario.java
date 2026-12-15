@@ -45,6 +45,11 @@ public final class UiScenario {
                         ui.menu("stats-" + route[0]);
                         ui.ready(route[1]);
                         samples.record("ui." + route[0], 0, System.nanoTime() - started);
+                        if (route[0].equals("products")) {
+                            started = System.nanoTime();
+                            ui.contentReady("stats-product-detail-body");
+                            samples.record("ui.products.detail_wait", 0, System.nanoTime() - started);
+                        }
                     }
                     ui.leaveModule();
                     heartbeat.phase("gc_request");

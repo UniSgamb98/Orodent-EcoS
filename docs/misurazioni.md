@@ -283,3 +283,11 @@ come prima; non vengono generati PDF temporanei. **Stampa etichetta** genera dal
 modello assegnato, mentre **Ristampa ultima etichetta** usa lo snapshot originale,
 anche se il modello è stato modificato o non è più assegnato. Annullamento ed
 errori della stampante non eliminano lo snapshot già preparato.
+
+## Coordinamento delle finestre e della pulizia Claricom
+
+`MeasurementJobPrinting` possiede le sessioni di stampa di etichette e fogli
+marcature, chiudendole insieme al modulo. `ClaricomCleanup` gestisce anteprima,
+selezione dei lavori e conferma della pulizia; `MeasurementJobsController`
+coordina lo stato del lavoro e mostra l'esito. Le operazioni sui dati rimangono
+nei servizi esistenti, con le stesse transazioni e possibilità di ripetere l'invio.

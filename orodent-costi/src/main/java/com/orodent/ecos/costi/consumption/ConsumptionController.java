@@ -22,6 +22,7 @@ public final class ConsumptionController {
     private final ConsumptionView view;
     private final ConsumptionService service;
     private final Executor workers;
+    private final ExcelHistoryController excel;
     private Analysis analysis;
     private Map<Long, BigDecimal> required;
     private List<Contribution> details = List.of();
@@ -40,9 +41,22 @@ public final class ConsumptionController {
         this.view = view;
         this.service = service;
         this.workers = workers;
+        excel =
+                new ExcelHistoryController(
+                        view.excel,
+                        service,
+                        workers,
+                        () -> request(true),
+                        (from, through) -> {
+                            view.from.setValue(from);
+                            view.through.setValue(through);
+                        },
+                        () -> window,
+                        this::controls);
         view.refresh.setOnAction(
                 e -> {
-                    if (canLeave()) start();
+                    if (view.tabs.getSelectionModel().getSelectedIndex() == 2) excel.load();
+                    else if (confirmDiscard(false)) start();
                 });
         view.home.setOnAction(
                 e -> {
@@ -86,7 +100,14 @@ public final class ConsumptionController {
         view.minimum.setOnAction(e -> minimum());
         view.export.setOnAction(e -> export(false));
         view.exportDaily.setOnAction(e -> export(true));
-        view.tabs.getSelectionModel().selectedIndexProperty().addListener((o, b, a) -> controls());
+        view.tabs
+                .getSelectionModel()
+                .selectedIndexProperty()
+                .addListener(
+                        (o, b, a) -> {
+                            view.globalMessages(a.intValue() != 2);
+                            controls();
+                        });
         view.sceneProperty().addListener(sceneChanged);
         attachScene(null, view.getScene());
         controls();
@@ -96,20 +117,12 @@ public final class ConsumptionController {
         if (disposed || busy) return;
         Request request;
         try {
-            view.from.commitValue();
-            view.through.commitValue();
-            request =
-                    new Request(
-                            view.from.getValue(),
-                            view.through.getValue(),
-                            LocalDate.now(),
-                            view.horizon.getValue(),
-                            view.calendar.getValue(),
-                            view.includeArrivals.isSelected());
+            request = request();
         } catch (RuntimeException invalid) {
             view.feedback(invalid.getMessage());
             return;
         }
+        excel.invalidate();
         busy = true;
         long intent = ++epoch;
         planEpoch++;
@@ -145,8 +158,26 @@ public final class ConsumptionController {
                                         }));
     }
 
+    private Request request() {
+        return request(false);
+    }
+
+    private Request request(boolean includeToday) {
+        view.from.commitValue();
+        view.through.commitValue();
+        return new Request(
+                view.from.getValue(),
+                view.through.getValue(),
+                LocalDate.now(),
+                view.horizon.getValue(),
+                view.calendar.getValue(),
+                view.includeArrivals.isSelected(),
+                includeToday);
+    }
+
     private void invalidate() {
         if (disposed) return;
+        excel.invalidate();
         epoch++;
         planEpoch++;
         busy = false;
@@ -471,6 +502,7 @@ public final class ConsumptionController {
                                                                                         .toList(),
                                                                                 analysis
                                                                                         .warnings());
+                                                                excel.invalidate();
                                                                 render();
                                                                 view.feedback(
                                                                         "Scorta minima salvata ·"
@@ -481,6 +513,10 @@ public final class ConsumptionController {
     }
 
     private void export(boolean daily) {
+        if (view.tabs.getSelectionModel().getSelectedIndex() == 2) {
+            excel.export(daily);
+            return;
+        }
         if (analysis == null || busy) return;
         if (daily) {
             Analysis captured = analysis;
@@ -529,7 +565,8 @@ public final class ConsumptionController {
     }
 
     private void controls() {
-        view.refresh.setDisable(busy);
+        boolean imported = view.tabs.getSelectionModel().getSelectedIndex() == 2;
+        view.refresh.setDisable(busy || imported && excel.busy());
         view.calculate.setDisable(busy || analysis == null);
         view.minimum.setDisable(busy || analysis == null);
         view.add.setDisable(busy || analysis == null || !view.hasChoices());
@@ -541,22 +578,32 @@ public final class ConsumptionController {
         view.includeArrivals.setDisable(saving);
         view.productionDate.setDisable(busy);
         view.export.setDisable(
-                busy
-                        || analysis == null
-                        || view.tabs.getSelectionModel().getSelectedIndex() == 1
-                                && required == null);
-        view.exportDaily.setDisable(busy || analysis == null);
+                imported
+                        ? !excel.ready()
+                        : busy
+                                || analysis == null
+                                || view.tabs.getSelectionModel().getSelectedIndex() == 1
+                                        && required == null);
+        view.exportDaily.setDisable(imported ? !excel.ready() : busy || analysis == null);
         view.exportPlanDetails.setDisable(busy || analysis == null || required == null);
         view.home.setDisable(saving);
     }
 
     public boolean canLeave() {
+        return confirmDiscard(true);
+    }
+
+    private boolean confirmDiscard(boolean includeExcel) {
         if (saving) return false;
-        if (!view.hasPlan()) return true;
+        if (!view.hasPlan() && (!includeExcel || !excel.hasInput())) return true;
         Alert alert =
                 new Alert(
                         Alert.AlertType.CONFIRMATION,
-                        "Il piano è una simulazione non salvata. Vuoi scartarlo e proseguire?",
+                        includeExcel && excel.hasInput()
+                                ? "Il piano e i dati incollati sono temporanei. Vuoi scartarli e"
+                                        + " uscire?"
+                                : "Il piano è una simulazione non salvata. Vuoi scartarlo e"
+                                        + " proseguire?",
                         ButtonType.CANCEL,
                         ButtonType.OK);
         if (window != null) alert.initOwner(window);
@@ -578,6 +625,7 @@ public final class ConsumptionController {
 
     public void dispose() {
         disposed = true;
+        excel.close();
         epoch++;
         planEpoch++;
         attachScene(view.getScene(), null);

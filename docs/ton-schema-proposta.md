@@ -1,6 +1,11 @@
-# Proposta di schema TON per Orodent-EcoS
+# Proposta storica di schema TON per Orodent-EcoS
 
-Stato: **struttura SQL V4, colore polveri V5 e cataloghi con storico V6**. `TON.PRODOTTI` esiste
+Documento storico: descrive il disegno **V4–V6**, non lo schema corrente V39.
+Per la struttura attuale consultare [schema e migrazioni](database-schema.md) e
+[versioni e tracciabilità](ton-versioni-e-tracciabilita.md). I conteggi e i nomi
+sotto riportati appartengono al progetto iniziale.
+
+Stato al momento della proposta: **struttura SQL V4, colore polveri V5 e cataloghi con storico V6**. `TON.PRODOTTI` esiste
 dalla V3; `V4__ton_domain.sql` aggiunge le altre 24 tabelle, senza importare dati
 da TON-V2. I sei cataloghi tecnici sono operativi, comprese versioni, ossidi,
 composizioni per strato e modelli disco. Vedere anche la [guida delle composizioni](ton-composizioni.md).

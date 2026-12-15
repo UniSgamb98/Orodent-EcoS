@@ -2,13 +2,25 @@
 
 EcoS usa un solo database Derby, organizzato per dominio dei dati.
 
-| Schema | Tabelle attuali | Responsabilità |
+Versione corrente: **V39**; minimo per la migrazione: **V1**. La fonte di verità è
+[`database/version.properties`](../orodent-database/src/main/resources/database/version.properties).
+Le migrazioni SQL sono cumulative e rimangono immutabili dopo la pubblicazione.
+
+| Schema | Dati principali | Responsabilità |
 | --- | --- | --- |
-| `ECOS` | `ECOS_SCHEMA_HISTORY` | Versioni, checksum e date delle migrazioni |
-| `ANAGRAFICHE` | `CLIENTI`, `FORNITORI`, `FORNITORI_ALIAS` | Anagrafica condivisa tra i moduli |
-| `VENDITE` | `VENDITE_DETTAGLIO` | Vendite e rettifiche condivise |
-| `COSTI` | `POLVERI_PREZZI`, `POLVERI_LOTTI` | Fotografie manuali dei prezzi e delle quantità delle polveri, con revisioni economiche |
-| `TON` | 43 tabelle: cataloghi, specifiche versionate, piani e produzioni, cotture, lotti e documenti | Dominio del laboratorio; [elenco completo](ton-schema-proposta.md) |
+| `ECOS` | Storico delle migrazioni, identità dell'archivio e audit condiviso | Servizi comuni dell'ecosistema |
+| `ANAGRAFICHE` | Clienti, fornitori e alias | Anagrafiche condivise |
+| `VENDITE` | Dettaglio delle vendite e rettifiche | Dati commerciali condivisi |
+| `COSTI` | Prezzi e lotti delle polveri, trasformazioni, scorte e scenari | Fotografie economiche e simulazioni |
+| `TON` | Cataloghi e versioni tecniche, configurazioni prodotto, produzioni, cotture, dischi, misure, documenti e coda Claricom | Dominio produttivo |
+| `CRM` | Operatori, clienti e contatti CRM, interazioni, cataloghi, preferiti e viste salvate | Gestione commerciale e calendario |
+
+Le sezioni delle singole migrazioni qui sotto descrivono il passaggio storico
+indicato nel titolo. La [proposta iniziale TON](ton-schema-proposta.md) documenta
+il disegno V4–V6: nomi e conteggi di quel documento non sono l'inventario corrente.
+Per colonne e vincoli attuali consultare gli
+[script versionati](../orodent-database/src/main/resources/database/migrations)
+e `DatabaseSchema`, che registra e verifica l'intera sequenza.
 
 Statistiche legge clienti e vendite dagli schemi condivisi; TON gestisce il proprio
 catalogo tecnico in `TON.PRODOTTI`. Lo schema `STATISTICHE` sarà creato soltanto
@@ -16,8 +28,8 @@ quando il modulo avrà dati propri da salvare.
 I nomi degli schemi descrivono l'ambito dei dati; gli utenti JDBC e i permessi
 restano un tema distinto. Non vengono creati utenti differenti per modulo.
 
-I repository usano sempre nomi qualificati, per esempio `ANAGRAFICHE.CLIENTI`.
-Il risultato delle query non dipende dallo schema predefinito della connessione.
+I repository condivisi usano nomi qualificati, per esempio `ANAGRAFICHE.CLIENTI`.
+Il CRM imposta esplicitamente lo schema `CRM` sulla connessione della propria transazione.
 Connessioni, transazioni e importazioni restano gestite dai servizi condivisi.
 
 ## Migrazione dalla versione 1 alla 2
@@ -155,7 +167,8 @@ corrente; il publisher legge lo stesso file dai componenti che firma.
 Il catalogo mantiene `database.schema=1`: il nome è storico e rappresenta il
 contratto accettato dai launcher installati, non il contatore delle migrazioni.
 Due campi aggiuntivi firmati dichiarano `database.migration.minimum=1` e
-`database.migration.target=6`. Il vecchio launcher ignora i campi aggiuntivi e
+`database.migration.target=39` nella versione corrente; i valori sono letti dal
+file `database/version.properties` incluso nei componenti. Il vecchio launcher ignora i campi aggiuntivi e
 continua a verificare firma, checksum, runtime e protocollo prima di attivare
 l'intero insieme dei nuovi JAR. Il nuovo launcher verifica anche la validità
 dell'intervallo dichiarato, senza vincolarlo a un singolo contatore DB.
@@ -385,3 +398,27 @@ da evadere degli articoli in `TON.DISPONIBILITA_IMPORT` e
 fotografia corrente delle due fonti, con controllo di concorrenza. Non contiene
 quantità iniziali o movimentazioni automatiche. I dati di vendita restano nello
 schema condiviso `VENDITE`. Vedere [Disponibilità prodotti](ton-disponibilita.md).
+
+## Evoluzione corrente V10–V39
+
+| Migrazioni | Funzione |
+| --- | --- |
+| V10–V12 | Totali di magazzino, ordini attesi, scenari economici e fornitore delle polveri |
+| V13 | Schema CRM con operatori, contatti e attività commerciale |
+| V14 | Gestione degli operatori CRM |
+| V15–V17 | Piani produttivi conservati e croma delle ricette per strato |
+| V18–V20 | Presse, stampi e configurazioni dei modelli per diametro |
+| V21–V23 | Specifiche del prodotto, fornitori condivisi e disponibilità articolo |
+| V24–V25 | Registro delle attività CRM e disponibilità per magazzino |
+| V26–V28 | Regole di cubatura, formule versionate e modelli di marcatura |
+| V29–V30 | Dischi prodotti, carichi rintracciabili e conferma atomica dell'output |
+| V31–V32 | Programmi di cottura versionati e scelta esatta per carico |
+| V33–V35 | Revisioni delle misure, etichette con GTIN e marcatura associata alla specifica |
+| V36 | Storico tecnico, revisioni ereditate e versionamento del diametro stampo |
+| V37 | Unica versione del prodotto per anagrafica e specifiche di produzione |
+| V38 | Stati articolo conservati, ricerca articolo/lotto e marcature per disco |
+| V39 | Coda persistente Claricom e conferma dei dischi marcati |
+
+L'HOST applica soltanto le migrazioni mancanti dopo il backup; il CLIENT esegue
+la verifica di compatibilità. Gli interventi di riorganizzazione del codice e i
+controlli architetturali non aggiungono migrazioni o modifiche ai dati.

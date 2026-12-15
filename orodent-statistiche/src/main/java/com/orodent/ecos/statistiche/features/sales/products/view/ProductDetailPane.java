@@ -34,7 +34,7 @@ final class ProductDetailPane extends VBox {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE); tabs.getStyleClass().add("product-detail-tabs");
         FlowPane changes = new FlowPane(16, 8, quantityChange, revenueChange);
         VBox comparison = new VBox(8, period, changes); comparison.getStyleClass().add("product-comparison");
-        body = new VBox(12, metrics, corrections, salesPaceDetails, comparison, tabs); body.setVisible(false); body.setManaged(false);
+        body = new VBox(12, metrics, corrections, salesPaceDetails, comparison, tabs); body.setId("stats-product-detail-body"); body.setVisible(false); body.setManaged(false);
         getChildren().addAll(title, subtitle, body);
     }
     void onCustomer(Consumer<String> action) { customers.onCustomer(action); }

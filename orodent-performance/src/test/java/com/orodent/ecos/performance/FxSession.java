@@ -95,6 +95,14 @@ final class FxSession implements AutoCloseable {
         pulse();
     }
 
+    void contentReady(String id) throws Exception {
+        await(() -> {
+            Node content = stage.getScene().lookup("#" + id);
+            return content != null && visible(content);
+        });
+        pulse();
+    }
+
     WeakReference<Parent> leaveModule() throws Exception {
         return fx(() -> {
             Parent root = (Parent) stage.getScene().lookup("#statistiche-module");

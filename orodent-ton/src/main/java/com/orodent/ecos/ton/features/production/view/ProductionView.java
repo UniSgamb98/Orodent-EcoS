@@ -3,11 +3,8 @@ package com.orodent.ecos.ton.features.production.view;
 import static com.orodent.ecos.ton.features.production.model.Production.*;
 import static com.orodent.ecos.ton.features.production.service.ProductionDocumentData.number;
 
-import com.orodent.ecos.core.PowderAppearance;
-import com.orodent.ecos.module.view.PowderCells;
 import com.orodent.ecos.ton.features.technical.view.*;
 
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.*;
 import javafx.css.PseudoClass;
 import javafx.geometry.*;
@@ -54,13 +51,22 @@ public final class ProductionView extends BorderPane {
     public final DatePicker date = new DatePicker(LocalDate.now());
     public final TextArea notes = new TextArea();
     public final TabPane tabs = new TabPane();
-    public final TableView<QuantityRow> quantities = new TableView<>();
     public final ProductionDocumentPane document = new ProductionDocumentPane();
     public final BooleanProperty locked = new SimpleBooleanProperty();
+    private final ProductionQuantities quantityEditor =
+            new ProductionQuantities(
+                    locked,
+                    () -> this.onInput.run(),
+                    id -> this.onArticle.accept(id),
+                    () -> {
+                        if (this.selectedProduct != null)
+                            this.onProductSpecifications.accept(this.selectedProduct.id());
+                    });
+    public final TableView<QuantityRow> quantities = quantityEditor;
     private final VBox editor = new VBox(16), configuration = new VBox(16), right = new VBox();
     private final GridPane workspace = new GridPane();
     private final FlowPane palette = new FlowPane(6, 6);
-    private final VBox weighing = new VBox(16);
+    private final ProductionWeighing weighing = new ProductionWeighing();
     private final Label state = label("Bozza · non salvata", "production-state"),
             productLabel = label("Scegli un prodotto/colore.", "muted-label"),
             specification = label("Seleziona prodotto e diametro.", "production-specification"),
@@ -79,7 +85,6 @@ public final class ProductionView extends BorderPane {
     private java.util.function.LongConsumer onArticle = id -> {};
     private java.util.function.LongConsumer onProductSpecifications = id -> {};
     private Runnable onInput = () -> {};
-    private boolean populating;
     private Plan displayedPlan;
 
     public ProductionView() {
@@ -185,107 +190,6 @@ public final class ProductionView extends BorderPane {
         left.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         left.getStyleClass().add("production-left");
         left.setMinSize(0, 0);
-        quantities.setRowFactory(
-                t ->
-                        new TableRow<>() {
-                            private final javafx.beans.value.ChangeListener<Number> inclusion =
-                                    (o, a, b) ->
-                                            pseudoClassStateChanged(
-                                                    PseudoClass.getPseudoClass("included"),
-                                                    b.intValue() > 0);
-
-                            {
-                                itemProperty()
-                                        .addListener(
-                                                (o, a, b) -> {
-                                                    if (a != null)
-                                                        a.quantity.removeListener(inclusion);
-                                                    if (b != null)
-                                                        b.quantity.addListener(inclusion);
-                                                    pseudoClassStateChanged(
-                                                            PseudoClass.getPseudoClass("included"),
-                                                            b != null && b.quantity.get() > 0);
-                                                });
-                            }
-                        });
-        quantities.setId("ton-production-quantities");
-        quantities.setMinSize(0, 150);
-        quantities.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        quantities.setPlaceholder(
-                label("Seleziona una linea, un prodotto e il diametro.", "muted-label"));
-        var code = new TableColumn<QuantityRow, QuantityRow>("Articolo");
-        code.setPrefWidth(210);
-        code.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(v.getValue()));
-        code.setCellFactory(
-                c ->
-                        new TableCell<>() {
-                            @Override
-                            protected void updateItem(QuantityRow row, boolean empty) {
-                                super.updateItem(row, empty);
-                                setText(null);
-                                if (empty || row == null) {
-                                    setGraphic(null);
-                                    return;
-                                }
-                                var content =
-                                        new VBox(
-                                                3,
-                                                label(row.article.code(), "production-field-label"),
-                                                label(
-                                                        row.article.available()
-                                                                ? "Specifica v"
-                                                                        + row.article
-                                                                                .specificationVersion()
-                                                                        + " · approvata"
-                                                                : row.article.reason(),
-                                                        "production-row-hint"));
-                                if (!row.article.available()) {
-                                    var link = new Hyperlink("Apri articolo ↗");
-                                    link.setOnAction(e -> onArticle.accept(row.article.id()));
-                                    var productLink = new Hyperlink("Specifiche del prodotto ↗");
-                                    productLink.setOnAction(
-                                            e -> {
-                                                if (selectedProduct != null)
-                                                    onProductSpecifications.accept(
-                                                            selectedProduct.id());
-                                            });
-                                    content.getChildren()
-                                            .add(new FlowPane(8, 4, productLink, link));
-                                }
-                                setGraphic(content);
-                            }
-                        });
-        quantities.getColumns().add(code);
-        rowColumn("Ø · mm", 85, r -> plain(r.article.diameter()));
-        rowColumn("H nominale · mm", 110, r -> plain(r.article.height()));
-        var qty = new TableColumn<QuantityRow, QuantityRow>("Da produrre · pz");
-        qty.setPrefWidth(125);
-        qty.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(v.getValue()));
-        qty.setCellFactory(c -> new QuantityCell());
-        quantities.getColumns().add(qty);
-        rowColumn(
-                "Peso per disco · g",
-                150,
-                r -> r.article.doses().isEmpty() ? "—" : number(r.article.weight()));
-        var total = new TableColumn<QuantityRow, String>("Totale da dosare · g");
-        total.setPrefWidth(175);
-        total.setCellValueFactory(
-                v ->
-                        Bindings.createStringBinding(
-                                () ->
-                                        v.getValue().quantity.get() == 0
-                                                ? "—"
-                                                : number(
-                                                        v.getValue()
-                                                                .article
-                                                                .weight()
-                                                                .multiply(
-                                                                        BigDecimal.valueOf(
-                                                                                v.getValue()
-                                                                                        .quantity
-                                                                                        .get()))),
-                                v.getValue().quantity));
-        quantities.getColumns().add(total);
         VBox.setVgrow(quantities, Priority.ALWAYS);
         var metrics =
                 new HBox(
@@ -342,7 +246,8 @@ public final class ProductionView extends BorderPane {
                 .selectedIndexProperty()
                 .addListener(
                         (o, a, b) -> {
-                            if (b.intValue() == 1 && displayedPlan != null) weighing(displayedPlan);
+                            if (b.intValue() == 1 && displayedPlan != null)
+                                weighing.show(displayedPlan, catalogues);
                         });
         tabs.setId("ton-production-tabs");
         tabs.getTabs()
@@ -450,43 +355,19 @@ public final class ProductionView extends BorderPane {
     }
 
     public void rows(Workspace value, Map<Long, Integer> values) {
-        populating = true;
-        try {
-            quantities
-                    .getItems()
-                    .setAll(
-                            value.articles().stream()
-                                    .map(a -> new QuantityRow(a, values.getOrDefault(a.id(), 0)))
-                                    .toList());
-            for (var row : quantities.getItems())
-                row.quantity.addListener(
-                        (o, a, b) -> {
-                            if (!populating) onInput.run();
-                        });
-        } finally {
-            populating = false;
-        }
+        quantityEditor.rows(value, values);
     }
 
     public Map<Long, Integer> quantities() {
-        var result = new TreeMap<Long, Integer>();
-        for (var row : quantities.getItems()) result.put(row.article.id(), row.quantity.get());
-        return result;
+        return quantityEditor.quantities();
     }
 
     public void clearRows() {
-        quantities.getItems().clear();
+        quantityEditor.clearRows();
     }
 
     public void zero() {
-        populating = true;
-        try {
-            quantities.getItems().forEach(r -> r.quantity.set(0));
-        } finally {
-            populating = false;
-        }
-        quantities.refresh();
-        onInput.run();
+        quantityEditor.zero();
     }
 
     public void plan(Plan p) {
@@ -539,169 +420,7 @@ public final class ProductionView extends BorderPane {
                 p.count() == 0
                         ? "Inserisci almeno una quantità."
                         : p.formats().size() + " formati · " + p.count() + " dischi da preparare");
-        if (tabs.getSelectionModel().getSelectedIndex() == 1) weighing(p);
-    }
-
-    private void weighing(Plan p) {
-        weighing.getChildren().clear();
-        if (p.count() == 0) {
-            weighing.getChildren()
-                    .add(
-                            label(
-                                    "Inserisci i pezzi nella scheda Articoli e quantità.",
-                                    "muted-label"));
-            return;
-        }
-        var reference = p.reference();
-        weighing.getChildren()
-                .addAll(
-                        label("Quanto pesare per ogni disco", "production-section-title"),
-                        label(
-                                "Ogni valore è la dose di un singolo strato, per il formato"
-                                        + " richiesto.",
-                                "muted-label"));
-        var parameters =
-                label(
-                        "Composizione "
-                                + p.product().code()
-                                + " · v"
-                                + reference.compositionVersion()
-                                + "    Modello "
-                                + reference.modelCode()
-                                + " · v"
-                                + reference.modelVersion()
-                                + "\nPressione sul materiale: "
-                                + number(reference.pressure())
-                                + " kg/cm²    Diametro pressatura: "
-                                + plain(reference.pressDiameter())
-                                + " mm    Precisione: 0,1 g",
-                        "production-band");
-        weighing.getChildren().add(parameters);
-        TableView<Format> table = new TableView<>();
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        TechnicalUi.column(
-                table,
-                "Formato nominale",
-                150,
-                f ->
-                        "Ø "
-                                + plain(f.article().diameter())
-                                + " × "
-                                + plain(f.article().height())
-                                + " mm");
-        TechnicalUi.column(table, "Da pressare · mm", 150, f -> plain(f.article().thickness()));
-        TechnicalUi.column(table, "Pezzi", 70, f -> "" + f.quantity());
-        for (int i = 0; i < reference.doses().size(); i++) {
-            final int n = i;
-            TechnicalUi.column(
-                    table,
-                    "Strato " + (i + 1) + " · g",
-                    110,
-                    f -> number(f.article().doses().get(n).grams()));
-        }
-        table.getItems().setAll(p.formats());
-        table.setMinHeight(130);
-        table.setPrefHeight(38 + p.formats().size() * 38);
-        weighing.getChildren().add(table);
-        weighing.getChildren()
-                .add(
-                        label(
-                                "I grammi per disco non includono la maggiorazione. I totali delle"
-                                        + " miscele derivano dai valori analitici prima degli"
-                                        + " arrotondamenti.",
-                                "muted-label"));
-        var grid = new GridPane();
-        grid.setHgap(12);
-        grid.setVgap(12);
-        List<VBox> cards = p.mixtures().stream().map(m -> mixture(p, m)).toList();
-        Runnable layout =
-                () -> {
-                    int columns = grid.getWidth() >= 850 ? 2 : 1;
-                    if (grid.getColumnConstraints().size() == columns) return;
-                    grid.getChildren().clear();
-                    grid.getColumnConstraints().clear();
-                    for (int i = 0; i < columns; i++) {
-                        var c = new ColumnConstraints();
-                        c.setPercentWidth(100.0 / columns);
-                        grid.getColumnConstraints().add(c);
-                    }
-                    for (int i = 0; i < cards.size(); i++)
-                        grid.add(cards.get(i), i % columns, i / columns);
-                };
-        grid.widthProperty().addListener((o, a, b) -> layout.run());
-        layout.run();
-        weighing.getChildren().add(grid);
-    }
-
-    private VBox mixture(Plan p, Mixture m) {
-        var box = new VBox(10);
-        box.setMinWidth(0);
-        box.getStyleClass().add("production-mixture");
-        box.getChildren()
-                .addAll(
-                        label(
-                                "Strato " + m.number() + " · miscela da preparare",
-                                "production-section-title"),
-                        label(
-                                m.count()
-                                        + " pesate · "
-                                        + p.product().code()
-                                        + " · composizione v"
-                                        + p.reference().compositionVersion(),
-                                "muted-label"),
-                        label(number(m.prepared()) + " g", "production-metric-value"));
-        var grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(9);
-        var col = new ColumnConstraints();
-        col.setPercentWidth(60);
-        var quota = new ColumnConstraints();
-        quota.setPercentWidth(15);
-        var mass = new ColumnConstraints();
-        mass.setPercentWidth(25);
-        grid.getColumnConstraints().setAll(col, quota, mass);
-        grid.addRow(
-                0,
-                label("Polvere", "muted-label"),
-                label("Quota", "muted-label"),
-                label("Da pesare", "muted-label"));
-        int n = 1;
-        for (var w :
-                m.powders().stream()
-                        .sorted(
-                                Comparator.comparing(
-                                        w ->
-                                                catalogues
-                                                        .powders()
-                                                        .revisions()
-                                                        .getOrDefault(
-                                                                w.revisionId(),
-                                                                PowderAppearance.unknown(
-                                                                        w.revisionId(), w.code())),
-                                        PowderAppearance.order()))
-                        .toList())
-            grid.addRow(
-                    n++,
-                    PowderCells.badge(
-                            w.code(),
-                            catalogues
-                                    .powders()
-                                    .revisions()
-                                    .getOrDefault(
-                                            w.revisionId(),
-                                            PowderAppearance.unknown(w.revisionId(), w.code()))
-                                    .color()),
-                    label(
-                            w.percentage().stripTrailingZeros().toPlainString() + "%",
-                            "production-powder-code"),
-                    label(number(w.grams()) + " g", "production-field-label"));
-        box.getChildren()
-                .addAll(
-                        grid,
-                        label(
-                                "Da dosare: " + number(m.needed()) + " g · preparazione +0,5%",
-                                "muted-label"));
-        return box;
+        if (tabs.getSelectionModel().getSelectedIndex() == 1) weighing.show(p, catalogues);
     }
 
     public void state(Saved saved) {
@@ -766,76 +485,6 @@ public final class ProductionView extends BorderPane {
         listing.dispose();
         quantities.getItems().clear();
         setCenter(null);
-    }
-
-    private void rowColumn(
-            String title, double width, java.util.function.Function<QuantityRow, String> value) {
-        TechnicalUi.column(quantities, title, width, value);
-    }
-
-    private final class QuantityCell extends TableCell<QuantityRow, QuantityRow> {
-        private final TextField field = new TextField();
-        private boolean changing;
-        private QuantityRow observed;
-        private final javafx.beans.value.ChangeListener<Number> sync =
-                (o, a, b) -> {
-                    String text = String.valueOf(b.intValue());
-                    if (!field.getText().equals(text)) {
-                        changing = true;
-                        try {
-                            field.setText(text);
-                        } finally {
-                            changing = false;
-                        }
-                    }
-                };
-
-        QuantityCell() {
-            field.getStyleClass().add("production-quantity");
-            field.setMaxWidth(85);
-            field.setTextFormatter(
-                    new TextFormatter<String>(
-                            change ->
-                                    change.getControlNewText().matches("[0-9]{0,9}")
-                                            ? change
-                                            : null));
-            field.textProperty()
-                    .addListener(
-                            (o, a, b) -> {
-                                if (!changing && getItem() != null)
-                                    getItem().quantity.set(b.isBlank() ? 0 : Integer.parseInt(b));
-                            });
-        }
-
-        @Override
-        protected void updateItem(QuantityRow row, boolean empty) {
-            super.updateItem(row, empty);
-            if (observed != null) observed.quantity.removeListener(sync);
-            observed = row;
-            field.disableProperty().unbind();
-            if (empty || row == null) {
-                setGraphic(null);
-                return;
-            }
-            changing = true;
-            try {
-                field.setText("" + row.quantity.get());
-                field.setId("ton-production-qty-" + row.article.id());
-                field.setAccessibleText("Quantità da produrre " + row.article.code());
-            } finally {
-                changing = false;
-            }
-            row.quantity.addListener(sync);
-            field.disableProperty()
-                    .bind(
-                            locked.or(
-                                    Bindings.createBooleanBinding(
-                                            () ->
-                                                    !row.article.available()
-                                                            && row.quantity.get() == 0,
-                                            row.quantity)));
-            setGraphic(field);
-        }
     }
 
     private static VBox metric(Label value, String text, boolean warm) {

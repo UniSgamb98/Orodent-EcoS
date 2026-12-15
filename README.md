@@ -1,31 +1,36 @@
 # Orodent-EcoS
 
 Un'unica applicazione desktop JavaFX, organizzata come monorepo Maven.
-La Home permette di aprire TON, Statistiche e Costi e consumi nello stesso processo JavaFX.
+La Home permette di aprire TON, Statistiche, Costi e consumi, CRM, Misurazioni
+e Registro attività nello stesso processo JavaFX. Visibilità e ciclo di vita dei
+moduli sono descritti nella [guida ai moduli](docs/modules.md).
 
 ## TON: navigazione e cataloghi tecnici
 
 TON dispone di Panoramica e menu laterale per Produzione, Forni e cotture, Dati
-tecnici, Tracciabilità e Documenti. Le aree future sono descritte come **In
-preparazione**; tutti e sei i cataloghi di Dati tecnici sono operativi. Il menu è richiudibile e
-si adatta alle finestre strette. [Navigazione e uso](docs/ton.md).
+tecnici, Tracciabilità e Documenti. Sono disponibili produzione,
+cotture, cubaggio, tracciabilità, documenti e tutti e sei i cataloghi di Dati tecnici.
+Il menu è richiudibile e si adatta alle finestre strette. [Navigazione e uso](docs/ton.md).
 
 Aprire **TON → Dati tecnici** per i cataloghi **Linee → Prodotti tecnici →
 Articoli**. Un prodotto identifica linea e colore commerciale; l'articolo ne
 specifica diametro e altezza. Ricerca, filtri, creazione, modifica, archiviazione,
 eliminazione degli elementi mai usati e storico completo sono operativi.
-Dentro Articoli si gestiscono anche le specifiche produttive versionate, usando
-composizioni e modelli approvati. [Uso e migrazione dei cataloghi](docs/ton-cataloghi.md).
+Dentro **Prodotti tecnici** si gestiscono le specifiche produttive: anagrafica
+e riferimenti tecnici del prodotto condividono una versione. Gli articoli usano
+la configurazione del prodotto e conservano le proprie revisioni.
+[Uso e migrazione dei cataloghi](docs/ton-cataloghi.md).
 
 In **TON → Dati tecnici → Composizioni** si creano ricette per strato con quote
 in massa e revisioni precise delle polveri. Matrice e bilancio nominale degli
 ossidi distinguono i valori calcolabili dai dati mancanti. Approvazione, copia,
-ritiro, confronto dei modelli e utilizzi negli articoli sono operativi sullo
-schema V6. [Uso delle composizioni](docs/ton-composizioni.md).
+ritiro, confronto dei modelli e utilizzi nei prodotti sono operativi.
+[Uso delle composizioni](docs/ton-composizioni.md).
 
 In **TON → Dati tecnici → Modelli disco** si gestiscono parametri di pressatura,
 strati con anteprima, sovramateriali per fasce di altezza e versioni tecniche.
-Ogni articolo conserva la versione precisa scelta nella propria specifica.
+La configurazione del prodotto richiama la versione precisa del modello; gli
+articoli la ereditano e le produzioni registrano i riferimenti utilizzati.
 [Uso dei modelli disco](docs/ton-modelli-disco.md).
 
 In **TON → Dati tecnici → Polveri** si gestiscono anagrafiche e versioni delle
@@ -33,13 +38,15 @@ schede tecniche: classe Y (anche 6Y), caratteristiche e ossidi in percentuale in
 peso, con incolla da Excel. Una scheda approvata conserva i dati storici: per
 modificarla si crea una nuova bozza. [Uso delle polveri](docs/ton-polveri.md).
 Il colore si sceglie nell'anagrafica: bianche, gialle, rosa e grigie compaiono in
-quest'ordine, poi per codice. La migrazione V5 aggiunge il colore conservando i
-dati esistenti; le polveri precedenti restano **Da specificare** finché lo si sceglie.
+quest'ordine, poi per codice. I dati legacy privi di colore rimangono
+**Da specificare** finché lo si sceglie.
 
-La V4 ha introdotto le tabelle di produzione e documenti. La V6 adegua la
-gerarchia dei cataloghi e aggiunge tre tabelle di storico: TON conta 28 tabelle.
-Le funzioni di lavorazione e stampa saranno implementate gradualmente.
-Vedere [tabelle e collegamenti](docs/ton-schema-proposta.md).
+La distinzione tra versioni dirette e revisioni ereditate, l'approvazione e la
+propagazione sono descritte in [Versioni e tracciabilità](docs/ton-versioni-e-tracciabilita.md).
+La ricerca permette di navigare per linea, prodotto, articolo e lotto, quindi
+selezionare un disco per consultarne misure e marcatura. Le configurazioni dei
+lotti già prodotti si possono sostituire con riferimenti approvati compatibili.
+Vedere lo [schema corrente e le migrazioni](docs/database-schema.md).
 Conserva catalogo prodotti, clienti e vendite e salva un backup degli archivi
 esistenti prima delle modifiche. Per distribuire questa versione, chiudere le
 istanze e riavviare prima l'HOST aggiornato, poi i CLIENT. I normali aggiornamenti
@@ -48,11 +55,10 @@ firmati dei componenti supportano il passaggio senza sostituire Java o launcher.
 In **Costi e consumi → Polveri e prezzi** si compilano prezzi e quantità dichiarate
 per le polveri TON: prezzo semplice con kg facoltativi oppure righe per lotto con
 media ponderata. Il salvataggio conserva fotografie economiche indipendenti dalle
-revisioni tecniche. La V7 aggiunge lo schema `COSTI`, senza carichi o scarichi
-automatici. **Costi prodotti** calcola i costi per articolo dalle configurazioni
+revisioni tecniche, senza carichi o scarichi automatici. **Costi prodotti** calcola i costi per articolo dalle configurazioni
 TON, aggiunge la trasformazione comune o specifica ed esporta riepiloghi e dettagli
 CSV. **Esporta tutti i prezzi** include l’intero catalogo, anche fuori dai filtri.
-La V8 conserva le revisioni dei parametri di trasformazione.
+I parametri di trasformazione conservano le proprie revisioni economiche.
 [Uso e promemoria CSV](docs/costi-e-consumi.md).
 
 **Scenari** permette ipotesi indipendenti su prezzi, composizioni multistrato,
@@ -62,7 +68,7 @@ linee/prodotti/articoli con pesi espliciti ed esporta CSV senza modificare dati 
 
 **Consumi e fabbisogni** mostra curve per singola polvere, filtri per colore,
 previsioni da produzioni/vendite e simulazioni con autonomia residua. Le scorte
-minime in kg o giorni sono versionate dalla V9.
+minime in kg o giorni sono versionate.
 [Uso e significato delle stime](docs/consumi-e-fabbisogni.md).
 
 L'esportazione CSV condivisa in `orodent-core` offre mapper per modulo e un profilo
@@ -77,19 +83,20 @@ completa in Excel con più fogli. [Contenuti e utilizzo](docs/statistiche-client
 | --- | --- |
 | `orodent-launcher` | Avvio dell’app in un processo separato e creazione dello ZIP di distribuzione |
 | `orodent-app` | Avvio JavaFX, AppContainer, navigazione, Home e composizione delle dipendenze |
-| `orodent-core` | Contratti comuni, ConnectionProvider e strumenti CSV indipendenti dalla UI |
-| `orodent-database` | Derby HOST/CLIENT, discovery, schema, modelli, repository e servizi di importazione |
+| `orodent-core` | Contratti comuni, ConnectionProvider, CSV/XLSX, matematica e GS1 indipendenti dalla UI |
+| `orodent-database` | Derby HOST/CLIENT, migrazioni, importazioni condivise, regole tecniche, approvazioni e dati storici produttivi |
 | `orodent-module-api` | Contratto dei moduli, metadati, servizi condivisi e ciclo di vita della UI |
+| `orodent-documenti` | Editor visuale condiviso, anteprime e impaginazione dei documenti |
 | `orodent-ton` | Laboratorio TON: linee, prodotti, articoli e polveri, storico e specifiche versionate |
 | `orodent-registro` | [Registro attività CRM](docs/registro-attivita.md), nascosto con Ctrl+L, con autore, postazione e confronto prima/dopo |
-| `orodent-misurazioni` | [Misurazioni](docs/misurazioni.md), sempre visibile: micrometro Keyence, bilancia, pedale e copia per Excel da Marzia 1.0.1 |
+| `orodent-misurazioni` | [Misurazioni](docs/misurazioni.md): strumenti, lavori, letture e marcature, invio a Claricom e stampe |
 | `orodent-crm` | Lead e contatti commerciali, schede, note/chiamate, calendario, preferiti, viste salvate e cataloghi dei laboratori |
 | `orodent-costi` | Prezzi e lotti, costi per articolo, consumi, scenari versionati con basi congelate e confronto per linea/prodotto/articolo, CSV |
 | `orodent-statistiche` | Dashboard vendite, analisi clienti/prodotti/sconti/resi, archivio e importazioni CSV |
 | `orodent-performance` | Solo con profilo `performance`: misure su dati sintetici, fuori dai pacchetti distribuiti |
 
 Le dipendenze hanno una sola direzione: `app` compone i servizi e scopre i provider
-`EcosModule` tramite `ServiceLoader`. TON, Statistiche e Costi e consumi implementano il contratto
+`EcosModule` tramite `ServiceLoader`. I sei moduli funzionali implementano il contratto
 di `module-api`, che espone JavaFX e i servizi condivisi; `database` utilizza `core`.
 I componenti non dipendono dall'app. La Home genera il catalogo dai loro metadati,
 con nome, icona, descrizione e apertura della schermata iniziale.
@@ -103,7 +110,9 @@ Anagrafiche e vendite risiedono in `orodent-database`, nello stesso database
 `OrodentEcoS`. La versione dello schema è registrata dall'HOST; i CLIENT eseguono
 solo una verifica di compatibilità. Vedere [integrazione Statistiche](docs/reuse-statistiche.md).
 
-Lo schema DB 9 organizza le tabelle in `ECOS`, `ANAGRAFICHE`, `VENDITE`, `TON` e `COSTI`.
+Lo schema corrente è **V39**, con versione minima di migrazione **V1**, dichiarate
+in [database/version.properties](orodent-database/src/main/resources/database/version.properties).
+I domini sono `ECOS`, `ANAGRAFICHE`, `VENDITE`, `TON`, `COSTI` e `CRM`.
 I dati delle precedenti tabelle `APP` vengono migrati dall'HOST in transazione.
 Il passaggio può arrivare tramite una normale release dei componenti, mantenendo
 il launcher installato: il contatore delle migrazioni è distinto dal contratto
@@ -111,6 +120,9 @@ degli aggiornamenti. Vedere [struttura e migrazione del database](docs/database-
 Prima di migrare dati esistenti, l'HOST salva un backup consistente sotto
 `database.home/backups`; se la copia fallisce, la migrazione si ferma.
 Vedere [backup e ripristino](docs/database-backup.md).
+
+La [guida alla struttura e ai controlli locali](docs/architecture.md) descrive i
+confini tra moduli e livelli, le API pubbliche e le convenzioni di manutenzione.
 
 ## Build e avvio
 
@@ -137,6 +149,14 @@ bash mvnw -Pui-smoke verify
 bash mvnw -pl orodent-database -am verify
 ```
 
+I controlli architetturali fanno parte dei test ordinari, eseguiti localmente.
+GitHub Actions rimane manuale, riservato alle richieste esplicite di release.
+Per eseguire soltanto i controlli architetturali:
+
+```sh
+bash mvnw -pl orodent-app -am -Dtest=ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
 Il test grafico usa database temporaneo e porte dedicate.
 Il wrapper è conservato nella radice; non esistono wrapper separati per modulo.
 
@@ -157,6 +177,8 @@ Su Windows usare `.\mvnw.cmd`. Ogni esecuzione genera un database nuovo sotto
 o dell'ufficio. La stessa cartella contiene `report.md`, misure CSV e log.
 Il carico predefinito è di 50.000 vendite su tre anni; parametri, isolamento e
 limiti delle misurazioni sono nella [guida alle prestazioni](docs/performance.md).
+Il [confronto locale del 14 dicembre 2026](docs/performance-2026-12-14.md)
+riporta i risultati con 50.000 e 200.000 vendite.
 
 ## Configurazione IntelliJ condivisa
 

@@ -34,6 +34,23 @@ public final class ConsumptionService {
                 workers);
     }
 
+    public CompletableFuture<ExcelHistory.Result> excel(String text, Request request) {
+        return CompletableFuture.supplyAsync(
+                () -> {
+                    var rows = ExcelHistory.parse(text);
+                    Snapshot reference =
+                            db.withTransaction(
+                                    c -> {
+                                        c.setTransactionIsolation(
+                                                Connection.TRANSACTION_SERIALIZABLE);
+                                        c.setReadOnly(true);
+                                        return new ConsumptionRepository(c).references();
+                                    });
+                    return ExcelHistory.calculate(reference, request, rows);
+                },
+                workers);
+    }
+
     public CompletableFuture<Planned> plan(Snapshot snapshot, List<PlanLine> lines) {
         var immutable = List.copyOf(lines);
         return CompletableFuture.supplyAsync(

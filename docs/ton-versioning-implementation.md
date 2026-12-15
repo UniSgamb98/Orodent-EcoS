@@ -99,8 +99,8 @@ in conversazione. Nessuna GitHub Action deve essere avviata per questo lavoro.
 - Verificati anche TonSchemaTest 17, TechnicalApprovalsTest 14, servizi polveri,
   composizioni/modelli/stampi, programmi e marcature nei log precedenti. Il test
   di aggiornamento V36→corrente conserva il JSON dello storico approvato.
-- `/workspace/ton-versioning-final-validation.log`: migrazioni e schema 40
-  controlli superati, produzione 12 e marcature 4 superati; editor catalogo,
+- `/workspace/ton-versioning-final-validation.log`: 40 controlli su migrazioni
+  e schema superati, produzione 12 e marcature 4 superati; editor catalogo,
   composizioni, documenti, programmi, strumenti e cotture verificati con JavaFX.
 - `/workspace/ton-versioning-remaining-validation.log`: catalogo 34 e produzione
   UI superati. Costi: tutti i 65 controlli superati dopo l'adeguamento delle
@@ -135,3 +135,26 @@ in conversazione. Nessuna GitHub Action deve essere avviata per questo lavoro.
   Workflow GitHub Actions mantenuti manuali e mai avviati.
 
 Guida funzionale: [ton-versioni-e-tracciabilita.md](ton-versioni-e-tracciabilita.md).
+
+## Confini dei controlli tecnici e della modifica dei lotti
+
+`TechnicalRules` raccoglie i controlli comuni su ricette e strati, usati sia dalle
+approvazioni tecniche sia dalle specifiche di produzione. Le condizioni proprie
+per bozza, approvazione e selezione storica restano esplicite nei rispettivi flussi.
+
+`LotConfiguration` verifica la selezione e coordina la sostituzione. Le query e
+la persistenza sono in `LotConfigurationRepository`, la compatibilità storica in
+`LotConfigurationPolicy`, il ricalcolo in `LotMeasurementRecalculator` e la coda
+in `LotClaricomQueue`. Queste classi interne condividono la connessione ricevuta:
+nessuna apre o conclude una transazione. Il chiamante mantiene un'unica transazione
+per configurazione, elaborazioni e coda Claricom; un errore in qualunque fase
+annulla l'intera operazione. La scrittura del file XLS resta affidata al flusso
+Claricom già esistente.
+
+## Preparazione della scheda di tracciabilità
+
+`TraceabilityService.detail` prepara anche una `LotSheet` immutabile sul worker.
+`LotSheetMapper` interpreta gli snapshot e i formati storici senza consultare il
+catalogo corrente; `LotFactsView` visualizza riepilogo, riferimenti e dettagli già
+pronti, creando i controlli delle sezioni solo quando vengono aperte. Il JSON
+originale completo rimane consultabile nei dettagli tecnici.

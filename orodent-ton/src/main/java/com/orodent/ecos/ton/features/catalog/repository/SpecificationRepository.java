@@ -304,63 +304,8 @@ WHERE configurazione_id=? AND prodotto_id=? AND versione_modifica=? AND stato='B
                 q.setLong(1, id);
                 q.executeUpdate();
             }
-        long layers =
-                count(
-                        "SELECT COUNT(*) FROM TON.COMPOSIZIONE_STRATI WHERE composizione_id=?",
-                        draft.compositionId());
-        if (layers == 0
-                || layers
-                        != count(
-                                "SELECT COUNT(*) FROM TON.MODELLO_STRATI WHERE modello_id=?",
-                                draft.modelId()))
-            throw invalid(
-                    "Composizione e modello devono avere lo stesso numero di strati, almeno uno.");
-        try (var q =
-                connection.prepareStatement(
-                        "SELECT COUNT(*) FROM TON.COMPOSIZIONE_STRATI s WHERE s.composizione_id=?"
-                                + " AND NOT EXISTS (SELECT 1 FROM TON.MODELLO_STRATI m WHERE"
-                                + " m.modello_id=? AND m.numero_strato=s.numero_strato)")) {
-            q.setLong(1, draft.compositionId());
-            q.setLong(2, draft.modelId());
-            try (var r = q.executeQuery()) {
-                r.next();
-                if (r.getLong(1) > 0)
-                    throw invalid(
-                            "I numeri degli strati di composizione e modello devono"
-                                    + " corrispondere.");
-            }
-        }
-        if (count(
-                        "SELECT COUNT(*) FROM TON.COMPOSIZIONE_STRATI s WHERE s.composizione_id=?"
-                                + " AND COALESCE((SELECT SUM(i.percentuale_massa) FROM"
-                                + " TON.COMPOSIZIONE_INGREDIENTI i WHERE"
-                                + " i.composizione_id=s.composizione_id AND"
-                                + " i.numero_strato=s.numero_strato),0)<>100",
-                        draft.compositionId())
-                > 0) throw invalid("Gli ingredienti di ogni strato devono totalizzare 100%.");
-        if (count(
-                        "SELECT COUNT(*) FROM TON.COMPOSIZIONE_INGREDIENTI i JOIN"
-                            + " TON.POLVERI_REVISIONI r ON"
-                            + " r.polvere_revisione_id=i.polvere_revisione_id JOIN TON.POLVERI p ON"
-                            + " p.polvere_id=r.polvere_id WHERE i.composizione_id=? AND"
-                            + " (r.stato<>'APPROVATA' OR p.attivo=FALSE)",
-                        draft.compositionId())
-                > 0)
-            throw invalid(
-                    "La composizione contiene una polvere archiviata o una versione non"
-                            + " approvata.");
-        try (var q =
-                connection.prepareStatement(
-                        "SELECT SUM(percentuale_altezza) FROM TON.MODELLO_STRATI WHERE"
-                                + " modello_id=?")) {
-            q.setLong(1, draft.modelId());
-            try (var r = q.executeQuery()) {
-                r.next();
-                if (r.getBigDecimal(1) == null
-                        || r.getBigDecimal(1).compareTo(java.math.BigDecimal.valueOf(100)) != 0)
-                    throw invalid("Gli strati del modello devono totalizzare 100%.");
-            }
-        }
+        com.orodent.ecos.database.TechnicalRules.requireProductionRecipe(
+                connection, draft.compositionId(), draft.modelId());
     }
 
     private List<TechnicalChoice> markingChoices() throws SQLException {

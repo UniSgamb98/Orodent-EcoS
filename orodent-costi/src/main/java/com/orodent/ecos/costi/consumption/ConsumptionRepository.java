@@ -18,6 +18,15 @@ public final class ConsumptionRepository {
     }
 
     public Snapshot load(LocalDate from, LocalDate through) throws SQLException {
+        return load(from, through, true);
+    }
+
+    public Snapshot references() throws SQLException {
+        return load(null, null, false);
+    }
+
+    private Snapshot load(LocalDate from, LocalDate through, boolean includeMovements)
+            throws SQLException {
         var catalogue = new ProductCostRepository(connection).load(true);
         var legacyCatalogue = new ProductCostRepository(connection).loadLegacy();
         var settings = new HashMap<Long, Settings>();
@@ -68,68 +77,72 @@ public final class ConsumptionRepository {
                                 p.yttria()));
         var movements = new ArrayList<Movement>();
         var warnings = new ArrayList<String>();
-        try (var q =
-                connection.prepareStatement(
-                        "SELECT"
-                            + " p.data_produzione,c.articolo_id,r.configurazione_id,SUM(r.quantita_prodotta)"
-                            + " FROM TON.PRODUZIONI p JOIN TON.PRODUZIONE_RIGHE r ON"
-                            + " r.produzione_id=p.produzione_id JOIN TON.CONFIGURAZIONI_ARTICOLO c"
-                            + " ON c.configurazione_id=r.configurazione_id WHERE"
-                            + " p.stato='CONFERMATA' AND p.data_produzione BETWEEN ? AND ? GROUP BY"
-                            + " p.data_produzione,c.articolo_id,r.configurazione_id")) {
-            dates(q, from, through);
-            try (var r = q.executeQuery()) {
-                while (r.next())
-                    movements.add(
-                            new Movement(
-                                    r.getDate(1).toLocalDate(),
-                                    Basis.PRODUZIONI,
-                                    r.getLong(2),
-                                    r.getLong(3),
-                                    r.getBigDecimal(4)));
-            }
-        }
-        try (var q =
-                connection.prepareStatement(
-                        "SELECT v.data_vendita,a.articolo_id,v.codice_prodotto,SUM(v.quantita) FROM"
-                            + " VENDITE.VENDITE_DETTAGLIO v LEFT JOIN TON.ARTICOLI a ON"
-                            + " a.codice=v.codice_prodotto WHERE v.tipo_operazione='VENDITA' AND"
-                            + " v.data_vendita BETWEEN ? AND ? GROUP BY"
-                            + " v.data_vendita,a.articolo_id,v.codice_prodotto")) {
-            dates(q, from, through);
-            try (var r = q.executeQuery()) {
-                while (r.next()) {
-                    Long article = (Long) r.getObject(2);
-                    BigDecimal qty = r.getBigDecimal(4);
-                    if (article == null)
-                        warnings.add("Codice vendita senza articolo TON: " + r.getString(3));
-                    movements.add(
-                            new Movement(
-                                    r.getDate(1).toLocalDate(),
-                                    Basis.VENDITE,
-                                    article == null ? -1 : article,
-                                    null,
-                                    qty));
+        if (includeMovements) {
+            try (var q =
+                    connection.prepareStatement(
+                            "SELECT"
+                                + " p.data_produzione,c.articolo_id,r.configurazione_id,SUM(r.quantita_prodotta)"
+                                + " FROM TON.PRODUZIONI p JOIN TON.PRODUZIONE_RIGHE r ON"
+                                + " r.produzione_id=p.produzione_id JOIN"
+                                + " TON.CONFIGURAZIONI_ARTICOLO c ON"
+                                + " c.configurazione_id=r.configurazione_id WHERE"
+                                + " p.stato='CONFERMATA' AND p.data_produzione BETWEEN ? AND ?"
+                                + " GROUP BY"
+                                + " p.data_produzione,c.articolo_id,r.configurazione_id")) {
+                dates(q, from, through);
+                try (var r = q.executeQuery()) {
+                    while (r.next())
+                        movements.add(
+                                new Movement(
+                                        r.getDate(1).toLocalDate(),
+                                        Basis.PRODUZIONI,
+                                        r.getLong(2),
+                                        r.getLong(3),
+                                        r.getBigDecimal(4)));
                 }
             }
-        }
-        try (var q =
-                connection.prepareStatement(
-                        "SELECT COUNT(*) FROM VENDITE.VENDITE_DETTAGLIO WHERE"
-                                + " tipo_operazione<>'VENDITA' AND data_vendita BETWEEN ? AND ?")) {
-            dates(q, from, through);
-            try (var r = q.executeQuery()) {
-                r.next();
-                if (r.getLong(1) > 0)
-                    warnings.add(
-                            "Resi e note di credito esclusi: non restituiscono automaticamente"
-                                    + " polvere utilizzabile. La stima usa le vendite lorde.");
+            try (var q =
+                    connection.prepareStatement(
+                            "SELECT v.data_vendita,a.articolo_id,v.codice_prodotto,SUM(v.quantita)"
+                                + " FROM VENDITE.VENDITE_DETTAGLIO v LEFT JOIN TON.ARTICOLI a ON"
+                                + " a.codice=v.codice_prodotto WHERE v.tipo_operazione='VENDITA'"
+                                + " AND v.data_vendita BETWEEN ? AND ? GROUP BY"
+                                + " v.data_vendita,a.articolo_id,v.codice_prodotto")) {
+                dates(q, from, through);
+                try (var r = q.executeQuery()) {
+                    while (r.next()) {
+                        Long article = (Long) r.getObject(2);
+                        BigDecimal qty = r.getBigDecimal(4);
+                        if (article == null)
+                            warnings.add("Codice vendita senza articolo TON: " + r.getString(3));
+                        movements.add(
+                                new Movement(
+                                        r.getDate(1).toLocalDate(),
+                                        Basis.VENDITE,
+                                        article == null ? -1 : article,
+                                        null,
+                                        qty));
+                    }
+                }
             }
-        }
-        warnings.add(
-                "Produzioni: consumo teorico dalle configurazioni confermate, non pesature"
+            try (var q =
+                    connection.prepareStatement(
+                            "SELECT COUNT(*) FROM VENDITE.VENDITE_DETTAGLIO WHERE"
+                                + " tipo_operazione<>'VENDITA' AND data_vendita BETWEEN ? AND ?")) {
+                dates(q, from, through);
+                try (var r = q.executeQuery()) {
+                    r.next();
+                    if (r.getLong(1) > 0)
+                        warnings.add(
+                                "Resi e note di credito esclusi: non restituiscono automaticamente"
+                                        + " polvere utilizzabile. La stima usa le vendite lorde.");
+                }
+            }
+            warnings.add(
+                    "Produzioni: consumo teorico dalle configurazioni confermate, non pesature"
                         + " effettivamente registrate. Vendite: ricostruzione con configurazione"
                         + " predefinita attuale.");
+        }
         var approved = new HashSet<Long>();
         try (var q = connection.createStatement();
                 var r =

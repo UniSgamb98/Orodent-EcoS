@@ -94,6 +94,56 @@ Modificare il piano invalida i suoi risultati ed esportazioni. Uscita e ricarica
 chiedono di scartare il piano transitorio: non è una produzione emessa né un ordine
 salvato. Non sono effettuati scarichi sul magazzino.
 
+## Storico da Excel
+
+La terza scheda ricostruisce i consumi da una selezione copiata da Excel,
+separatamente dalle produzioni e dalle vendite già presenti nel database.
+
+1. Copiare le colonne **Data → Codice articolo → Quantità** (A:C nell'esempio).
+2. Aprire **Storico da Excel** e premere **Incolla da Excel**, oppure incollare
+   direttamente nell'area di testo.
+3. Premere **Usa periodo delle righe** per impostare le date dal primo all'ultimo
+   movimento. Il periodo può essere ampliato nei campi superiori per comprendere
+   giorni senza produzione: la media considera anche questi giorni.
+4. Scegliere calendario, orizzonte ed eventuali arrivi nei controlli in alto e
+   premere **Calcola consumi**.
+
+Il trattino separatore finale viene rimosso una sola volta: `ZR9816MSTA1-`
+corrisponde a `ZR9816MSTA1`. I trattini interni e gli zeri restano invariati;
+l'anagrafica degli articoli non viene modificata. Sono ammesse le intestazioni
+riconoscibili e le righe vuote vengono ignorate. Le colonne successive alla terza,
+come il mese, non entrano nel calcolo. Le quantità devono essere intere e non
+negative; sono riconosciuti anche i separatori italiani delle migliaia.
+
+La tabella di anteprima mostra data, codice originale, codice normalizzato,
+quantità, configurazione e stato di ogni riga. Le righe duplicate sono additive.
+Le righe fuori periodo sono indicate ed escluse. Le righe con data o quantità
+errata, codice sconosciuto o configurazione approvata mancante rimangono visibili:
+la parte ricostruibile viene mostrata, mentre media e previsione restano non
+determinabili fino alla correzione. Il calendario lunedì–venerdì richiede che
+non vi siano produzioni nel fine settimana, come nella vista globale.
+
+Il grafico ha una curva per polvere utilizzata, con legenda selezionabile e vista
+Consumo/Disponibilità. La tabella riutilizza il calcolo di fabbisogno, residuo,
+autonomia e acquisto della previsione globale. **Esporta CSV** ed **Esporta serie
+giornaliere**, quando la terza scheda è selezionata, esportano questa fonte e non
+quella del database; i file riportano la base `EXCEL`.
+
+Le ricette e i modelli sono quelli della configurazione predefinita **attualmente
+approvata del prodotto**. La selezione Excel non contiene le versioni tecniche
+usate all'epoca: i risultati sono consumi teorici ricostruiti, non una registrazione
+fisica storica. Le produzioni, le vendite e le giacenze restano invariate.
+
+Lo storico Excel può arrivare fino a oggi: in questo caso è segnalato che il
+giorno corrente viene contato come una giornata intera e può essere parziale.
+Le date future non vengono usate come storico. Per le altre due schede resta
+valida la selezione di un periodo storico concluso.
+
+Modificare testo, periodo o calendario invalida il risultato precedente. Il
+caricamento di riferimenti e il calcolo avvengono sui worker e gli esiti superati
+non aggiornano la pagina. La selezione incollata resta temporanea e non viene
+salvata nel database; l'uscita chiede di confermarne lo scarto.
+
 ## CSV e aggiornamento
 
 - **Esporta CSV**: tabella della scheda corrente; nella simulazione tutte le polveri

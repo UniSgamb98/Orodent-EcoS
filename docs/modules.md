@@ -7,13 +7,13 @@ né collegamenti specifici ai singoli moduli.
 
 ## Contratto comune
 
-`orodent-module-api` espone quattro tipi nel package `com.orodent.ecos.module`:
+`orodent-module-api` espone i seguenti contratti principali nel package `com.orodent.ecos.module`:
 
 | Tipo | Responsabilità |
 | --- | --- |
 | `EcosModule` | Provider senza stato di pagina; dichiara i metadati e apre una sessione |
 | `ModuleDescriptor` | ID stabile, nome, descrizione e icona SVG con coordinate 24 × 24 |
-| `ModuleContext` | Connessioni, executor, servizi CSV condivisi e ritorno alla Home |
+| `ModuleContext` | Connessioni, executor, servizi CSV condivisi, sessione operatore, apertura record e ritorno alla Home |
 | `ModuleSession` | Radice JavaFX e pulizia delle risorse della sessione |
 
 I provider vengono creati all'avvio; non devono aprire connessioni, creare
@@ -79,3 +79,17 @@ discovery proprio. Gli stili specifici rimangono sulla sua radice JavaFX.
 Il catalogo non installa JAR arbitrari né abilita versioni indipendenti dei moduli:
 nuove applicazioni e nuove dipendenze arrivano con una normale release firmata
 dei componenti, al successivo avvio del launcher.
+
+## Confini e controlli locali
+
+I moduli funzionali non dipendono da `orodent-app`; il launcher lo include soltanto
+come dipendenza Maven di runtime per assemblare i componenti. `module-api` conserva
+le dipendenze transitive necessarie ai tipi pubblici di `ModuleContext`.
+Implementazioni dei repository, lettori CSV e discovery sono interni a
+`orodent-database`; i chiamanti usano i contratti e i servizi esportati.
+
+`ArchitectureTest`, nei test di `orodent-app`, controlla i sorgenti di tutti i
+moduli usando il parser del JDK: accessi JDBC fuori dalla UI, JavaFX fuori dai
+package di servizio/repository/modello/DTO, nessuna dipendenza inversa verso l'app
+e nessuna esportazione dei package di implementazione. Le convenzioni e il
+comando rapido sono nella [guida alla struttura](architecture.md).

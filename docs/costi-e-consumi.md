@@ -345,3 +345,11 @@ esistenti e le revisioni tecniche restano conservati. Si applica tramite il
 normale aggiornamento dello schema sull'HOST con backup preventivo; i CLIENT
 verificano la compatibilità. Il nome anagrafico non modifica i codici fornitore
 delle righe CSV degli ordini.
+
+## Organizzazione degli editor degli scenari
+
+`ScenarioEditors` coordina quattro componenti interni: prezzi, ricette, modelli
+e trasformazione. `ScenarioEditing` conserva la fotografia condivisa e le
+notifiche delle modifiche non applicate. Ogni editor mantiene i propri controlli
+e pubblica un nuovo draft solo dopo la validazione di Applica; cambio scheda,
+annullamento e salvataggio conservano il controllo comune delle modifiche pendenti.

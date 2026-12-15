@@ -15,7 +15,8 @@ public final class Consumption {
     public enum Basis {
         PRODUZIONI,
         VENDITE,
-        CONFRONTO;
+        CONFRONTO,
+        EXCEL;
 
         @Override
         public String toString() {
@@ -23,6 +24,7 @@ public final class Consumption {
                 case PRODUZIONI -> "Da produzioni";
                 case VENDITE -> "Da vendite";
                 case CONFRONTO -> "Confronto";
+                case EXCEL -> "Da Excel";
             };
         }
     }
@@ -144,7 +146,18 @@ public final class Consumption {
             LocalDate today,
             int horizon,
             CalendarMode calendar,
-            boolean includeArrivals) {
+            boolean includeArrivals,
+            boolean includeToday) {
+        public Request(
+                LocalDate from,
+                LocalDate through,
+                LocalDate today,
+                int horizon,
+                CalendarMode calendar,
+                boolean includeArrivals) {
+            this(from, through, today, horizon, calendar, includeArrivals, false);
+        }
+
         public Request(
                 LocalDate from,
                 LocalDate through,
@@ -159,13 +172,17 @@ public final class Consumption {
                 throw new IllegalArgumentException(
                         "Seleziona le date del periodo e il calendario.");
             if (through.isBefore(from)
-                    || !through.isBefore(today)
+                    || through.isAfter(today)
+                    || !includeToday && through.equals(today)
                     || ChronoUnit.DAYS.between(from, through) > 1095
                     || horizon < 1
                     || horizon > 365)
                 throw new IllegalArgumentException(
-                        "Usa un periodo storico concluso di massimo 3 anni e una previsione da 1 a"
-                                + " 365 giorni.");
+                        includeToday
+                                ? "Usa uno storico di massimo 3 anni, senza date future, e una"
+                                      + " previsione da 1 a 365 giorni."
+                                : "Usa un periodo storico concluso di massimo 3 anni e una"
+                                      + " previsione da 1 a 365 giorni.");
         }
     }
 

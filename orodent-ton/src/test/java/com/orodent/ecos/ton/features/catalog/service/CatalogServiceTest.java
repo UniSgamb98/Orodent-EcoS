@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
 import com.orodent.ecos.database.DatabaseSchema;
+import com.orodent.ecos.database.TechnicalApprovals;
+import com.orodent.ecos.database.TechnicalEntity;
 import com.orodent.ecos.ton.features.catalog.model.CatalogKind;
 import com.orodent.ecos.ton.features.catalog.model.CatalogModels.*;
 import com.orodent.ecos.ton.features.catalog.repository.*;
@@ -967,6 +969,37 @@ class CatalogServiceTest {
         assertEquals(1, specs.page(a, 0, "", "").join().total());
         assertEquals(p.version().id(), specs.page(a, 0, "", "").join().rows().getFirst().id());
         assertEquals(0, specs.page(a, 0, "", "").join().rows().getFirst().compositionId());
+    }
+
+    @Test
+    void anUnbalancedRecipeCanBeDraftedButBothApprovalPathsUseTheSameRule() {
+        Product product = product(line(), "A2");
+        technical(product.id());
+        execute("UPDATE TON.COMPOSIZIONE_INGREDIENTI SET percentuale_massa=90");
+        var recipe = new SpecificationDraft(1, 1, "v1", "");
+        Product editing = (Product) specs.save(product, null, recipe, false).join().entry();
+        Specification draft = specs.page(editing, 0, "", "").join().rows().getFirst();
+        assertEquals("BOZZA", draft.state());
+        assertEquals(1, draft.compositionId());
+
+        var compositionError =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                db.withTransaction(
+                                        c ->
+                                                new TechnicalApprovals(c)
+                                                        .approve(TechnicalEntity.COMPOSITION, 1)));
+        var productError =
+                assertThrows(
+                        CompletionException.class,
+                        () -> specs.save(editing, draft, recipe, true).join());
+        assertEquals(compositionError.getMessage(), productError.getCause().getMessage());
+        assertEquals(draft, specs.page(editing, 0, "", "").join().rows().getFirst());
+
+        execute("UPDATE TON.COMPOSIZIONE_INGREDIENTI SET percentuale_massa=100");
+        Product approved = (Product) specs.save(editing, draft, recipe, true).join().entry();
+        assertEquals("APPROVATA", specs.page(approved, 0, "", "").join().rows().getFirst().state());
     }
 
     @Test

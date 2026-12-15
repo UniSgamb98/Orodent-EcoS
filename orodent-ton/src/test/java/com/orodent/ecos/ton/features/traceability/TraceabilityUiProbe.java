@@ -448,16 +448,16 @@ public final class TraceabilityUiProbe {
                 (com.orodent.ecos.ton.features.traceability.view.LotFactsView)
                         view.lookup("#ton-trace-common");
         sheet.show(
-                scope,
-                new com.orodent.ecos.database.DiscTraceability.Lookup(
-                        scope.article(),
-                        scope.lot(),
-                        false,
-                        combined.toString(),
-                        16,
-                        null,
-                        null,
-                        List.of()));
+                com.orodent.ecos.ton.features.traceability.model.LotSheetMapper.map(
+                        new com.orodent.ecos.database.DiscTraceability.Lookup(
+                                scope.article(),
+                                scope.lot(),
+                                false,
+                                combined.toString(),
+                                16,
+                                null,
+                                null,
+                                List.of())));
         view.applyCss();
         view.layout();
         var picker = (ComboBox<?>) view.lookup("#ton-trace-lot-variant");

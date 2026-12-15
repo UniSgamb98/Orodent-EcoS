@@ -3,6 +3,7 @@ package com.orodent.ecos.misurazioni.claricom;
 import static com.orodent.ecos.misurazioni.jobs.model.MeasurementJobs.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
+import com.orodent.ecos.core.DiagnosticLog;
 import com.orodent.ecos.database.TechnicalApprovals;
 import com.orodent.ecos.misurazioni.jobs.repository.MeasurementJobsRepository;
 
@@ -66,8 +67,10 @@ public final class ClaricomService {
         return LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
     }
 
-    private <T> CompletableFuture<T> async(Supplier<T> action) {
-        return CompletableFuture.supplyAsync(action, workers);
+    private <T> CompletableFuture<T> async(String name, String reference, Supplier<T> action) {
+        var operation = CompletableFuture.supplyAsync(action, workers);
+        operation.whenComplete((value, error) -> DiagnosticLog.failure(name, reference, error));
+        return operation;
     }
 
     private static String operator(Operator o) {
@@ -128,6 +131,8 @@ public final class ClaricomService {
 
     public CompletableFuture<Integer> send(Key key, Operator operator) {
         return async(
+                "Claricom reinvia lavoro",
+                String.valueOf(key),
                 () -> {
                     int count =
                             db.withTransaction(
@@ -162,7 +167,7 @@ public final class ClaricomService {
     }
 
     public CompletableFuture<Integer> flush() {
-        return async(this::flushNow);
+        return async("Claricom aggiorna DB_1", null, this::flushNow);
     }
 
     private int flushNow() {
@@ -254,6 +259,8 @@ public final class ClaricomService {
 
     public CompletableFuture<List<CleanupWork>> previewCleanup() {
         return async(
+                "Claricom elenco pulizia",
+                null,
                 () -> {
                     flushNow(); // Includes first-seen timestamps for pre-existing catalogue rows.
                     return db.withTransaction(
@@ -307,6 +314,15 @@ public final class ClaricomService {
     public CompletableFuture<Integer> clean(List<CleanupWork> selected, Operator operator) {
         var snapshot = List.copyOf(selected);
         return async(
+                "Claricom pulisci database",
+                "lavori="
+                        + snapshot.stream()
+                                .map(
+                                        w ->
+                                                w.key() == null
+                                                        ? "righe importate=" + w.entries().size()
+                                                        : w.key().toString())
+                                .toList(),
                 () -> {
                     if (snapshot.isEmpty()) return 0;
                     int count =

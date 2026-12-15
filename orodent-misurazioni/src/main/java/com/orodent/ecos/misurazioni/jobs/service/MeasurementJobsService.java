@@ -3,12 +3,14 @@ package com.orodent.ecos.misurazioni.jobs.service;
 import static com.orodent.ecos.misurazioni.jobs.model.MeasurementJobs.*;
 
 import com.orodent.ecos.core.ConnectionProvider;
+import com.orodent.ecos.core.DiagnosticLog;
 import com.orodent.ecos.misurazioni.jobs.repository.MeasurementJobsRepository;
 import com.orodent.ecos.misurazioni.model.MeasurementBatch.Measurement;
 
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Supplier;
 
 public final class MeasurementJobsService {
     private final ConnectionProvider db;
@@ -48,27 +50,33 @@ public final class MeasurementJobsService {
     }
 
     public CompletableFuture<List<Job>> list() {
-        return CompletableFuture.supplyAsync(
+        return async(
+                "Misurazioni elenco lavori",
+                null,
                 () ->
                         db.withConnection(
-                                c -> new MeasurementJobsRepository(c).list(LocalDate.now(clock))),
-                workers);
+                                c -> new MeasurementJobsRepository(c).list(LocalDate.now(clock))));
     }
 
     public CompletableFuture<Detail> load(Key key) {
-        return CompletableFuture.supplyAsync(
+        return async(
+                "Misurazioni carica lavoro",
+                String.valueOf(key),
                 () ->
                         db.withConnection(
                                 c ->
                                         new MeasurementJobsRepository(c)
-                                                .load(key, LocalDate.now(clock))),
-                workers);
+                                                .load(key, LocalDate.now(clock))));
     }
 
     public CompletableFuture<Detail> save(
             Detail baseline, List<Measurement> values, Operator operator) {
         var snapshot = List.copyOf(values);
-        return CompletableFuture.supplyAsync(
+        return async(
+                "Misurazioni salva lavoro",
+                baseline == null || baseline.job() == null
+                        ? null
+                        : String.valueOf(baseline.job().key()),
                 () ->
                         db.withTransaction(
                                 c -> {
@@ -82,7 +90,12 @@ public final class MeasurementJobsService {
                                                             LocalDate.now(clock));
                                     if (claricom != null) claricom.stage(c, detail, operator);
                                     return detail;
-                                }),
-                workers);
+                                }));
+    }
+
+    private <T> CompletableFuture<T> async(String name, String reference, Supplier<T> work) {
+        var operation = CompletableFuture.supplyAsync(work, workers);
+        operation.whenComplete((value, error) -> DiagnosticLog.failure(name, reference, error));
+        return operation;
     }
 }

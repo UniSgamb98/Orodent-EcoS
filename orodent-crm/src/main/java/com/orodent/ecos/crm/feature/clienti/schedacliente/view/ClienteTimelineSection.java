@@ -1,5 +1,7 @@
 package com.orodent.ecos.crm.feature.clienti.schedacliente.view;
 
+import static com.orodent.ecos.crm.feature.clienti.schedacliente.view.ClienteActivitySupport.*;
+
 import com.orodent.ecos.crm.core.database.model.CallOutcome;
 import com.orodent.ecos.crm.feature.clienti.schedacliente.dto.SchedaClienteModels.InteractionEditInput;
 import com.orodent.ecos.crm.feature.clienti.schedacliente.dto.SchedaClienteModels.InteractionPreview;
@@ -13,7 +15,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TitledPane;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -21,23 +22,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 final class ClienteTimelineSection extends VBox {
-
-    private static final DateTimeFormatter DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
-    private static final double EDIT_NEXT_CALL_PICKER_PREF_WIDTH = 170;
-    private static final double EDIT_NEXT_CALL_PICKER_MAX_WIDTH = 190;
-    private static final double DELETE_INTERACTION_BUTTON_WIDTH = 36;
-    private static final double EDIT_INTERACTION_TEXT_AREA_MAX_WIDTH = 760;
-    private static final double EDIT_INTERACTION_TEXT_AREA_MIN_HEIGHT = 160;
-    private static final int EDIT_INTERACTION_TEXT_AREA_PREF_ROWS = 5;
 
     private final Button newNoteButton;
     private final Button newCallButton;
@@ -61,9 +50,9 @@ final class ClienteTimelineSection extends VBox {
     private final TextArea noteTextArea;
     private final Button saveNoteButton;
     private final Button cancelNoteButton;
-    private final List<TimelineEditField> timelineEditFields = new ArrayList<>();
-    private final List<InlineField> inlineFields = new ArrayList<>();
-    private InlineField activeInline;
+    private final ClienteTimelineEditor fullEditor;
+    private final List<ClienteInlineActivity> inlineFields = new ArrayList<>();
+    private ClienteInlineActivity activeInline;
     private boolean inlineEnabled;
     private TimelineFilter inlineFilter = TimelineFilter.ALL;
 
@@ -91,6 +80,7 @@ final class ClienteTimelineSection extends VBox {
                     updateCloseAll();
                 });
         timelineList = new VBox(0);
+        fullEditor = new ClienteTimelineEditor(timelineList);
         timelineList.getStyleClass().add("crm-activity-list");
         importedDisclosure.setExpanded(false);
         importedDisclosure.setAnimated(false);
@@ -192,120 +182,8 @@ final class ClienteTimelineSection extends VBox {
     }
 
     private VBox createActivity(InteractionPreview interaction) {
-        String original = interaction.testo() == null ? "" : interaction.testo();
-        CallText parsed = callText(interaction.type(), original);
-        VBox card = new VBox(0);
-        card.getStyleClass()
-                .addAll(
-                        "crm-activity",
-                        interaction.type() == InteractionType.NOTA
-                                ? "crm-activity-note"
-                                : "crm-activity-call");
-        FlowPane heading =
-                createTimelineHeader(
-                        interaction.data(),
-                        interaction.createdAt(),
-                        interaction.type(),
-                        false,
-                        interaction.esito(),
-                        interaction.operatorName());
-        if (interaction.type() == InteractionType.CHIAMATA) heading.getChildren().removeFirst();
-        else {
-            var type = heading.getChildren().removeFirst();
-            heading.getChildren().add(1, type);
-        }
-        if (interaction.esito() == CallOutcome.NON_TROVATO)
-            heading.getStyleClass().add("crm-activity-unanswered");
-        Label arrow = new Label("⌄");
-        arrow.getStyleClass().add("crm-activity-arrow");
-        HBox trailing = new HBox(12);
-        trailing.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-        if (interaction.prossimoContatto() != null) {
-            Label recall =
-                    new Label("Richiamo " + DATE_FORMATTER.format(interaction.prossimoContatto()));
-            recall.getStyleClass().add("crm-activity-recall");
-            if (interaction.prossimoContatto().isBefore(LocalDate.now()))
-                recall.getStyleClass().add("crm-activity-recall-overdue");
-            trailing.getChildren().add(recall);
-        }
-        trailing.getChildren().add(arrow);
-        BorderPane graphic = new BorderPane();
-        graphic.setCenter(heading);
-        graphic.setRight(trailing);
-        BorderPane.setMargin(trailing, new javafx.geometry.Insets(0, 0, 0, 12));
-        Button toggle = new Button();
-        toggle.setGraphic(graphic);
-        toggle.setMaxWidth(Double.MAX_VALUE);
-        toggle.setMinWidth(0);
-        toggle.setMinHeight(54);
-        toggle.setPrefHeight(54);
-        toggle.setMaxHeight(54);
-        toggle.getStyleClass().add("crm-activity-toggle");
-        toggle.setAccessibleText(
-                interaction.type().label()
-                        + " · "
-                        + (interaction.data() == null
-                                ? "Data non indicata"
-                                : DATE_FORMATTER.format(interaction.data()))
-                        + (interaction.esito() == null ? "" : " · " + interaction.esito().label())
-                        + (interaction.operatorName() == null
-                                        || interaction.operatorName().isBlank()
-                                ? ""
-                                : " · Operatore: " + interaction.operatorName()));
-        graphic.prefWidthProperty().bind(toggle.widthProperty().subtract(24));
-        Label preview = createInfoLabel(previewText(parsed.body()));
-        preview.getStyleClass().add("crm-activity-preview");
-        preview.setMaxHeight(48);
-        preview.setOnMouseClicked(e -> toggle.fire());
-        VBox details = new VBox(10);
-        details.getStyleClass().add("crm-activity-details");
-        Label full =
-                createInfoLabel(
-                        parsed.body().isBlank()
-                                ? "Nessun testo di conversazione registrato."
-                                : parsed.body());
-        full.getStyleClass().add("client-profile-conversation");
-        details.getChildren().add(full);
-        if (parsed.legacy()) {
-            TitledPane source =
-                    new TitledPane("Dettagli originali CRM2", createInfoLabel(original));
-            source.setExpanded(parsed.body().isBlank());
-            source.setAnimated(false);
-            ClienteProfileFormControls.styleDisclosure(source);
-            details.getChildren().add(source);
-        }
-        java.util.UUID key =
-                interaction.interazioneId() != null
-                        ? interaction.interazioneId()
-                        : interaction.notaId();
-        Runnable refresh =
-                () -> {
-                    boolean expanded = key != null && expandedActivities.contains(key);
-                    details.setVisible(expanded);
-                    details.setManaged(expanded);
-                    boolean showPreview = !expanded && !parsed.body().isBlank();
-                    preview.setVisible(showPreview);
-                    preview.setManaged(showPreview);
-                    arrow.setText(expanded ? "Chiudi" : "Apri");
-                    VBox.setMargin(
-                            card,
-                            expanded
-                                    ? new javafx.geometry.Insets(7, 0, 7, 0)
-                                    : javafx.geometry.Insets.EMPTY);
-                    toggle.setAccessibleHelp(expanded ? "Comprimi attività" : "Espandi attività");
-                    card.pseudoClassStateChanged(
-                            javafx.css.PseudoClass.getPseudoClass("expanded"), expanded);
-                    updateCloseAll();
-                };
-        toggle.setOnAction(
-                e -> {
-                    if (key != null && !expandedActivities.add(key)) expandedActivities.remove(key);
-                    refresh.run();
-                });
-        card.getChildren().addAll(toggle, preview, details);
-        if (key != null) activityRefresh.put(key, refresh);
-        refresh.run();
-        return card;
+        return new ClienteActivityCard(
+                interaction, expandedActivities, activityRefresh, this::updateCloseAll);
     }
 
     private void updateCloseAll() {
@@ -313,41 +191,6 @@ final class ClienteTimelineSection extends VBox {
         closeAllButton.setVisible(any);
         closeAllButton.setManaged(any);
     }
-
-    private String previewText(String text) {
-        String oneLine = text.replaceAll("\\s+", " ").strip();
-        return oneLine.length() <= 230 ? oneLine : oneLine.substring(0, 230) + "…";
-    }
-
-    /** Interpret only the recognizable CRM2 prefix; the complete original remains available. */
-    private CallText callText(InteractionType type, String original) {
-        String text = original.replace("\r\n", "\n");
-        if (type != InteractionType.CHIAMATA
-                || !(text.startsWith("[Chiamata #")
-                        || text.startsWith("Data originale non valida:")
-                        || text.startsWith("Operatore originale CRM2:")))
-            return new CallText(original, false);
-        int offset = 0;
-        for (String line : text.split("\n", -1)) {
-            if (line.isBlank()) break;
-            boolean metadata =
-                    line.matches("\\[Chiamata #[^\\]]+\\]")
-                            || java.util.stream.Stream.of(
-                                            "Data originale non valida:",
-                                            "Operatore originale CRM2:",
-                                            "Stato precedente:",
-                                            "Nuovo stato:",
-                                            "Checkpoint:",
-                                            "Durata:",
-                                            "Messaggio:")
-                                    .anyMatch(line::startsWith);
-            if (!metadata) break;
-            offset += line.length() + 1;
-        }
-        return new CallText(text.substring(Math.min(offset, text.length())).stripLeading(), true);
-    }
-
-    private record CallText(String body, boolean legacy) {}
 
     void renderInline(List<InteractionPreview> interactions) {
         inlineEnabled = true;
@@ -372,7 +215,7 @@ final class ClienteTimelineSection extends VBox {
                         null,
                         null,
                         "");
-        InlineField field = addInline(activity, true);
+        ClienteInlineActivity field = addInline(activity, true);
         java.util.UUID key =
                 activity.interazioneId() != null ? activity.interazioneId() : activity.notaId();
         expandedActivities.add(key);
@@ -387,7 +230,7 @@ final class ClienteTimelineSection extends VBox {
         field.text.requestFocus();
     }
 
-    private InlineField addInline(InteractionPreview activity, boolean first) {
+    private ClienteInlineActivity addInline(InteractionPreview activity, boolean first) {
         VBox card = createActivity(activity);
         String original = activity.testo() == null ? "" : activity.testo();
         CallText parsed = callText(activity.type(), original);
@@ -402,7 +245,8 @@ final class ClienteTimelineSection extends VBox {
         next.setPromptText("Prossimo richiamo");
         ChoiceBox<CallOutcome> outcome = createCallOutcomeChoiceBox(activity.esito());
         var field =
-                new InlineField(activity, card, text, date, next, outcome, parsed.body(), original);
+                new ClienteInlineActivity(
+                        activity, card, text, date, next, outcome, parsed.body(), original);
         text.textProperty()
                 .addListener(
                         (o, a, b) -> {
@@ -519,153 +363,19 @@ final class ClienteTimelineSection extends VBox {
     }
 
     List<InteractionEditInput> collectInline() {
-        return inlineFields.stream().map(InlineField::collect).toList();
-    }
-
-    private static final class InlineField {
-        final InteractionPreview activity;
-        final VBox card;
-        final TextArea text;
-        final DatePicker date, next;
-        final ChoiceBox<CallOutcome> outcome;
-        final String initialBody, original;
-        java.util.UUID noteId;
-
-        InlineField(
-                InteractionPreview a,
-                VBox c,
-                TextArea t,
-                DatePicker d,
-                DatePicker n,
-                ChoiceBox<CallOutcome> o,
-                String body,
-                String raw) {
-            activity = a;
-            card = c;
-            text = t;
-            date = d;
-            next = n;
-            outcome = o;
-            initialBody = body;
-            original = raw;
-            noteId = a.notaId();
-        }
-
-        InteractionEditInput collect() {
-            String value = text.getText();
-            boolean sameBody = value.equals(initialBody);
-            java.util.UUID savedNoteId = sameBody ? activity.notaId() : noteId;
-            if (sameBody) value = original;
-            else if (!original.equals(initialBody)) {
-                String normalized = original.replace("\r\n", "\n");
-                int offset =
-                        initialBody.isEmpty()
-                                ? normalized.length()
-                                : normalized.lastIndexOf(initialBody);
-                String prefix = offset < 0 ? "" : normalized.substring(0, offset);
-                if (initialBody.isEmpty()) prefix = prefix.stripTrailing() + "\n\n";
-                value = prefix + value;
-            }
-            return new InteractionEditInput(
-                    savedNoteId,
-                    activity.interazioneId(),
-                    date.getValue(),
-                    activity.createdAt(),
-                    activity.type(),
-                    next.getValue(),
-                    outcome.getValue(),
-                    value,
-                    activity.operatorName());
-        }
+        return inlineFields.stream().map(ClienteInlineActivity::collect).toList();
     }
 
     void renderEditor(List<InteractionEditInput> interactions) {
         activityRefresh.clear();
         updateCloseAll();
-        timelineList.getChildren().clear();
-        timelineEditFields.clear();
         importedDisclosure.setVisible(false);
         importedDisclosure.setManaged(false);
-        if (interactions.isEmpty()) {
-            timelineList.getChildren().add(createInfoLabel("Nessuna interazione registrata"));
-            return;
-        }
-        for (InteractionEditInput interaction : interactions) {
-            VBox card = new VBox(8);
-            card.setMaxWidth(Double.MAX_VALUE);
-            card.getStyleClass().add("client-profile-timeline-card");
-            FlowPane header =
-                    createTimelineHeader(
-                            interaction.data(),
-                            interaction.createdAt(),
-                            interaction.type(),
-                            interaction.prossimoContatto() != null,
-                            interaction.esito(),
-                            interaction.operatorName());
-            DatePicker nextCallPicker = null;
-            ChoiceBox<CallOutcome> outcomeChoiceBox = null;
-            if (interaction.type() == InteractionType.CHIAMATA) {
-                nextCallPicker = new DatePicker(interaction.prossimoContatto());
-                nextCallPicker.setPromptText("Prossima chiamata");
-                nextCallPicker.getStyleClass().add("client-profile-call-date-picker");
-                outcomeChoiceBox = createCallOutcomeChoiceBox(interaction.esito());
-            }
-            TextArea textArea = new TextArea(interaction.testo());
-            configureEditableInteractionTextArea(textArea);
-            TimelineEditField editField =
-                    new TimelineEditField(
-                            interaction.notaId(),
-                            interaction.interazioneId(),
-                            interaction.data(),
-                            interaction.createdAt(),
-                            interaction.type(),
-                            interaction.prossimoContatto(),
-                            interaction.esito(),
-                            outcomeChoiceBox,
-                            nextCallPicker,
-                            textArea,
-                            interaction.operatorName());
-            Button deleteButton =
-                    createDeleteInteractionButton(
-                            () -> {
-                                timelineEditFields.remove(editField);
-                                timelineList.getChildren().remove(card);
-                            });
-            if (interaction.type() == InteractionType.CHIAMATA) {
-                card.getChildren()
-                        .addAll(
-                                header,
-                                createEditableInteractionActions(
-                                        outcomeChoiceBox, nextCallPicker, deleteButton));
-            } else {
-                addDeleteActionToHeader(header, deleteButton);
-                card.getChildren().add(header);
-            }
-            card.getChildren().add(textArea);
-            timelineList.getChildren().add(card);
-            timelineEditFields.add(editField);
-        }
+        fullEditor.renderEditor(interactions);
     }
 
     List<InteractionEditInput> collectInteractions() {
-        return timelineEditFields.stream()
-                .map(
-                        field ->
-                                new InteractionEditInput(
-                                        field.notaId(),
-                                        field.interazioneId(),
-                                        field.data(),
-                                        field.createdAt(),
-                                        field.type(),
-                                        field.nextCallPicker() == null
-                                                ? field.prossimoContatto()
-                                                : field.nextCallPicker().getValue(),
-                                        field.outcomeChoiceBox() == null
-                                                ? field.esito()
-                                                : field.outcomeChoiceBox().getValue(),
-                                        field.textArea().getText(),
-                                        field.operatorName()))
-                .toList();
+        return fullEditor.collectInteractions();
     }
 
     void setEditMode(boolean editMode) {
@@ -756,108 +466,6 @@ final class ClienteTimelineSection extends VBox {
         return cancelNoteButton;
     }
 
-    private FlowPane createTimelineHeader(
-            LocalDate date,
-            LocalDateTime createdAt,
-            InteractionType type,
-            boolean hasNextContact,
-            CallOutcome outcome,
-            String operatorName) {
-        FlowPane header = new FlowPane(8, 6);
-        header.getStyleClass().add("client-profile-timeline-card-header");
-        Label typeBadge = new Label(type.label());
-        typeBadge
-                .getStyleClass()
-                .addAll(
-                        "client-profile-timeline-type-badge",
-                        type == InteractionType.CHIAMATA
-                                ? "client-profile-timeline-call-badge"
-                                : "client-profile-timeline-note-badge");
-        String dateAndTime = date == null ? "Data non indicata" : DATE_FORMATTER.format(date);
-        if (createdAt != null
-                && createdAt.toLocalDate().equals(date)
-                && (createdAt.getHour() != 0 || createdAt.getMinute() != 0)) {
-            dateAndTime += " " + TIME_FORMATTER.format(createdAt);
-        }
-        Label title = createInfoLabel(dateAndTime);
-        title.getStyleClass().add("client-profile-timeline-title");
-        header.getChildren().addAll(typeBadge, title);
-        if (operatorName != null && !operatorName.isBlank()) {
-            Label author = new Label("Operatore: " + operatorName);
-            author.getStyleClass().add("crm-activity-author");
-            author.setMaxWidth(240);
-            author.setTooltip(new Tooltip(author.getText()));
-            header.getChildren().add(author);
-        }
-        if (outcome != null) {
-            Label outcomeBadge = new Label(outcome.label());
-            outcomeBadge.getStyleClass().add("client-profile-timeline-outcome-badge");
-            header.getChildren().add(outcomeBadge);
-        }
-        if (hasNextContact) {
-            Label nextBadge = new Label("Follow-up");
-            nextBadge.getStyleClass().add("client-profile-timeline-next-badge");
-            header.getChildren().add(nextBadge);
-        }
-        return header;
-    }
-
-    private HBox createEditableInteractionActions(
-            ChoiceBox<CallOutcome> outcomeChoiceBox,
-            DatePicker nextCallPicker,
-            Button deleteButton) {
-        HBox actions = new HBox(8);
-        actions.setMaxWidth(Double.MAX_VALUE);
-        actions.getStyleClass().add("client-profile-edit-interaction-actions");
-        if (outcomeChoiceBox != null) {
-            actions.getChildren().add(outcomeChoiceBox);
-        }
-        if (nextCallPicker != null) {
-            nextCallPicker.setPrefWidth(EDIT_NEXT_CALL_PICKER_PREF_WIDTH);
-            nextCallPicker.setMaxWidth(EDIT_NEXT_CALL_PICKER_MAX_WIDTH);
-            HBox.setHgrow(nextCallPicker, Priority.NEVER);
-            actions.getChildren().add(nextCallPicker);
-        }
-        actions.getChildren().add(deleteButton);
-        return actions;
-    }
-
-    private ChoiceBox<CallOutcome> createCallOutcomeChoiceBox(CallOutcome selected) {
-        ChoiceBox<CallOutcome> choiceBox = new ChoiceBox<>();
-        choiceBox.getItems().setAll(CallOutcome.values());
-        choiceBox.setValue(selected);
-        choiceBox.setPrefWidth(170);
-        choiceBox.setMaxWidth(190);
-        choiceBox.getStyleClass().add("client-profile-call-outcome-choice");
-        return choiceBox;
-    }
-
-    private void addDeleteActionToHeader(FlowPane header, Button deleteButton) {
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        header.getChildren().addAll(spacer, deleteButton);
-    }
-
-    private Button createDeleteInteractionButton(Runnable deleteAction) {
-        Button deleteButton = new Button("🗑");
-        deleteButton.setAccessibleText("Elimina interazione");
-        deleteButton.setMinWidth(DELETE_INTERACTION_BUTTON_WIDTH);
-        deleteButton.setPrefWidth(DELETE_INTERACTION_BUTTON_WIDTH);
-        deleteButton.getStyleClass().add("client-profile-delete-interaction-button");
-        deleteButton.setOnAction(event -> deleteAction.run());
-        return deleteButton;
-    }
-
-    private void configureEditableInteractionTextArea(TextArea textArea) {
-        textArea.getStyleClass().add("client-profile-note-area");
-        textArea.setWrapText(true);
-        textArea.setMaxWidth(EDIT_INTERACTION_TEXT_AREA_MAX_WIDTH);
-        textArea.setMaxHeight(Double.MAX_VALUE);
-        textArea.setMinHeight(EDIT_INTERACTION_TEXT_AREA_MIN_HEIGHT);
-        textArea.setPrefRowCount(EDIT_INTERACTION_TEXT_AREA_PREF_ROWS);
-        VBox.setVgrow(textArea, Priority.ALWAYS);
-    }
-
     private void showEditor() {
         historyScroll.setVvalue(0);
         noteEditor.setVisible(true);
@@ -900,25 +508,4 @@ final class ClienteTimelineSection extends VBox {
         button.getStyleClass().add("client-profile-small-filter-button");
         return button;
     }
-
-    private Label createInfoLabel(String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add("client-profile-info-label");
-        label.setWrapText(true);
-        label.setMaxWidth(Double.MAX_VALUE);
-        return label;
-    }
-
-    private record TimelineEditField(
-            java.util.UUID notaId,
-            java.util.UUID interazioneId,
-            LocalDate data,
-            LocalDateTime createdAt,
-            InteractionType type,
-            LocalDate prossimoContatto,
-            CallOutcome esito,
-            ChoiceBox<CallOutcome> outcomeChoiceBox,
-            DatePicker nextCallPicker,
-            TextArea textArea,
-            String operatorName) {}
 }
