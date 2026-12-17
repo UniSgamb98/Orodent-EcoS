@@ -1,7 +1,23 @@
 .ton-compositions .ton-comp-page { -fx-padding: 18px 24px; }
 .ton-compositions .ton-technical-panel { -fx-background-color: white; -fx-border-color: #dce5ee; -fx-border-radius: 10px; -fx-background-radius: 10px; -fx-padding: 20px; }
 .ton-compositions .ton-technical-panel-title { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #173f5f; }
-.ton-compositions .ton-comp-layer-selected { -fx-background-color: #e8f2f6; -fx-border-color: #77a9b8; -fx-border-radius: 7px; -fx-background-radius: 7px; -fx-padding: 12px; -fx-alignment: center-left; }
+/* More specific than the generic buttons in the technical detail stylesheet. */
+.ton-compositions .ton-technical-detail .button.ton-comp-layer-selected {
+    -fx-background-color: #dceff4;
+    -fx-border-color: #18778c;
+    -fx-border-width: 2px;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-padding: 11px;
+    -fx-alignment: center-left;
+}
+.ton-compositions .ton-technical-detail .button.ton-comp-layer-selected:hover {
+    -fx-background-color: #d1e8ef;
+}
+.ton-compositions .ton-technical-detail .button.ton-comp-layer-selected .label {
+    -fx-text-fill: #12677a;
+    -fx-font-weight: bold;
+}
 .ton-compositions .ton-comp-layer-choice { -fx-background-color: white; -fx-border-color: #dce5ee; -fx-border-radius: 7px; -fx-background-radius: 7px; -fx-padding: 12px; -fx-alignment: center-left; }
 .ton-compositions .ton-comp-layer-amount { -fx-text-fill: #173f5f; -fx-font-weight: bold; -fx-font-size: 16px; }
 .ton-compositions .ton-comp-layer-choice .muted-label, .ton-compositions .ton-comp-layer-selected .muted-label { -fx-font-size: 11px; }

@@ -43,6 +43,20 @@ public final class CompositionChromaUiProbe {
         }
     }
 
+    private void assertLayerHighlight(int selected, int other) {
+        layout();
+        Button active = button("ton-composition-layer-select-" + selected);
+        Button inactive = button("ton-composition-layer-select-" + other);
+        assertNotEquals(
+                inactive.getBackground().getFills().getFirst().getFill(),
+                active.getBackground().getFills().getFirst().getFill(),
+                "Lo strato aperto deve distinguersi dallo sfondo degli altri pulsanti");
+        assertTrue(
+                active.getBorder().getStrokes().getFirst().getWidths().getLeft()
+                        > inactive.getBorder().getStrokes().getFirst().getWidths().getLeft(),
+                "Il bordo dello strato aperto deve rimanere marcato anche con il focus sui dati");
+    }
+
     void run() throws Exception {
         String url = "jdbc:derby:memory:chroma_ui_" + UUID.randomUUID().toString().replace("-", "");
         ConnectionProvider db =
@@ -219,9 +233,14 @@ public final class CompositionChromaUiProbe {
                                         .getStyleClass()
                                         .contains("ton-comp-invalid"));
                         assertTrue(text("ton-composition-layer-total").contains("100%"));
+                        assertLayerHighlight(1, 2);
                         button("ton-composition-layer-select-2").fire();
+                        assertLayerHighlight(2, 1);
                         assertEquals("0", field("ton-composition-ppm").getText());
+                        field("ton-composition-ppm").requestFocus();
+                        assertLayerHighlight(2, 1);
                         button("ton-composition-layer-select-1").fire();
+                        assertLayerHighlight(1, 2);
                         assertEquals("600", field("ton-composition-ppm").getText());
                         field("ton-composition-ppm").setText("2001");
                         assertTrue(text("ton-composition-layer-total").contains("2000"));
