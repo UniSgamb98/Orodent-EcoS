@@ -1639,8 +1639,8 @@ class CatalogServiceTest {
                         + " VALUES ("
                         + product
                         + ",1,'APPROVATA',CURRENT_TIMESTAMP)",
-                "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES (1,1,'Unico')",
-                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,1,1,100)",
+                "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome) VALUES (1,1,'Unico')",
+                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,1,1,100)",
                 "INSERT INTO"
                     + " TON.MODELLI_DISCO(codice,numero_versione,diametro_pressatura_mm,sovramateriale_superiore_mm,sovramateriale_inferiore_mm,pressione_kg_cm2,grammi_per_mm,stato,approvato_il)"
                     + " VALUES ('MODEL',1,98,1,1,1000,20,'APPROVATA',CURRENT_TIMESTAMP)",

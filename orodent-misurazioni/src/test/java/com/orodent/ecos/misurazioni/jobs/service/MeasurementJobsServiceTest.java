@@ -136,7 +136,7 @@ class MeasurementJobsServiceTest {
                             }
                             try (var q = c.createStatement()) {
                                 q.executeUpdate(
-                                        "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES"
+                                        "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome) VALUES"
                                                 + " (1,1,'Strato'),(2,1,'Strato')");
                                 q.executeUpdate("INSERT INTO TON.MODELLO_STRATI VALUES (1,1,100)");
                                 q.executeUpdate(

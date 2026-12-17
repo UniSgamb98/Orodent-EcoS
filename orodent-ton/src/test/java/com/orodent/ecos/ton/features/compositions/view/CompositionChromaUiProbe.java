@@ -259,6 +259,13 @@ public final class CompositionChromaUiProbe {
                                 node("ton-composition-layer-heading").localToScene(0, 0).getY(),
                                 node("ton-composition-layer-total").localToScene(0, 0).getY(),
                                 15);
+                        field("ton-composition-ingredient-1-final").setText("47");
+                        field("ton-composition-ingredient-4-final").setText("4,5");
+                        field("ton-composition-ppm").setText("1060");
+                        field("ton-composition-ingredient-2-tint").setText("89");
+                        field("ton-composition-ingredient-3-tint").setText("11");
+                        assertEquals("43,2", text("ton-composition-ingredient-2-final"));
+                        assertEquals("5,3", text("ton-composition-ingredient-3-final"));
                         screenshot("target/composition-chroma-wide.png");
                         button("ton-composition-save").fire();
                         return null;
@@ -267,7 +274,7 @@ public final class CompositionChromaUiProbe {
             var saved = service.load(comp.revision().id()).join();
             assertEquals(
                     0,
-                    new BigDecimal("70")
+                    new BigDecimal("47")
                             .compareTo(
                                     saved
                                             .revision()
@@ -300,9 +307,10 @@ public final class CompositionChromaUiProbe {
                         tabs().getSelectionModel().select(1);
                         layout();
                         assertNull(node("ton-composition-ppm-enabled"));
-                        assertEquals("600", field("ton-composition-ppm").getText());
-                        assertEquals("50", field("ton-composition-ingredient-2-tint").getText());
-                        assertEquals("14,5", field("ton-composition-ingredient-2-final").getText());
+                        assertEquals("1060", field("ton-composition-ppm").getText());
+                        assertEquals("89", field("ton-composition-ingredient-2-tint").getText());
+                        assertEquals("11", field("ton-composition-ingredient-3-tint").getText());
+                        assertEquals("43,2", field("ton-composition-ingredient-2-final").getText());
                         Platform.runLater(() -> answer());
                         button("ton-composition-approve").fire();
                         return null;

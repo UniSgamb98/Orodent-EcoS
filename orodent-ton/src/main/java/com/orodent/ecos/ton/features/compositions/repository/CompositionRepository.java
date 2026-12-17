@@ -159,23 +159,28 @@ public final class CompositionRepository {
 
     private List<Layer> layers(long id) throws SQLException {
         var ingredients = new HashMap<Integer, List<Ingredient>>();
+        var tints = new HashMap<Integer, Map<Long, BigDecimal>>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT numero_strato,polvere_revisione_id,percentuale_massa FROM"
+                        "SELECT numero_strato,polvere_revisione_id,percentuale_massa,tinta FROM"
                                 + " TON.COMPOSIZIONE_INGREDIENTI WHERE composizione_id=? ORDER BY"
                                 + " numero_strato,polvere_revisione_id")) {
             q.setLong(1, id);
             try (var r = q.executeQuery()) {
-                while (r.next())
+                while (r.next()) {
                     ingredients
                             .computeIfAbsent(r.getInt(1), k -> new ArrayList<>())
                             .add(new Ingredient(r.getLong(2), r.getBigDecimal(3)));
+                    if (r.getBigDecimal(4) != null)
+                        tints.computeIfAbsent(r.getInt(1), k -> new TreeMap<>())
+                                .put(r.getLong(2), r.getBigDecimal(4));
+                }
             }
         }
         var result = new ArrayList<Layer>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT numero_strato,nome FROM TON.COMPOSIZIONE_STRATI WHERE"
+                        "SELECT numero_strato,nome,ppm_obiettivo FROM TON.COMPOSIZIONE_STRATI WHERE"
                                 + " composizione_id=? ORDER BY numero_strato")) {
             q.setLong(1, id);
             try (var r = q.executeQuery()) {
@@ -184,7 +189,12 @@ public final class CompositionRepository {
                             new Layer(
                                     r.getInt(1),
                                     r.getString(2),
-                                    ingredients.getOrDefault(r.getInt(1), List.of())));
+                                    ingredients.getOrDefault(r.getInt(1), List.of()),
+                                    r.getBigDecimal(3) == null
+                                            ? null
+                                            : new ChromaInputs(
+                                                    r.getBigDecimal(3),
+                                                    tints.getOrDefault(r.getInt(1), Map.of()))));
             }
         }
         return result;
@@ -604,12 +614,14 @@ public final class CompositionRepository {
     private void insertChildren(long id, Draft d) throws SQLException {
         try (var q =
                 connection.prepareStatement(
-                        "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome)"
-                                + " VALUES (?,?,?)")) {
+                        "INSERT INTO"
+                            + " TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome,ppm_obiettivo)"
+                            + " VALUES (?,?,?,?)")) {
             for (Layer layer : d.layers()) {
                 q.setLong(1, id);
                 q.setInt(2, layer.number());
                 q.setString(3, layer.name());
+                q.setBigDecimal(4, layer.chroma() == null ? null : layer.chroma().ppm());
                 q.addBatch();
             }
             q.executeBatch();
@@ -617,14 +629,19 @@ public final class CompositionRepository {
         try (var q =
                 connection.prepareStatement(
                         "INSERT INTO"
-                            + " TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa)"
-                            + " VALUES (?,?,?,?)")) {
+                            + " TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa,tinta)"
+                            + " VALUES (?,?,?,?,?)")) {
             for (Layer layer : d.layers())
                 for (Ingredient i : layer.ingredients()) {
                     q.setLong(1, id);
                     q.setInt(2, layer.number());
                     q.setLong(3, i.powderRevisionId());
                     q.setBigDecimal(4, i.mass());
+                    q.setBigDecimal(
+                            5,
+                            layer.chroma() == null
+                                    ? null
+                                    : layer.chroma().tints().get(i.powderRevisionId()));
                     q.addBatch();
                 }
             q.executeBatch();

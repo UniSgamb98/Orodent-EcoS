@@ -2,7 +2,7 @@
 
 EcoS usa un solo database Derby, organizzato per dominio dei dati.
 
-Versione corrente: **V39**; minimo per la migrazione: **V1**. La fonte di verità è
+Versione corrente: **V40**; minimo per la migrazione: **V1**. La fonte di verità è
 [`database/version.properties`](../orodent-database/src/main/resources/database/version.properties).
 Le migrazioni SQL sono cumulative e rimangono immutabili dopo la pubblicazione.
 
@@ -167,7 +167,7 @@ corrente; il publisher legge lo stesso file dai componenti che firma.
 Il catalogo mantiene `database.schema=1`: il nome è storico e rappresenta il
 contratto accettato dai launcher installati, non il contatore delle migrazioni.
 Due campi aggiuntivi firmati dichiarano `database.migration.minimum=1` e
-`database.migration.target=39` nella versione corrente; i valori sono letti dal
+`database.migration.target=40` nella versione corrente; i valori sono letti dal
 file `database/version.properties` incluso nei componenti. Il vecchio launcher ignora i campi aggiuntivi e
 continua a verificare firma, checksum, runtime e protocollo prima di attivare
 l'intero insieme dei nuovi JAR. Il nuovo launcher verifica anche la validità
@@ -399,7 +399,7 @@ fotografia corrente delle due fonti, con controllo di concorrenza. Non contiene
 quantità iniziali o movimentazioni automatiche. I dati di vendita restano nello
 schema condiviso `VENDITE`. Vedere [Disponibilità prodotti](ton-disponibilita.md).
 
-## Evoluzione corrente V10–V39
+## Evoluzione corrente V10–V40
 
 | Migrazioni | Funzione |
 | --- | --- |
@@ -418,6 +418,7 @@ schema condiviso `VENDITE`. Vedere [Disponibilità prodotti](ton-disponibilita.m
 | V37 | Unica versione del prodotto per anagrafica e specifiche di produzione |
 | V38 | Stati articolo conservati, ricerca articolo/lotto e marcature per disco |
 | V39 | Coda persistente Claricom e conferma dei dischi marcati |
+| V40 | Croma e tinte inseriti conservati separatamente dalle percentuali arrotondate |
 
 L'HOST applica soltanto le migrazioni mancanti dopo il backup; il CLIENT esegue
 la verifica di compatibilità. Gli interventi di riorganizzazione del codice e i

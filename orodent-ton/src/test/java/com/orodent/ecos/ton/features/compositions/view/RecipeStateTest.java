@@ -205,6 +205,40 @@ class RecipeStateTest {
         assertNull(state.layers().getFirst().items().getLast().powder().get());
     }
 
+    @Test
+    void enteredPpmAndTintsSurviveRoundingReopeningCopyAndReordering() {
+        var state = sample();
+        var refs = state.powders();
+        var layer = state.layers().getFirst();
+        layer.items().getFirst().mass().set("47");
+        layer.items().getLast().mass().set("4,5");
+        layer.ppm().set("1060");
+        layer.items().get(1).share().set("89");
+        layer.items().get(2).share().set("11");
+        var saved = state.layer(0);
+        assertEquals(
+                new ChromaInputs(
+                        new BigDecimal("1060"),
+                        Map.of(3L, new BigDecimal("89"), 4L, new BigDecimal("11"))),
+                saved.chroma());
+        assertEquals("43,2", layer.items().get(1).mass().get());
+        assertEquals("5,3", layer.items().get(2).mass().get());
+        for (int n = 0; n < 20; n++) {
+            state.show(List.of(saved), refs);
+            layer = state.layers().getFirst();
+            assertEquals("1060", layer.ppm().get());
+            assertEquals("89", layer.items().get(1).share().get());
+            assertEquals("11", layer.items().get(2).share().get());
+            assertEquals(saved, state.layer(0));
+        }
+        state.addLayer();
+        state.copy(0, 1);
+        state.moveLayer(1, -1);
+        assertEquals(saved.chroma(), state.layer(0).chroma());
+        assertEquals(saved.ingredients(), state.layer(0).ingredients());
+        state.dispose();
+    }
+
     private RecipeState sample() {
         var refs = new HashMap<Long, PowderRef>();
         for (int n = 1; n <= 4; n++)

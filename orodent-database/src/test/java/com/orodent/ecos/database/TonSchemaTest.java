@@ -62,12 +62,12 @@ class TonSchemaTest {
                 "INSERT INTO TON.POLVERE_OSSIDI VALUES (1,'Y2O3',5.150)",
                 "INSERT INTO TON.PRODOTTI(codice) VALUES ('KEEP')",
                 "INSERT INTO TON.COMPOSIZIONI(prodotto_id,numero_versione) VALUES (1,1)",
-                "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES (1,1,'Strato unico')",
-                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,1,1,100)");
+                "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome) VALUES (1,1,'Strato unico')",
+                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,1,1,100)");
         var identity = connections.withConnection(DatabaseIdentity::initialize);
         var revisions = rows("SELECT * FROM TON.POLVERI_REVISIONI");
         var oxides = rows("SELECT * FROM TON.POLVERE_OSSIDI");
-        var ingredients = rows("SELECT * FROM TON.COMPOSIZIONE_INGREDIENTI");
+        var ingredients = rows("SELECT composizione_id,numero_strato,polvere_revisione_id,percentuale_massa FROM TON.COMPOSIZIONE_INGREDIENTI");
         var history = rows("SELECT * FROM ECOS.ECOS_SCHEMA_HISTORY ORDER BY version");
         var backups = new AtomicInteger();
         new DatabaseSchema(connections)
@@ -91,7 +91,7 @@ class TonSchemaTest {
                 rows("SELECT * FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version<=4 ORDER BY version"));
         assertEquals(revisions, rows("SELECT * FROM TON.POLVERI_REVISIONI"));
         assertEquals(oxides, rows("SELECT * FROM TON.POLVERE_OSSIDI"));
-        assertEquals(ingredients, rows("SELECT * FROM TON.COMPOSIZIONE_INGREDIENTI"));
+        assertEquals(ingredients, rows("SELECT composizione_id,numero_strato,polvere_revisione_id,percentuale_massa FROM TON.COMPOSIZIONE_INGREDIENTI"));
         assertEquals(
                 List.of(List.of("OLD", "Da conservare", 7, false, 9)),
                 rows(
@@ -210,7 +210,7 @@ class TonSchemaTest {
                 history,
                 rows("SELECT * FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version <= 3 ORDER BY version"));
         assertEquals(identity, connections.withConnection(DatabaseIdentity::read));
-        assertEquals(64, tonTableCount());
+        assertEquals(66, tonTableCount());
         execute("INSERT INTO TON.PRODOTTI(codice) VALUES ('NEXT')");
         assertEquals(100, scalar("SELECT prodotto_id FROM TON.PRODOTTI WHERE codice='NEXT'"));
     }
@@ -253,7 +253,7 @@ class TonSchemaTest {
         assertEquals(2, tonTableCount());
         execute("DROP TABLE TON.DOCUMENTI");
         migrate();
-        assertEquals(64, tonTableCount());
+        assertEquals(66, tonTableCount());
     }
 
     @Test
@@ -286,8 +286,8 @@ FROM TON.PRODUZIONE_RIGHE r WHERE r.produzione_riga_id=1
         execute(
                 "INSERT INTO TON.COMPOSIZIONI(prodotto_id,numero_versione,stato,approvato_il)"
                         + " VALUES (1,4,'APPROVATA',CURRENT_TIMESTAMP)",
-                "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES (2,1,'Strato unico')",
-                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (2,1,1,100)",
+                "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome) VALUES (2,1,'Strato unico')",
+                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (2,1,1,100)",
                 "INSERT INTO"
                     + " TON.CONFIGURAZIONI_ARTICOLO(articolo_id,prodotto_id,numero_versione,composizione_id,modello_id,versione_calcolo,stato,approvato_il)"
                     + " VALUES (1,1,2,2,1,'dosi-v1','APPROVATA',CURRENT_TIMESTAMP)",
@@ -357,14 +357,14 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
     @Test
     void ingredientsRequireAnExistingLayerAndKeepExactDecimalPercentages() {
         seedWorkflow();
-        reject("23503", "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,99,1,50)");
+        reject("23503", "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,99,1,50)");
         reject("23513", "UPDATE TON.COMPOSIZIONE_INGREDIENTI SET percentuale_massa=100.0001");
         reject("23513", "UPDATE TON.COMPOSIZIONE_INGREDIENTI SET percentuale_massa=0");
         execute("UPDATE TON.COMPOSIZIONE_INGREDIENTI SET percentuale_massa=33.3333");
         assertEquals(
                 List.of(List.of(new BigDecimal("33.3333"))),
                 rows("SELECT percentuale_massa FROM TON.COMPOSIZIONE_INGREDIENTI"));
-        reject("23505", "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,1,1,20)");
+        reject("23505", "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,1,1,20)");
     }
 
     @Test
@@ -500,8 +500,8 @@ JOIN TON.MODELLI_DISCO m ON m.modello_id=cfg.modello_id
                 "INSERT INTO TON.POLVERE_OSSIDI VALUES (1,'ZRO2',95)",
                 "INSERT INTO TON.COMPOSIZIONI(prodotto_id,numero_versione,stato,approvato_il)"
                         + " VALUES (1,3,'APPROVATA',CURRENT_TIMESTAMP)",
-                "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES (1,1,'Strato unico')",
-                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,1,1,100)",
+                "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome) VALUES (1,1,'Strato unico')",
+                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,1,1,100)",
                 "INSERT INTO"
                     + " TON.MODELLI_DISCO(codice,numero_versione,diametro_pressatura_mm,sovramateriale_superiore_mm,sovramateriale_inferiore_mm,pressione_kg_cm2,grammi_per_mm,stato,approvato_il)"
                     + " VALUES ('ML-98',2,98,1,1,1000,20,'APPROVATA',CURRENT_TIMESTAMP)",

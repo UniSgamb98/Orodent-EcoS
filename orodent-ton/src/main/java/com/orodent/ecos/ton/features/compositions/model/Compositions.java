@@ -102,7 +102,25 @@ public final class Compositions {
         }
     }
 
-    public record Layer(int number, String name, List<Ingredient> ingredients) {
+    /** User inputs are independent of the rounded physical percentages. Null on legacy layers. */
+    public record ChromaInputs(BigDecimal ppm, Map<Long, BigDecimal> tints) {
+        public ChromaInputs {
+            ppm = new Chroma(ppm, List.of()).ppm();
+            var normalized = new TreeMap<Long, BigDecimal>();
+            tints.forEach(
+                    (id, value) ->
+                            normalized.put(
+                                    id, new ChromaPart(id, ChromaGroup.CROMATICA, value).value()));
+            tints = Collections.unmodifiableMap(normalized);
+        }
+    }
+
+    public record Layer(
+            int number, String name, List<Ingredient> ingredients, ChromaInputs chroma) {
+        public Layer(int number, String name, List<Ingredient> ingredients) {
+            this(number, name, ingredients, null);
+        }
+
         public Layer {
             if (number <= 0) throw invalid("Il numero dello strato deve essere positivo.");
             name = text(name);
@@ -115,6 +133,8 @@ public final class Compositions {
                             "La stessa revisione di polvere compare più volte nello strato "
                                     + number
                                     + ".");
+            if (chroma != null && !seen.containsAll(chroma.tints().keySet()))
+                throw invalid("La tinta deve riferirsi a una polvere dello strato.");
         }
 
         public BigDecimal total() {

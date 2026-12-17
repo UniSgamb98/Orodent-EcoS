@@ -16,7 +16,18 @@ public final class TechnicalHistoryFixture {
         }
     }
 
+    static void beforeV40(Connection c) throws SQLException {
+        try (var q = c.createStatement()) {
+            q.executeUpdate("ALTER TABLE TON.COMPOSIZIONE_INGREDIENTI DROP CONSTRAINT ck_ton_ci_tinta");
+            q.executeUpdate("ALTER TABLE TON.COMPOSIZIONE_INGREDIENTI DROP COLUMN tinta");
+            q.executeUpdate("ALTER TABLE TON.COMPOSIZIONE_STRATI DROP CONSTRAINT ck_ton_cs_ppm");
+            q.executeUpdate("ALTER TABLE TON.COMPOSIZIONE_STRATI DROP COLUMN ppm_obiettivo");
+            q.executeUpdate("DELETE FROM ECOS.ECOS_SCHEMA_HISTORY WHERE version=40");
+        }
+    }
+
     static void beforeV38(Connection c) throws SQLException {
+        beforeV40(c);
         try (var q = c.createStatement()) {
             q.executeUpdate("DROP TABLE TON.CLARICOM_EVENTI");
             q.executeUpdate("DROP TABLE TON.CLARICOM_RIGHE");

@@ -74,17 +74,21 @@ Aprire una ricetta precedente non modifica né arrotonda le percentuali già
 salvate a quattro decimali. Il tooltip della percentuale riporta il valore
 esatto conservato; solo un intervento esplicito cambia quella quantità.
 
-Nel database si salvano **solo strati e percentuali fisiche positive**, come
-prima del calcolo assistito. Tinta e croma rimangono nel buffer durante la
-compilazione e i cambi di strato, ma non vengono registrati separatamente.
-Alla riapertura sono ricavati dalle percentuali effettive: croma = somma delle
-quote rosa, gialle e grigie × 20; tinta = quota / somma rosa e gialle × 100.
-Perciò la ricostruzione riflette anche l’arrotondamento delle quantità salvate.
-I candidati allo 0% non entrano nella ricetta fisica e non riappaiono dopo la
-riapertura.
+Il database conserva le percentuali fisiche positive e, per gli strati modificati
+con il calcolo del croma, anche **i ppm scelti e le tinte inserite**. Questi input
+sono indipendenti dall’arrotondamento delle quantità finali: 89% / 11% rimangono
+89% / 11% dopo salvataggio, riapertura, copia e approvazione; 415 ppm rimangono
+415 ppm anche se le percentuali in decimi corrispondono per calcolo inverso a
+416 ppm. Le copie e lo storico delle versioni includono questi valori.
 
-La V17 elimina le tabelle aggiunte dalla V16 per i parametri derivati, senza
-modificare ingredienti, percentuali o stato delle versioni esistenti.
+La V40 aggiunge due colonne facoltative (`PPM_OBIETTIVO` negli strati, `TINTA`
+negli ingredienti), senza riscrivere ricette approvate o percentuali esistenti.
+Le composizioni precedenti non contengono gli input originari: finché non si
+modifica il croma o la tinta, la schermata continua a ricavarli dalle percentuali
+salvate. Non è possibile recuperare con certezza i valori inseriti prima della
+correzione. Aprire o salvare una ricetta storica senza interventi sui calcoli
+non ricalcola le quantità e non inventa input originari. I candidati allo 0%
+restano limitati alla sessione di modifica, come prima.
 
 Il croma accetta 0–2000 ppm e deve coprire il grigio inserito. Le bozze possono
 avere le bianche da completare. Per approvare servono miscela e tinta complete,

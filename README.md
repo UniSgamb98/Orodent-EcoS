@@ -110,7 +110,7 @@ Anagrafiche e vendite risiedono in `orodent-database`, nello stesso database
 `OrodentEcoS`. La versione dello schema è registrata dall'HOST; i CLIENT eseguono
 solo una verifica di compatibilità. Vedere [integrazione Statistiche](docs/reuse-statistiche.md).
 
-Lo schema corrente è **V39**, con versione minima di migrazione **V1**, dichiarate
+Lo schema corrente è **V40**, con versione minima di migrazione **V1**, dichiarate
 in [database/version.properties](orodent-database/src/main/resources/database/version.properties).
 I domini sono `ECOS`, `ANAGRAFICHE`, `VENDITE`, `TON`, `COSTI` e `CRM`.
 I dati delle precedenti tabelle `APP` vengono migrati dall'HOST in transazione.

@@ -10,7 +10,7 @@ import javafx.beans.property.*;
 import java.math.*;
 import java.util.*;
 
-/** Ppm/tint are editing aids; only actual ingredient percentages leave this buffer. */
+/** Keeps entered chroma inputs separate from the rounded physical recipe. */
 public final class RecipeState {
     public final class Item {
         private final ObjectProperty<PowderRef> powder = new SimpleObjectProperty<>();
@@ -65,6 +65,7 @@ public final class RecipeState {
                 ppm = new SimpleStringProperty("0");
         private final List<Item> items = new ArrayList<>();
         private String calculationError;
+        private boolean explicitChroma;
 
         private Stratum(int number, String name) {
             this.number = number;
@@ -139,6 +140,14 @@ public final class RecipeState {
                     s.ppm.set("");
                 }
                 inferShares(s);
+                if (layer.chroma() != null) {
+                    s.ppm.set(TechnicalUi.number(layer.chroma().ppm()));
+                    for (var item : s.items) {
+                        var tint = layer.chroma().tints().get(item.powder.get().id());
+                        if (tint != null) item.share.set(TechnicalUi.number(tint));
+                    }
+                    s.explicitChroma = true;
+                }
                 layers.add(s);
             }
         } finally {
@@ -204,12 +213,14 @@ public final class RecipeState {
         s.items.add(new Item(s, null, "0"));
         notifyChanged();
     }
+
     public void removeItem(int index, Item item) {
         var s = layers.get(index);
         s.items.remove(item);
         calculate(s);
         notifyChanged();
     }
+
     public void choosePowder(int index, Item item, PowderRef powder) {
         if (powder != null) CompositionChroma.group(powder);
         var s = layers.get(index);
@@ -240,6 +251,7 @@ public final class RecipeState {
                                 TechnicalUi.number(
                                         result.percentages().get(item.powder.get().id())));
                 s.calculationError = tintError(input);
+                s.explicitChroma = true;
             } finally {
                 batching = false;
             }
@@ -292,6 +304,7 @@ public final class RecipeState {
                 if (coloredTotal.compareTo(budget) == 0) inferShares(s);
             }
             s.calculationError = tintError(chroma(s));
+            s.explicitChroma = true;
         } catch (IllegalArgumentException invalid) {
             s.calculationError = invalid.getMessage();
         } finally {
@@ -312,6 +325,7 @@ public final class RecipeState {
             }
             to.ppm.set(from.ppm.get());
             to.calculationError = from.calculationError;
+            to.explicitChroma = from.explicitChroma;
         } finally {
             batching = false;
         }
@@ -359,13 +373,25 @@ public final class RecipeState {
             if (value.signum() > 0) result.add(new Ingredient(i.powder.get().id(), value));
         }
         result.sort(Comparator.comparingLong(Ingredient::powderRevisionId));
-        return new Layer(s.number, s.name.get(), result);
+        ChromaInputs inputs = null;
+        if (s.explicitChroma) {
+            var tints = new TreeMap<Long, BigDecimal>();
+            for (var item : s.items)
+                if (item.chromatic()
+                        && TechnicalUi.decimal(item.mass.get(), "Percentuale").signum() > 0)
+                    tints.put(
+                            item.powder.get().id(), TechnicalUi.decimal(item.share.get(), "Tinta"));
+            inputs = new ChromaInputs(TechnicalUi.decimal(s.ppm.get(), "Croma"), tints);
+        }
+        return new Layer(s.number, s.name.get(), result, inputs);
     }
+
     public List<Layer> data() {
         var result = new ArrayList<Layer>();
         for (int i = 0; i < layers.size(); i++) result.add(layer(i));
         return result;
     }
+
     public Map<Long, PowderRef> powders() {
         var result = new HashMap<Long, PowderRef>();
         for (var s : layers)
@@ -373,6 +399,7 @@ public final class RecipeState {
                 if (i.powder.get() != null) result.put(i.powder.get().id(), i.powder.get());
         return result;
     }
+
     public List<String> fingerprint() {
         var result = new ArrayList<String>();
         for (var s : layers) {

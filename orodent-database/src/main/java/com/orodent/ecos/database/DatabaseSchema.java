@@ -205,6 +205,11 @@ public final class DatabaseSchema {
                     39,
                     "Claricom exports and confirmed markings",
                     "/database/migrations/V39__claricom_exports.sql");
+    private static final SchemaMigration COMPOSITION_INPUTS =
+            new SchemaMigration(
+                    40,
+                    "Preserve entered composition chroma and tint",
+                    "/database/migrations/V40__composition_chroma_inputs.sql");
     private static final List<SchemaMigration> MIGRATIONS =
             List.of(
                     BASELINE,
@@ -245,7 +250,8 @@ public final class DatabaseSchema {
                     TECHNICAL_HISTORY,
                     PRODUCT_VERSIONS,
                     DISC_TRACEABILITY,
-                    CLARICOM);
+                    CLARICOM,
+                    COMPOSITION_INPUTS);
     static final String INCOMPATIBLE_SCHEMA = "XEC01";
     private static final List<Column> CUSTOMERS =
             List.of(
@@ -423,6 +429,8 @@ public final class DatabaseSchema {
             if (version >= TON_PRODUCTION_PLANS.version()) ProductionPlanSchema.verify(connection);
             if (version == TON_COMPOSITION_CHROMA.version())
                 CompositionChromaSchema.verify(connection);
+            if (version >= COMPOSITION_INPUTS.version())
+                CompositionChromaSchema.verifyInputs(connection);
             if (version >= TON_EQUIPMENT.version()) EquipmentSchema.verify(connection);
             if (version >= TON_MODEL_MOULDS.version()) ModelMouldSchema.verify(connection);
             if (version >= TON_MODEL_DIAMETERS.version()) ModelDiameterSchema.verify(connection);

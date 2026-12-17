@@ -39,8 +39,8 @@ final class TonSmokeFixtures {
                                             + product);
                     execute(
                             c,
-                            "INSERT INTO TON.COMPOSIZIONE_STRATI VALUES (" + recipe + ",1,'Unico')",
-                            "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES ("
+                            "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome) VALUES (" + recipe + ",1,'Unico')",
+                            "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES ("
                                     + recipe
                                     + ",1,"
                                     + powder

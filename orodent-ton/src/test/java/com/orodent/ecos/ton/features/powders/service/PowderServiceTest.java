@@ -80,7 +80,7 @@ class PowderServiceTest {
                                 "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato)"
                                     + " VALUES (1,1),(1,2),(2,1),(3,1),(4,1)");
                         q.executeUpdate(
-                                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,1,"
+                                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,1,"
                                         + powder.latest().id()
                                         + ",100),(1,2,"
                                         + powder.latest().id()
@@ -535,7 +535,7 @@ class PowderServiceTest {
                                 "INSERT INTO TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato)"
                                         + " VALUES (1,1)");
                         s.executeUpdate(
-                                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI VALUES (1,1,"
+                                "INSERT INTO TON.COMPOSIZIONE_INGREDIENTI(composizione_id,numero_strato,polvere_revisione_id,percentuale_massa) VALUES (1,1,"
                                         + initial.latest().id()
                                         + ",100)");
                     }

@@ -390,6 +390,10 @@ public final class CompositionService {
                                     + layer.number()
                                     + ": una polvere può comparire una sola volta, anche se le"
                                     + " revisioni sono diverse.");
+                if (layer.chroma() != null
+                        && layer.chroma().tints().containsKey(i.powderRevisionId())
+                        && CompositionChroma.group(p) != ChromaGroup.CROMATICA)
+                    throw invalid("La tinta può essere associata solo a polveri gialle o rosa.");
                 if (approving && !p.usable())
                     throw invalid(
                             "Strato "

@@ -82,6 +82,97 @@ class CompositionServiceTest {
     }
 
     @Test
+    void preservesEntered415PpmAndThreeTintRatiosThroughSaveApprovalCopyAndHistory() {
+        execute(
+                "INSERT INTO TON.POLVERI(codice,nome,colore) VALUES ('BI-4','Bianca"
+                    + " 4Y','BIANCA'),('GR-4','Grigia','GRIGIA'),('GI-4','Gialla 4Y','GIALLA')",
+                "INSERT INTO"
+                    + " TON.POLVERI_REVISIONI(polvere_id,numero_versione,classe_ittria_y,stato,approvato_il)"
+                    + " VALUES"
+                    + " (4,1,4,'APPROVATA',CURRENT_TIMESTAMP),(5,1,4,'APPROVATA',CURRENT_TIMESTAMP),(6,1,4,'APPROVATA',CURRENT_TIMESTAMP)");
+        var state = new com.orodent.ecos.ton.features.compositions.view.RecipeState();
+        var refs = new HashMap<Long, PowderRef>();
+        service.allPowders().join().forEach(p -> refs.put(p.id(), p));
+        state.show(
+                List.of(
+                        new Layer(
+                                1,
+                                "Prova 415 ppm",
+                                List.of(
+                                        new Ingredient(2, n("59.2")), new Ingredient(6, n("20")),
+                                        new Ingredient(3, n("4.1")), new Ingredient(8, n("13.5")),
+                                        new Ingredient(4, n("2.7")), new Ingredient(7, n("0.5"))))),
+                refs);
+        var layer = state.layers().getFirst();
+        assertEquals(
+                "416",
+                layer.ppm().get()); // Legacy inverse calculation reproduces the reported drift.
+        layer.ppm().set("415");
+        for (var item : layer.items()) {
+            if (item.powder().get().id() == 3) item.share().set("20");
+            if (item.powder().get().id() == 8) item.share().set("66,5");
+            if (item.powder().get().id() == 4) item.share().set("13,5");
+        }
+        var draft = new Draft(1, "Valori inseriti", state.data());
+        var saved = service.create(draft, false).join();
+        for (int n = 0; n < 5; n++) {
+            var loaded = service.load(saved.revision().id()).join();
+            assertEquals(draft, loaded.revision().data());
+            state.show(loaded.revision().data().layers(), loaded.powders());
+            assertEquals("415", state.layers().getFirst().ppm().get());
+            assertEquals(draft.layers(), state.data());
+            saved =
+                    service.save(
+                                    loaded.revision(),
+                                    new Draft(1, draft.notes(), state.data()),
+                                    false)
+                            .join();
+        }
+        var approved = service.save(saved.revision(), draft, true).join();
+        assertEquals(State.APPROVATA, approved.revision().state());
+        assertEquals(draft, service.load(approved.revision().id()).join().revision().data());
+        var history = service.history(1).join();
+        assertTrue(history.stream().anyMatch(h -> h.data().toString().contains("PPM_OBIETTIVO")));
+        var copy = service.copy(approved.revision()).join();
+        assertEquals(draft, copy.revision().data());
+        var changed = new Draft(1, "Modificata solo la nota", copy.revision().data().layers());
+        var updated = service.save(copy.revision(), changed, false).join();
+        assertEquals(draft.layers(), updated.revision().data().layers());
+        assertEquals(draft, service.load(approved.revision().id()).join().revision().data());
+        service.delete(updated.revision()).join();
+        assertEquals(draft, service.load(approved.revision().id()).join().revision().data());
+        state.dispose();
+    }
+
+    @Test
+    void rejectsTintMetadataForUnrelatedOrNonChromaticPowders() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        new Layer(
+                                1,
+                                "",
+                                List.of(new Ingredient(1, n("100"))),
+                                new ChromaInputs(n("415"), Map.of(3L, n("20")))));
+        var wrong =
+                new Draft(
+                        1,
+                        "",
+                        List.of(
+                                new Layer(
+                                        1,
+                                        "",
+                                        List.of(new Ingredient(1, n("100"))),
+                                        new ChromaInputs(n("415"), Map.of(1L, n("100"))))));
+        assertThrows(CompletionException.class, () -> service.create(wrong, false).join());
+        assertThrows(
+                IllegalArgumentException.class, () -> new ChromaInputs(n("2000.001"), Map.of()));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ChromaInputs(n("415"), Map.of(3L, n("100.1"))));
+    }
+
+    @Test
     void storesVersionedRecipeAndComputesNominalChemistryWithoutInventingMissingData() {
         Detail detail = service.create(recipe(1), true).join();
         assertEquals(State.APPROVATA, detail.revision().state());
