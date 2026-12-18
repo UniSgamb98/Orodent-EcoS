@@ -105,6 +105,7 @@ class ConsumptionUiTest {
                         view().from.setValue(LocalDate.of(2026, 11, 1));
                         view().through.setValue(LocalDate.of(2026, 11, 8));
                         assertTrue(view().export.isDisabled());
+                        assertTrue(view().exportExcel.isDisabled());
                         view().refresh.fire();
                         return null;
                     });
@@ -215,6 +216,7 @@ class ConsumptionUiTest {
                         javafx.scene.input.Clipboard.getSystemClipboard().setContent(clipboard);
                         view().excel.paste.fire();
                         assertTrue(view().export.isDisabled());
+                        assertTrue(view().exportExcel.isDisabled());
                         view().excel.period.fire();
                         return null;
                     });
@@ -244,6 +246,8 @@ class ConsumptionUiTest {
                                 "MSTA2-98-10",
                                 view().excel.preview.getItems().getFirst().row().code());
                         assertEquals(2, view().excel.chart.visibleSeriesCount());
+                        assertFalse(view().exportExcel.isDisabled());
+                        assertEquals("Esporta Excel", view().exportExcel.getText());
                         Balance white =
                                 view().excel.balances.getItems().stream()
                                         .filter(b -> b.powder().id() == 1)
@@ -265,6 +269,7 @@ class ConsumptionUiTest {
                         ((Button) exportPane().lookupButton(ButtonType.CLOSE)).fire();
                         view().excel.input.appendText("\n04/11/2026\tSCONOSCIUTO-\t1");
                         assertTrue(view().export.isDisabled());
+                        assertTrue(view().exportExcel.isDisabled());
                         assertTrue(view().excel.balances.getItems().isEmpty());
                         view().excel.calculate.fire();
                         return null;
@@ -276,6 +281,7 @@ class ConsumptionUiTest {
             fx(
                     () -> {
                         assertFalse(view().excel.preview.getItems().getLast().valid());
+                        assertFalse(view().exportExcel.isDisabled());
                         assertTrue(
                                 view().excel.balances.getItems().stream()
                                         .allMatch(b -> b.rate() == null && b.required() == null));
@@ -283,6 +289,7 @@ class ConsumptionUiTest {
                         HBox row = (HBox) view().planRows.getChildren().getFirst();
                         ((TextField) row.getChildren().get(1)).setText("30");
                         assertTrue(view().export.isDisabled());
+                        assertTrue(view().exportExcel.isDisabled());
                         assertTrue(view().planned.getItems().isEmpty());
                         Platform.runLater(() -> answer(ButtonType.CANCEL));
                         button("costi-nav-products").fire();

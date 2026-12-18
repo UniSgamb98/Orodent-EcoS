@@ -6,4 +6,5 @@ module com.orodent.ecos.module.api {
     exports com.orodent.ecos.module;
     exports com.orodent.ecos.module.view;
     exports com.orodent.ecos.module.csv;
+    exports com.orodent.ecos.module.xlsx;
 }

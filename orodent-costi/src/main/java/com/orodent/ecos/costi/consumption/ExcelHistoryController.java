@@ -3,6 +3,7 @@ package com.orodent.ecos.costi.consumption;
 import com.orodent.ecos.costi.consumption.Consumption.*;
 import com.orodent.ecos.module.csv.CsvExportDialog;
 import com.orodent.ecos.module.view.*;
+import com.orodent.ecos.module.xlsx.XlsxExportDialog;
 
 import javafx.scene.input.Clipboard;
 import javafx.stage.Window;
@@ -141,6 +142,37 @@ final class ExcelHistoryController implements AutoCloseable {
 
     boolean ready() {
         return result != null && !busy && !view.selected(result.analysis()).isEmpty();
+    }
+
+    boolean excelReady() {
+        return result != null && !busy;
+    }
+
+    void exportExcel() {
+        if (!excelReady()) return;
+        var captured = result;
+        var visible =
+                view.selected(captured.analysis()).stream()
+                        .map(s -> s.powder().id())
+                        .collect(java.util.stream.Collectors.toSet());
+        var data =
+                new ConsumptionExcel.Data(
+                        captured.analysis(),
+                        "STORICO_EXCEL",
+                        captured.analysis().series(),
+                        visible,
+                        captured.rows(),
+                        java.util.List.of(),
+                        java.util.List.of(),
+                        null,
+                        null,
+                        view.metric.getValue());
+        XlsxExportDialog.show(
+                owner.get(),
+                "Esporta consumi da Excel",
+                "consumi-storico-excel.xlsx",
+                () -> ConsumptionExcel.workbook(data),
+                workers);
     }
 
     boolean busy() {

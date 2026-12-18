@@ -25,6 +25,7 @@ public final class ConsumptionView extends CostsShell {
     public final ComboBox<CalendarMode> calendar = new ComboBox<>();
     public final ComboBox<Metric> metric = new ComboBox<>();
     public final Button refresh = button("Carica / aggiorna", "consumption-refresh"),
+            exportExcel = button("Esporta Excel", "consumption-export-excel"),
             export = button("Esporta CSV", "consumption-export"),
             exportDaily = button("Esporta serie giornaliere", "consumption-export-daily"),
             add = button("+ Aggiungi articolo", "consumption-add"),
@@ -63,7 +64,11 @@ public final class ConsumptionView extends CostsShell {
         setId("consumption-module");
         Label title = label("Consumi e fabbisogni");
         title.getStyleClass().add("costs-title");
-        HBox heading = new HBox(15, title, export, exportDaily);
+        FlowPane heading = new FlowPane(15, 8, title, exportExcel, export, exportDaily);
+        exportExcel.setTooltip(
+                new Tooltip(
+                        "Esporta tutti i dati della scheda calcolata in fogli Excel, comprese le"
+                            + " polveri nascoste nel grafico."));
         for (DatePicker picker : List.of(from, through, productionDate)) {
             picker.setConverter(
                     new javafx.util.StringConverter<LocalDate>() {

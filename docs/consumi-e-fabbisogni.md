@@ -144,6 +144,40 @@ caricamento di riferimenti e il calcolo avvengono sui worker e gli esiti superat
 non aggiornano la pagina. La selezione incollata resta temporanea e non viene
 salvata nel database; l'uscita chiede di confermarne lo scarto.
 
+## Esportazione Excel
+
+**Esporta Excel** salva un file `.xlsx` con i dati già calcolati della scheda
+corrente: Consumo globale, Simula produzione oppure Storico da Excel.
+Non richiede un altro caricamento e non modifica il database.
+
+Il file contiene:
+
+- **Parametri**: periodo, calendario, orizzonte, fonte, inclusione degli arrivi e
+  spiegazione dei valori mancanti e del metodo di previsione.
+- **Riepilogo polveri**: fabbisogni, disponibilità, residui, autonomia, scorte
+  minime, acquisti e prima carenza.
+- **Serie giornaliere**: date, consumi storici e previsti, disponibilità e arrivi.
+- **Storico Excel**, nella terza scheda: tutte le righe incollate, valori originali,
+  codici riconosciuti, configurazioni, esiti, righe escluse o da correggere.
+- **Piano produzione** e **Dettaglio piano**, nella simulazione: articoli,
+  quantità, configurazioni e contributi di ogni strato e polvere.
+- **Arrivi previsti** e **Avvisi**: ordini presenti nella fotografia del calcolo,
+  indicazione di quelli inclusi nella previsione e limiti del risultato.
+
+Sono esportate tutte le polveri della fonte selezionata, anche quelle nascoste
+nel grafico; una colonna conserva la selezione di visibilità. Nella simulazione
+la serie di disponibilità dopo il piano considera il consumo dell'ordine dalla
+data di produzione scelta; il consumo giornaliero mantiene la previsione di base.
+
+Numeri, date e codici sono celle Excel tipizzate: gli zeri iniziali dei codici
+restano testo e la precisione numerica viene conservata. Il formato di
+visualizzazione dei kg mostra fino a tre decimali. Una cella numerica vuota
+significa non disponibile o non determinabile, distinta da zero. Si può esportare
+anche un risultato incompleto per esaminare gli errori.
+
+Il motore e la finestra sono condivisi con le statistiche clienti; vedere
+[strumento Excel riutilizzabile](xlsx-export.md).
+
 ## CSV e aggiornamento
 
 - **Esporta CSV**: tabella della scheda corrente; nella simulazione tutte le polveri

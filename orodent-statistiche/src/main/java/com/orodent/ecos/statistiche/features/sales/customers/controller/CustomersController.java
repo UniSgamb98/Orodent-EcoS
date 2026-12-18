@@ -1,5 +1,6 @@
 package com.orodent.ecos.statistiche.features.sales.customers.controller;
 
+import com.orodent.ecos.module.xlsx.XlsxExportDialog;
 import com.orodent.ecos.statistiche.features.sales.analysis.model.CustomerAnalysisItem;
 import com.orodent.ecos.statistiche.features.sales.analysis.service.SalesAnalysisService;
 import com.orodent.ecos.statistiche.features.sales.customers.export.CustomerExports;
@@ -187,20 +188,15 @@ public final class CustomersController {
         var snapshot = detailSnapshot;
         int comparisonYears = snapshotComparisonYears;
         String code = snapshot.detail().code();
-        Path target =
-                choose(
-                        "Esporta scheda cliente",
-                        "File Excel",
-                        "*.xlsx",
-                        "cliente_"
-                                + CustomerExports.fileCode(code)
-                                + "_"
-                                + snapshot.projection().year()
-                                + ".xlsx");
-        if (target == null) return;
-        export(
-                () -> service.exportCustomer(target, snapshot, comparisonYears),
-                "Scheda " + code + " · " + snapshot.projection().year());
+        XlsxExportDialog.show(
+                view.getScene().getWindow(),
+                "Esporta scheda cliente",
+                "cliente_"
+                        + CustomerExports.fileCode(code)
+                        + "_"
+                        + snapshot.projection().year()
+                        + ".xlsx",
+                target -> service.exportCustomer(target, snapshot, comparisonYears));
     }
 
     private Path choose(String title, String type, String extension, String fileName) {

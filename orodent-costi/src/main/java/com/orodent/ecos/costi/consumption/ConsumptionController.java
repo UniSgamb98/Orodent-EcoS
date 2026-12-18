@@ -4,6 +4,7 @@ import com.orodent.ecos.core.PowderAppearance;
 import com.orodent.ecos.costi.consumption.Consumption.*;
 import com.orodent.ecos.costi.view.PriceFormats;
 import com.orodent.ecos.module.csv.CsvExportDialog;
+import com.orodent.ecos.module.xlsx.XlsxExportDialog;
 
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
@@ -100,6 +101,7 @@ public final class ConsumptionController {
         view.minimum.setOnAction(e -> minimum());
         view.export.setOnAction(e -> export(false));
         view.exportDaily.setOnAction(e -> export(true));
+        view.exportExcel.setOnAction(e -> exportExcel());
         view.tabs
                 .getSelectionModel()
                 .selectedIndexProperty()
@@ -512,6 +514,58 @@ public final class ConsumptionController {
                         });
     }
 
+    private void exportExcel() {
+        if (view.tabs.getSelectionModel().getSelectedIndex() == 2) {
+            excel.exportExcel();
+            return;
+        }
+        if (analysis == null || busy) return;
+        boolean plan = view.tabs.getSelectionModel().getSelectedIndex() == 1;
+        if (plan && required == null) return;
+        try {
+            if (plan) {
+                view.productionDate.commitValue();
+                var date = view.productionDate.getValue();
+                if (date == null
+                        || date.isBefore(analysis.request().today())
+                        || date.isAfter(
+                                analysis.request().today().plusDays(analysis.request().horizon())))
+                    throw new IllegalArgumentException(
+                            "Scegli una data di produzione tra oggi e la fine della previsione.");
+            }
+            var series =
+                    plan
+                            ? analysis.series().stream()
+                                    .filter(s -> s.basis() == view.planBasis.getValue())
+                                    .toList()
+                            : selected(false);
+            var visible =
+                    selected(true).stream()
+                            .map(s -> s.powder().id())
+                            .collect(java.util.stream.Collectors.toSet());
+            var data =
+                    new ConsumptionExcel.Data(
+                            analysis,
+                            plan ? "SIMULAZIONE" : "PREVISIONE",
+                            series,
+                            visible,
+                            List.of(),
+                            plan ? view.plan() : List.of(),
+                            plan ? details : List.of(),
+                            plan ? view.productionDate.getValue() : null,
+                            plan ? required : null,
+                            view.metric.getValue());
+            XlsxExportDialog.show(
+                    window,
+                    "Esporta consumi e fabbisogni",
+                    plan ? "simulazione-polveri.xlsx" : "consumi-fabbisogni.xlsx",
+                    () -> ConsumptionExcel.workbook(data),
+                    workers);
+        } catch (RuntimeException error) {
+            view.feedback(message(error));
+        }
+    }
+
     private void export(boolean daily) {
         if (view.tabs.getSelectionModel().getSelectedIndex() == 2) {
             excel.export(daily);
@@ -585,6 +639,13 @@ public final class ConsumptionController {
                                 || view.tabs.getSelectionModel().getSelectedIndex() == 1
                                         && required == null);
         view.exportDaily.setDisable(imported ? !excel.ready() : busy || analysis == null);
+        view.exportExcel.setDisable(
+                imported
+                        ? !excel.excelReady()
+                        : busy
+                                || analysis == null
+                                || view.tabs.getSelectionModel().getSelectedIndex() == 1
+                                        && required == null);
         view.exportPlanDetails.setDisable(busy || analysis == null || required == null);
         view.home.setDisable(saving);
     }
