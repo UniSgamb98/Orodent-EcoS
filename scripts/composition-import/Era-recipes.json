@@ -1,0 +1,1855 @@
+{
+  "format": 1,
+  "recipes": [
+    {
+      "line": "Era",
+      "product": "Era B1",
+      "source": "Screenshot Excel e conferma dei decimali effettivi",
+      "powderPrefixToRemove": "ZS",
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "170",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "46.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "87.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "12.5"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "245",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "67.75"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "67.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "12.5"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "320",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "12.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "72.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "47.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "12.5"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "395",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "40.25"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "40.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "27.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "12.5"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "ppm": "470",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "66.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87.5"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "12.5"
+            }
+          ]
+        }
+      ],
+      "sourceProductCode": "MSB1",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true
+    },
+    {
+      "line": "Era",
+      "product": "Era B2",
+      "sourceProductCode": "MSB2",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "340",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "38.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.80"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "86.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "415",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "59.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.80"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "66.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "490",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "13.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "62.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.80"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "46.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "565",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "39.75"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "32.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.80"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "26.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "ppm": "640",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "63.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "5.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.80"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.5"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era B3",
+      "sourceProductCode": "MSB3",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "550",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "27.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "89.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "11.0"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "625",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "48.75"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "69.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "11.0"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "700",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "7.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "58.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "49.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "11.0"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "775",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "29.25"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "32.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "29.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "11.0"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "ppm": "850",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "49.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "8.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "11.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era B4",
+      "sourceProductCode": "MSB4",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "600",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "25.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "90.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "10.0"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "675",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "46.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "70.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "10.0"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "750",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "6.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "56.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "50.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "10.0"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "825",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "26.75"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "32.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "30.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "10.0"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "ppm": "900",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "45.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "1.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "10.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era C1",
+      "sourceProductCode": "MSC1",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "260",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "27.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "86.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 2,
+          "ppm": "335",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "49.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "66.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 3,
+          "ppm": "410",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "0.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "65.50"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "46.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 4,
+          "ppm": "485",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "21.75"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "40.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "26.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 5,
+          "ppm": "560",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "46.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "12.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era C2",
+      "sourceProductCode": "MSC2",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "430",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "13.5"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "88.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 2,
+          "ppm": "505",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "42.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "12.5"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "68.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 3,
+          "ppm": "580",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "3.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "55.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "12.5"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "48.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 4,
+          "ppm": "655",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "22.45"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "32.30"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "12.5"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "28.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 5,
+          "ppm": "730",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "41.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "12.5"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era C3",
+      "sourceProductCode": "MSC3",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "470",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "13.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "18.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "88.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.5"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 2,
+          "ppm": "545",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "35.75"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "17.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "68.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.5"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 3,
+          "ppm": "620",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "0.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "52.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "17.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "48.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.5"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 4,
+          "ppm": "695",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "16.25"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "32.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "17.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "28.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.5"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 5,
+          "ppm": "770",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "34.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "17.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.5"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era C4",
+      "sourceProductCode": "MSC4",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "570",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "6.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "20.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "89.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 2,
+          "ppm": "645",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "28.75"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "19.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "69.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 3,
+          "ppm": "720",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "0.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "19.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "49.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 4,
+          "ppm": "795",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "15.25"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "26.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "19.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "29.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 5,
+          "ppm": "870",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "27.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "19.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era D2",
+      "sourceProductCode": "MSD2",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "260",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "26.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "16.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "86.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 2,
+          "ppm": "335",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "48.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "66.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 3,
+          "ppm": "410",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "1.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "63.50"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "46.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 4,
+          "ppm": "485",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "23.75"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "37.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "26.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 5,
+          "ppm": "560",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "47.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        }
+      ]
+    },
+    {
+      "line": "Era",
+      "product": "Era D3",
+      "sourceProductCode": "MSD3",
+      "source": "Screenshot Excel",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentConfirmed": true,
+      "whiteValuesVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "380",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 2,
+          "ppm": "455",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "44.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "13.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "65.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 3,
+          "ppm": "530",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "5.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "55.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "13.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "45.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 4,
+          "ppm": "605",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "26.75"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "13.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "25.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        },
+        {
+          "number": 5,
+          "ppm": "680",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "45.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "8.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "13.0"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "whitePrecisionConfirmation": "Confermata dalle immagini Excel con due decimali"
+        }
+      ]
+    }
+  ]
+}

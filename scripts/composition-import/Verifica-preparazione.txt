@@ -1,0 +1,23 @@
+VERIFICHE LOCALI COMPLETATE
+
+- 10 ricette e 50 strati; 300 righe di input, comprese le quantità zero.
+- Decimali delle bianche confermati dalle immagini finali e dai chiarimenti.
+- Tinte al 100% e bilancio fisico teorico al 100% per ogni strato.
+- Regola grigie inclusa per B1/B2/B3/B4, separate per C1/C2/C3/C4/D2/D3.
+- Importazione di tutti i dati in un database Derby isolato di prova.
+- Rilettura DB ed editor: conservati ppm, tinte, quantità e regola grigie.
+- Verificata la modifica delle tinte su ricette con quantità a quattro decimali.
+- Ripetizione dell’importazione senza duplicazione delle composizioni.
+- Un errore a fine lotto annulla anche le scritture precedenti del tentativo.
+- Bozze differenti e versioni approvate esistenti non vengono sovrascritte.
+- Verificati risoluzione delle revisioni approvate e blocco dei codici ambigui.
+- Prova del comando effettivo su Derby TCP locale: anteprima 0 composizioni,
+  applicazione 10 composizioni / 50 strati, ripetizione sempre 10 composizioni.
+- Verificati interfaccia JavaFX, copie, approvazione, migrazioni e architettura.
+- Compilazione completa dell’applicazione riuscita.
+
+La connessione e l’importazione sul database aziendale NON sono state eseguite.
+La prova PowerShell su Windows non è stata eseguita in questo ambiente Linux.
+Per usare lo strumento occorre la prossima release EcoS con schema V41.
+
+Codice applicativo: commit 0a0baee, branch codex/ton-powders.
