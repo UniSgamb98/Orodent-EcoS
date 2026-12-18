@@ -82,10 +82,211 @@ class CompositionServiceTest {
     }
 
     @Test
+    void preparationResolvesApprovedVersionsAndRejectsAmbiguousAliasesWithoutWrites() {
+        String json =
+                """
+                {"format":1,"recipes":[{"line":"Thor","product":"Thor A2",
+                "powderPrefixToRemove":"ZS","grayTreatment":"subtract_gray_from_ppm",
+                "layers":[{"number":1,"ppm":"1000","white":[{"code":"ZSBI-3","percent":"50"}],
+                "gray":[],"tints":[{"code":"ZSGI-5","percent":"100"}]}]}]}
+                """;
+        var prepared = db.withConnection(c -> CompositionImportTool.prepare(c, json));
+        assertEquals(
+                2,
+                prepared.getFirst()
+                        .layers()
+                        .getFirst()
+                        .ingredients()
+                        .getFirst()
+                        .powderRevisionId());
+        assertEquals(0, service.catalogue("", Filter.ALL, false).join().total());
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        db.withConnection(
+                                c ->
+                                        CompositionImportTool.prepare(
+                                                c, json.replace("Thor A2", "Mancante"))));
+        execute(
+                "INSERT INTO TON.POLVERI(codice,nome,colore) VALUES ('ZSBI-3','Altra','BIANCA')",
+                "INSERT INTO"
+                    + " TON.POLVERI_REVISIONI(polvere_id,numero_versione,classe_ittria_y,stato,approvato_il)"
+                    + " VALUES (4,1,3,'APPROVATA',CURRENT_TIMESTAMP)");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> db.withConnection(c -> CompositionImportTool.prepare(c, json)));
+        assertEquals(0, service.catalogue("", Filter.ALL, false).join().total());
+    }
+
+    @Test
+    void importsInOneTransactionAndRepeatedImportDoesNotDuplicateRecipes() {
+        var original = service.create(recipe(1), true).join();
+        var changed =
+                new Draft(
+                        1,
+                        "Importazione",
+                        List.of(
+                                new Layer(
+                                        1,
+                                        "",
+                                        List.of(
+                                                new Ingredient(1, n("70")),
+                                                new Ingredient(3, n("30"))),
+                                        new ChromaInputs(n("600"), Map.of(3L, n("100")), false))));
+        var other = recipe(2);
+        var result = service.importDrafts(List.of(changed, other)).join();
+        assertEquals(2, result.created().size());
+        assertEquals(2, service.catalogue("", Filter.ALL, false).join().total());
+        assertEquals(original.revision(), service.load(original.revision().id()).join().revision());
+        assertEquals(
+                changed,
+                service.load(result.created().getFirst().revision().id()).join().revision().data());
+        var repeated = service.importDrafts(List.of(changed, other)).join();
+        assertEquals(0, repeated.created().size());
+        assertEquals(2, repeated.unchanged().size());
+        assertThrows(
+                CompletionException.class,
+                () -> service.importDrafts(List.of(recipe(1), other)).join());
+        assertEquals(
+                3, service.allVersions(1).join().size() + service.allVersions(2).join().size());
+    }
+
+    @Test
+    void aLateImportFailureRollsBackAllEarlierRecipesAndHistory() {
+        execute(
+                "ALTER TABLE TON.COMPOSIZIONE_INGREDIENTI ADD CONSTRAINT test_import_mass"
+                        + " CHECK(percentuale_massa<=80)");
+        var invalid =
+                new Draft(2, "", List.of(new Layer(1, "", List.of(new Ingredient(1, n("100"))))));
+        assertThrows(
+                CompletionException.class,
+                () -> service.importDrafts(List.of(recipe(1), invalid)).join());
+        assertEquals(0, service.catalogue("", Filter.ALL, false).join().total());
+        assertTrue(service.history(1).join().isEmpty());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.importDrafts(List.of(recipe(1), recipe(1))));
+    }
+
+    @Test
+    void fileImportCanBeVerifiedAgainstAnIsolatedMatchingCatalogue() throws Exception {
+        String filename = System.getProperty("ton.recipe.import.verify");
+        Assumptions.assumeTrue(filename != null);
+        String json = java.nio.file.Files.readString(java.nio.file.Path.of(filename));
+        var recipes =
+                com.google.gson.JsonParser.parseString(json)
+                        .getAsJsonObject()
+                        .getAsJsonArray("recipes");
+        db.withTransaction(
+                c -> {
+                    var lineIds = new HashMap<String, Long>();
+                    var powderCodes = new TreeMap<String, String>();
+                    int code = 0;
+                    for (var entry : recipes) {
+                        var recipe = entry.getAsJsonObject();
+                        String line = recipe.get("line").getAsString();
+                        if (!lineIds.containsKey(line)) {
+                            try (var q =
+                                    c.prepareStatement(
+                                            "INSERT INTO TON.LINEE(codice,nome) VALUES (?,?)",
+                                            Statement.RETURN_GENERATED_KEYS)) {
+                                q.setString(1, "IMPORT-L" + code++);
+                                q.setString(2, line);
+                                q.executeUpdate();
+                                try (var r = q.getGeneratedKeys()) {
+                                    r.next();
+                                    lineIds.put(line, r.getLong(1));
+                                }
+                            }
+                        }
+                        try (var q =
+                                c.prepareStatement(
+                                        "INSERT INTO"
+                                            + " TON.PRODOTTI(codice,descrizione,linea_id,colore_commerciale)"
+                                            + " VALUES (?,?,?,?)")) {
+                            q.setString(1, "IMPORT-P" + code++);
+                            q.setString(2, recipe.get("product").getAsString());
+                            q.setLong(3, lineIds.get(line));
+                            q.setString(4, "COLOR-" + code);
+                            q.executeUpdate();
+                        }
+                        String prefix = recipe.get("powderPrefixToRemove").getAsString();
+                        for (var element : recipe.getAsJsonArray("layers")) {
+                            var layer = element.getAsJsonObject();
+                            for (String field : List.of("white", "gray", "tints"))
+                                for (var powder : layer.getAsJsonArray(field)) {
+                                    String name =
+                                            powder.getAsJsonObject().get("code").getAsString();
+                                    if (name.startsWith(prefix))
+                                        name = name.substring(prefix.length());
+                                    powderCodes.put(
+                                            name,
+                                            field.equals("white")
+                                                    ? "BIANCA"
+                                                    : field.equals("gray")
+                                                            ? "GRIGIA"
+                                                            : name.contains("E-")
+                                                                    ? "ROSA"
+                                                                    : "GIALLA");
+                                }
+                        }
+                    }
+                    for (var row : powderCodes.entrySet()) {
+                        try (var q =
+                                c.prepareStatement(
+                                        "INSERT INTO TON.POLVERI(codice,nome,colore) VALUES"
+                                                + " (?,?,?)",
+                                        Statement.RETURN_GENERATED_KEYS)) {
+                            q.setString(1, row.getKey());
+                            q.setString(2, row.getKey());
+                            q.setString(3, row.getValue());
+                            q.executeUpdate();
+                            try (var r = q.getGeneratedKeys()) {
+                                r.next();
+                                try (var revision =
+                                        c.prepareStatement(
+                                                "INSERT INTO"
+                                                    + " TON.POLVERI_REVISIONI(polvere_id,numero_versione,classe_ittria_y,stato,approvato_il)"
+                                                    + " VALUES"
+                                                    + " (?,1,3,'APPROVATA',CURRENT_TIMESTAMP)")) {
+                                    revision.setLong(1, r.getLong(1));
+                                    revision.executeUpdate();
+                                }
+                            }
+                        }
+                    }
+                    return null;
+                });
+        var drafts = db.withConnection(c -> CompositionImportTool.prepare(c, json));
+        assertEquals(recipes.size(), drafts.size());
+        assertTrue(drafts.stream().flatMap(d -> d.layers().stream()).allMatch(Layer::complete));
+        var imported = service.importDrafts(drafts).join();
+        assertEquals(recipes.size(), imported.created().size());
+        assertEquals(recipes.size(), service.catalogue("", Filter.ALL, false).join().total());
+        for (var detail : imported.created()) {
+            var loaded = service.load(detail.revision().id()).join();
+            assertEquals(detail.revision().data(), loaded.revision().data());
+            var editor = new com.orodent.ecos.ton.features.compositions.view.RecipeState();
+            editor.show(loaded.revision().data().layers(), loaded.powders());
+            assertEquals(loaded.revision().data().layers(), editor.data());
+            editor.dispose();
+        }
+        var repeated = service.importDrafts(drafts).join();
+        assertEquals(0, repeated.created().size());
+        assertEquals(recipes.size(), repeated.unchanged().size());
+        System.out.println(
+                "IMPORT VERIFIED: "
+                        + drafts.size()
+                        + " compositions, "
+                        + drafts.stream().mapToInt(d -> d.layers().size()).sum()
+                        + " layers, exact inputs, DB reload, editor reopen and idempotence");
+    }
+
+    @Test
     void preservesEntered415PpmAndThreeTintRatiosThroughSaveApprovalCopyAndHistory() {
         execute(
                 "INSERT INTO TON.POLVERI(codice,nome,colore) VALUES ('BI-4','Bianca"
-                    + " 4Y','BIANCA'),('GR-4','Grigia','GRIGIA'),('GI-4','Gialla 4Y','GIALLA')",
+                        + " 4Y','BIANCA'),('GR-4','Grigia','GRIGIA'),('GI-4','Gialla 4Y','GIALLA')",
                 "INSERT INTO"
                     + " TON.POLVERI_REVISIONI(polvere_id,numero_versione,classe_ittria_y,stato,approvato_il)"
                     + " VALUES"

@@ -180,8 +180,9 @@ public final class CompositionRepository {
         var result = new ArrayList<Layer>();
         try (var q =
                 connection.prepareStatement(
-                        "SELECT numero_strato,nome,ppm_obiettivo FROM TON.COMPOSIZIONE_STRATI WHERE"
-                                + " composizione_id=? ORDER BY numero_strato")) {
+                        "SELECT numero_strato,nome,ppm_obiettivo,grigio_nei_ppm FROM"
+                            + " TON.COMPOSIZIONE_STRATI WHERE composizione_id=? ORDER BY"
+                            + " numero_strato")) {
             q.setLong(1, id);
             try (var r = q.executeQuery()) {
                 while (r.next())
@@ -194,7 +195,8 @@ public final class CompositionRepository {
                                             ? null
                                             : new ChromaInputs(
                                                     r.getBigDecimal(3),
-                                                    tints.getOrDefault(r.getInt(1), Map.of()))));
+                                                    tints.getOrDefault(r.getInt(1), Map.of()),
+                                                    r.getInt(4) == 1)));
             }
         }
         return result;
@@ -615,13 +617,14 @@ public final class CompositionRepository {
         try (var q =
                 connection.prepareStatement(
                         "INSERT INTO"
-                            + " TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome,ppm_obiettivo)"
-                            + " VALUES (?,?,?,?)")) {
+                            + " TON.COMPOSIZIONE_STRATI(composizione_id,numero_strato,nome,ppm_obiettivo,grigio_nei_ppm)"
+                            + " VALUES (?,?,?,?,?)")) {
             for (Layer layer : d.layers()) {
                 q.setLong(1, id);
                 q.setInt(2, layer.number());
                 q.setString(3, layer.name());
                 q.setBigDecimal(4, layer.chroma() == null ? null : layer.chroma().ppm());
+                q.setInt(5, layer.chroma() == null || layer.chroma().grayIncluded() ? 1 : 0);
                 q.addBatch();
             }
             q.executeBatch();

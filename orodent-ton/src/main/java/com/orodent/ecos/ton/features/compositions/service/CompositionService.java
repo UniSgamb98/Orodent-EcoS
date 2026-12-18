@@ -202,6 +202,61 @@ public final class CompositionService {
                                                         PAGE_SIZE)));
     }
 
+    public record ImportResult(List<Detail> created, List<Detail> unchanged) {
+        public ImportResult {
+            created = List.copyOf(created);
+            unchanged = List.copyOf(unchanged);
+        }
+    }
+
+    /**
+     * One transaction for the complete batch; approved recipes and existing drafts are preserved.
+     */
+    public CompletableFuture<ImportResult> importDrafts(List<Draft> input) {
+        var drafts = input.stream().sorted(Comparator.comparingLong(Draft::productId)).toList();
+        var seen = new HashSet<Long>();
+        for (var draft : drafts) {
+            draft.requireApprovable();
+            if (!seen.add(draft.productId())) throw invalid("Due ricette per lo stesso prodotto.");
+        }
+        return async(
+                () ->
+                        connections.withTransaction(
+                                c -> {
+                                    TechnicalApprovals.lock(c);
+                                    var repo = new CompositionRepository(c);
+                                    var created = new ArrayList<Detail>();
+                                    var unchanged = new ArrayList<Detail>();
+                                    for (var draft : drafts) {
+                                        lockProduct(c, repo, draft.productId());
+                                        requireAvailable(repo.product(draft.productId()));
+                                        var versions =
+                                                repo.versions(draft.productId(), 0, 1).rows();
+                                        if (!versions.isEmpty()) {
+                                            var current = repo.load(versions.getFirst().id());
+                                            if (current.data().layers().equals(draft.layers())) {
+                                                unchanged.add(detail(repo, current.id()));
+                                                continue;
+                                            }
+                                        }
+                                        if (repo.hasDraft(draft.productId()))
+                                            throw invalid(
+                                                    repo.product(draft.productId()).label()
+                                                            + ": esiste già una bozza differente;"
+                                                            + " importazione annullata.");
+                                        validatePowders(repo, draft, true);
+                                        long id =
+                                                repo.insert(
+                                                        draft,
+                                                        Math.addExact(
+                                                                repo.maximum(draft.productId()), 1),
+                                                        false);
+                                        created.add(registered(c, repo, id, false));
+                                    }
+                                    return new ImportResult(created, unchanged);
+                                }));
+    }
+
     public CompletableFuture<Detail> create(Draft draft, boolean approve) {
         if (approve) draft.requireApprovable();
         return async(

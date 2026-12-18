@@ -61,11 +61,24 @@ Con **1000 ppm**, **1% grigia**, **60% gialla e 40% rosa** fra le colorate:
 Le grigie vengono sommate prima della sottrazione. I ppm restano distinti dal
 bilancio chimico degli ossidi e dalla classe Y.
 
+## Inclusione delle grigie nei ppm
+
+Nella ricetta per strato, accanto ai ppm, la spunta **Includi le polveri grigie
+nei ppm** determina il calcolo per tutte le grigie dello strato. Attiva:
+`quota rosa/gialle = ppm / 20 - quota grigia`; disattiva:
+`quota rosa/gialle = ppm / 20`, con le grigie aggiunte separatamente.
+La scelta viene salvata per strato con ppm e tinte, copiata nelle nuove versioni
+e protetta nelle versioni approvate. La V41 conserva il comportamento precedente
+per tutte le ricette esistenti, impostando la spunta attiva come valore iniziale.
+
 ## Arrotondamento e salvataggio
 
-I campi percentuali mostrano al massimo **una cifra decimale**. I nuovi calcoli
-ripartiscono le quote rosa/gialle a passi di 0,1%, assegnando gli eventuali
-residui ai maggiori resti affinché la somma arrotondata rimanga coerente.
+I campi percentuali conservano e mostrano fino a **quattro cifre decimali**. I nuovi calcoli
+ripartiscono le quote rosa/gialle a passi di 0,1% per le ricette semplici.
+Le ricette già contenenti percentuali con più di un decimale (incluse quelle
+importate) mantengono quattro decimali anche quando si modificano ppm o tinte;
+lo stesso vale quando si inseriscono quantità più precise. Gli eventuali residui
+sono assegnati ai maggiori resti affinché la somma arrotondata rimanga coerente.
 Il calcolo inverso usa la stessa quota colorata arrotondata. Con un croma che
 richiede più precisione delle quote in decimi, la miscela rappresenta la sua
 approssimazione; il campo croma non viene corretto automaticamente.
@@ -94,3 +107,12 @@ Il croma accetta 0–2000 ppm e deve coprire il grigio inserito. Le bozze posson
 avere le bianche da completare. Per approvare servono miscela e tinta complete,
 oltre ai controlli di validità già previsti. Le versioni approvate restano
 in sola lettura.
+
+## Importazione da file
+
+Lo [strumento di importazione](../scripts/composition-import/LEGGIMI.md) effettua
+prima un controllo in sola lettura dei cataloghi e calcola le quote fisiche a
+quattro decimali, conservando i rapporti originali e il totale al 100%. La scrittura
+crea bozze con i servizi applicativi in una sola transazione. Le versioni approvate,
+le bozze diverse già esistenti e i lotti prodotti non vengono sovrascritti.
+Le ricette identiche già importate vengono riconosciute e non duplicate.

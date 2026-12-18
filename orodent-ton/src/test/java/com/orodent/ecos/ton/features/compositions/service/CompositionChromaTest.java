@@ -23,6 +23,40 @@ class CompositionChromaTest {
     }
 
     @Test
+    void grayCanBeAddedSeparatelyAndImportRetainsFourDecimalTotals() {
+        var parts =
+                List.of(
+                        p(1, ChromaGroup.BIANCA, "65"),
+                        p(2, ChromaGroup.GRIGIA, "13.5"),
+                        p(3, ChromaGroup.CROMATICA, "88"),
+                        p(4, ChromaGroup.CROMATICA, "12"));
+        var result = CompositionChroma.calculate(new Chroma(n("430"), parts, false), 4);
+        equal("18.92", result.percentages().get(3L));
+        equal("2.58", result.percentages().get(4L));
+        equal("65", result.whiteTarget());
+        var precise =
+                CompositionChroma.calculate(
+                        new Chroma(
+                                n("245"),
+                                List.of(
+                                        p(1, ChromaGroup.BIANCA, "87.75"),
+                                        p(2, ChromaGroup.GRIGIA, "1.5"),
+                                        p(3, ChromaGroup.CROMATICA, "67.5"),
+                                        p(4, ChromaGroup.CROMATICA, "20"),
+                                        p(5, ChromaGroup.CROMATICA, "12.5"))),
+                        4);
+        equal(
+                "100",
+                precise.ingredients().stream()
+                        .map(Ingredient::mass)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+        assertTrue(precise.ingredients().stream().allMatch(v -> v.mass().scale() <= 4));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> CompositionChroma.calculate(new Chroma(n("430"), parts, false), 5));
+    }
+
+    @Test
     void fractionsAreConvertedExactlyAndWhitesRemainUserInputs() {
         var result =
                 CompositionChroma.calculate(

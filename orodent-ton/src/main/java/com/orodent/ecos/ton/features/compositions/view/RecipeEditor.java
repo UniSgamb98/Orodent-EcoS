@@ -27,6 +27,7 @@ public final class RecipeEditor extends GridPane {
     private final List<TextField> finalValues = new ArrayList<>();
     private final List<Runnable> fieldCleanups = new ArrayList<>();
     private final HBox mix = new HBox(2);
+    private final CheckBox grayIncluded = new CheckBox("Includi le polveri grigie nei ppm");
     private final Button
             addLayer = TechnicalUi.button("+ Strato", "ton-composition-layer-add", false),
             addPowder =
@@ -79,7 +80,13 @@ public final class RecipeEditor extends GridPane {
         HBox.setHgrow(heading, Priority.ALWAYS);
         var chromaLabel = TechnicalUi.label("Croma dello strato · ppm", "muted-label");
         chromaLabel.setLabelFor(ppm);
-        var chroma = new HBox(8, chromaLabel, ppm);
+        grayIncluded.setId("ton-composition-gray-in-ppm");
+        grayIncluded.setTooltip(
+                new Tooltip(
+                        "Attiva: le grigie sono comprese nei ppm. Disattiva: sono aggiunte"
+                                + " separatamente."));
+        var chromaFields = new HBox(8, chromaLabel, ppm);
+        var chroma = new VBox(6, chromaFields, grayIncluded);
         chroma.setAlignment(Pos.CENTER_LEFT);
         chroma.setMinWidth(0);
         var header = new HBox(18, heading, chroma);
@@ -229,6 +236,7 @@ public final class RecipeEditor extends GridPane {
     private void unbind() {
         if (bound != null) {
             ppm.textProperty().unbindBidirectional(bound.ppm());
+            grayIncluded.selectedProperty().unbindBidirectional(bound.grayIncluded());
         }
         for (int i = 0; i < shown.size(); i++) {
             boxes.get(i).setOnAction(null);
@@ -244,7 +252,7 @@ public final class RecipeEditor extends GridPane {
     }
 
     private static String percent(BigDecimal value) {
-        return TechnicalUi.number(value.setScale(1, java.math.RoundingMode.HALF_UP));
+        return TechnicalUi.number(value);
     }
 
     private void bindPercent(
@@ -269,7 +277,7 @@ public final class RecipeEditor extends GridPane {
         field.setTextFormatter(
                 new TextFormatter<String>(
                         change ->
-                                change.getControlNewText().matches("-?\\d*(?:[,.]\\d?)?")
+                                change.getControlNewText().matches("-?\\d*(?:[,.]\\d{0,4})?")
                                         ? change
                                         : null));
         javafx.beans.value.ChangeListener<String> input =
@@ -314,6 +322,9 @@ public final class RecipeEditor extends GridPane {
         bound = state.layers().get(selected);
         ppm.setDisable(frozen);
         ppm.textProperty().bindBidirectional(bound.ppm());
+        grayIncluded.setDisable(frozen);
+        grayIncluded.setSelected(bound.grayIncluded().get());
+        grayIncluded.selectedProperty().bindBidirectional(bound.grayIncluded());
         for (int i = 0; i < bound.items().size(); i++) {
             var item = bound.items().get(i);
             shown.add(item);

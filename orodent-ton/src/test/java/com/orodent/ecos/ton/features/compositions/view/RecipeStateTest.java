@@ -11,6 +11,55 @@ import java.util.*;
 
 class RecipeStateTest {
     @Test
+    void editingAnImportedPreciseRecipeKeepsItsQuarterPercentWhiteAndExactTotal() {
+        var state = sample();
+        var powders = state.powders();
+        var imported =
+                new Layer(
+                        1,
+                        "",
+                        List.of(
+                                new Ingredient(1, new BigDecimal("87.75")),
+                                new Ingredient(2, new BigDecimal("1.5")),
+                                new Ingredient(3, new BigDecimal("7.2563")),
+                                new Ingredient(4, new BigDecimal("3.4937"))),
+                        new ChromaInputs(
+                                new BigDecimal("245"),
+                                Map.of(3L, new BigDecimal("67.5"), 4L, new BigDecimal("32.5"))));
+        state.show(List.of(imported), powders);
+        var layer = state.layers().getFirst();
+        layer.items().get(1).share().set("66,5");
+        layer.items().get(2).share().set("33,5");
+        assertEquals("87,75", layer.items().getFirst().mass().get());
+        assertTrue(state.layer(0).complete());
+        var saved = state.layer(0);
+        state.show(List.of(saved), powders);
+        assertEquals(saved, state.layer(0));
+        assertEquals("245", state.layers().getFirst().ppm().get());
+        state.dispose();
+    }
+
+    @Test
+    void grayRuleSurvivesReopeningCopyAndReorderingWithoutChangingMasses() {
+        var state = sample();
+        var layer = state.layers().getFirst();
+        layer.items().getFirst().mass().set("49");
+        layer.grayIncluded().set(false);
+        var saved = state.layer(0);
+        assertFalse(saved.chroma().grayIncluded());
+        assertEquals("30", layer.items().get(1).mass().get());
+        var powders = state.powders();
+        state.show(List.of(saved), powders);
+        assertEquals(saved, state.layer(0));
+        assertFalse(state.layers().getFirst().grayIncluded().get());
+        state.addLayer();
+        state.copy(0, 1);
+        state.moveLayer(1, -1);
+        assertFalse(state.layer(0).chroma().grayIncluded());
+        assertEquals(saved.ingredients(), state.layer(0).ingredients());
+    }
+
+    @Test
     void copyingCreatesIndependentEditableRowsAndReorderingPreservesTheirContents() {
         var state = new RecipeState();
         var powder =

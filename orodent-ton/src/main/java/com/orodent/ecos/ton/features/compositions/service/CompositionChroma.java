@@ -44,20 +44,33 @@ public final class CompositionChroma {
     }
 
     public static Result calculate(Chroma input) {
-        return compute(input, true);
+        return calculate(input, 1);
+    }
+
+    /** Import can retain the database's four-decimal precision while preserving group totals. */
+    public static Result calculate(Chroma input, int scale) {
+        if (scale < 1 || scale > 4)
+            throw invalid("Precisione percentuali: da uno a quattro decimali.");
+        return compute(input, true, scale);
     }
 
     /** During editing, update individual percentages even while tint ratios are incomplete. */
     public static Result preview(Chroma input) {
-        return compute(input, false);
+        return preview(input, 1);
     }
 
-    private static Result compute(Chroma input, boolean requireCompleteTint) {
+    public static Result preview(Chroma input, int scale) {
+        if (scale < 1 || scale > 4)
+            throw invalid("Precisione percentuali: da uno a quattro decimali.");
+        return compute(input, false, scale);
+    }
+
+    private static Result compute(Chroma input, boolean requireCompleteTint, int scale) {
         BigDecimal hundred = new BigDecimal("100");
         // ppm/2000 is a fraction. In percent points it is ppm/20.
         BigDecimal totalColor = input.ppm().divide(new BigDecimal("20"));
         BigDecimal gray = sum(input, ChromaGroup.GRIGIA), white = sum(input, ChromaGroup.BIANCA);
-        BigDecimal budget = totalColor.subtract(gray);
+        BigDecimal budget = totalColor.subtract(input.grayIncluded() ? gray : BigDecimal.ZERO);
         if (budget.signum() < 0)
             throw invalid(
                     "Il grigio richiede almeno "
@@ -74,8 +87,8 @@ public final class CompositionChroma {
         for (var p : input.parts())
             if (p.group() != ChromaGroup.CROMATICA)
                 percentages.put(p.powderRevisionId(), p.value());
-        percentages.putAll(distribute(budget, colored));
-        BigDecimal roundedBudget = budget.setScale(1, RoundingMode.HALF_UP);
+        percentages.putAll(distribute(budget, colored, scale));
+        BigDecimal roundedBudget = budget.setScale(scale, RoundingMode.HALF_UP);
         return new Result(
                 percentages,
                 gray,
@@ -86,14 +99,15 @@ public final class CompositionChroma {
     }
 
     /**
-     * Round new coloured percentages to 0.1%; distribute residuals to keep the rounded group total
-     * exact.
+     * Round coloured percentages to the requested precision; distribute residuals to keep the
+     * rounded group total exact.
      */
-    private static Map<Long, BigDecimal> distribute(BigDecimal budget, List<ChromaPart> parts) {
+    private static Map<Long, BigDecimal> distribute(
+            BigDecimal budget, List<ChromaPart> parts, int scale) {
         var result = new LinkedHashMap<Long, BigDecimal>();
         if (parts.isEmpty()) return result;
         record Part(long id, BigDecimal exact, BigInteger floor) {}
-        var ticks = budget.setScale(1, RoundingMode.HALF_UP).movePointRight(1);
+        var ticks = budget.setScale(scale, RoundingMode.HALF_UP).movePointRight(scale);
         var values =
                 parts.stream()
                         .map(
@@ -134,7 +148,7 @@ public final class CompositionChroma {
                                                     bonus.contains(p.id())
                                                             ? BigInteger.ONE
                                                             : BigInteger.ZERO),
-                                    1)
+                                    scale)
                             .stripTrailingZeros());
         return result;
     }
@@ -149,7 +163,9 @@ public final class CompositionChroma {
     public static BigDecimal ppm(Layer layer, Map<Long, PowderRef> powders) {
         BigDecimal color = BigDecimal.ZERO;
         for (var i : layer.ingredients())
-            if (group(powders.get(i.powderRevisionId())) != ChromaGroup.BIANCA)
+            if (group(powders.get(i.powderRevisionId())) == ChromaGroup.CROMATICA
+                    || (group(powders.get(i.powderRevisionId())) == ChromaGroup.GRIGIA
+                            && (layer.chroma() == null || layer.chroma().grayIncluded())))
                 color = color.add(i.mass());
         return color.multiply(new BigDecimal("20")).stripTrailingZeros();
     }

@@ -13,6 +13,10 @@ public final class DerbyClient implements ConnectionProvider {
     private final int timeoutSeconds;
     private java.util.UUID identity;
 
+    public static DerbyClient forHost(java.net.InetAddress address, int port, int timeoutMs) {
+        return new DerbyClient(new HostInfo(address, port), timeoutMs);
+    }
+
     public DerbyClient(HostInfo host, int timeoutMs) {
         source.setServerName(host.address().getHostAddress());
         source.setPortNumber(host.dbPort());

@@ -23,6 +23,9 @@ public final class RecipeState {
             this.mass.addListener(
                     (o, a, b) -> {
                         if (batching) return;
+                        var value = TechnicalUi.preview(b);
+                        if (value != null && value.stripTrailingZeros().scale() > 1)
+                            owner.percentageScale = 4;
                         if (chromatic()) updateTint(owner, this);
                         else if (this.powder.get() != null
                                 && "GRIGIA".equals(this.powder.get().color())) calculate(owner);
@@ -66,11 +69,19 @@ public final class RecipeState {
         private final List<Item> items = new ArrayList<>();
         private String calculationError;
         private boolean explicitChroma;
+        private int percentageScale = 1;
+        private final BooleanProperty grayIncluded = new SimpleBooleanProperty(true);
 
         private Stratum(int number, String name) {
             this.number = number;
             this.name.set(name);
             this.name.addListener((o, a, b) -> notifyChanged());
+            grayIncluded.addListener(
+                    (o, a, value) -> {
+                        if (batching) return;
+                        calculate(this);
+                        notifyChanged();
+                    });
             ppm.addListener(
                     (o, a, b) -> {
                         if (batching) return;
@@ -85,6 +96,10 @@ public final class RecipeState {
 
         public StringProperty name() {
             return name;
+        }
+
+        public BooleanProperty grayIncluded() {
+            return grayIncluded;
         }
 
         public StringProperty ppm() {
@@ -127,6 +142,8 @@ public final class RecipeState {
         try {
             for (var layer : values) {
                 var s = new Stratum(layer.number(), layer.name());
+                if (layer.ingredients().stream().anyMatch(i -> i.mass().scale() > 1))
+                    s.percentageScale = 4;
                 for (var i : layer.ingredients())
                     s.items.add(
                             new Item(
@@ -142,6 +159,7 @@ public final class RecipeState {
                 inferShares(s);
                 if (layer.chroma() != null) {
                     s.ppm.set(TechnicalUi.number(layer.chroma().ppm()));
+                    s.grayIncluded.set(layer.chroma().grayIncluded());
                     for (var item : s.items) {
                         var tint = layer.chroma().tints().get(item.powder.get().id());
                         if (tint != null) item.share.set(TechnicalUi.number(tint));
@@ -242,7 +260,7 @@ public final class RecipeState {
     private void calculate(Stratum s) {
         try {
             var input = chroma(s);
-            var result = CompositionChroma.preview(input);
+            var result = CompositionChroma.preview(input, s.percentageScale);
             batching = true;
             try {
                 for (var item : s.items)
@@ -280,8 +298,8 @@ public final class RecipeState {
             BigDecimal budget =
                     TechnicalUi.decimal(s.ppm.get(), "Croma dello strato")
                             .divide(new BigDecimal("20"))
-                            .subtract(gray)
-                            .setScale(1, RoundingMode.HALF_UP);
+                            .subtract(s.grayIncluded.get() ? gray : BigDecimal.ZERO)
+                            .setScale(s.percentageScale, RoundingMode.HALF_UP);
             BigDecimal mass = TechnicalUi.decimal(edited.mass.get(), "Percentuale sullo strato");
             if (mass.signum() < 0 || mass.compareTo(new BigDecimal("100")) > 0)
                 throw new IllegalArgumentException(
@@ -326,6 +344,8 @@ public final class RecipeState {
             to.ppm.set(from.ppm.get());
             to.calculationError = from.calculationError;
             to.explicitChroma = from.explicitChroma;
+            to.percentageScale = from.percentageScale;
+            to.grayIncluded.set(from.grayIncluded.get());
         } finally {
             batching = false;
         }
@@ -354,7 +374,10 @@ public final class RecipeState {
                                                     ? " · tinta"
                                                     : " · percentuale sullo strato"))));
         }
-        return new Chroma(TechnicalUi.decimal(s.ppm.get(), s.label() + " · ppm"), parts);
+        return new Chroma(
+                TechnicalUi.decimal(s.ppm.get(), s.label() + " · ppm"),
+                parts,
+                s.grayIncluded.get());
     }
 
     public Layer layer(int index) {
@@ -381,7 +404,9 @@ public final class RecipeState {
                         && TechnicalUi.decimal(item.mass.get(), "Percentuale").signum() > 0)
                     tints.put(
                             item.powder.get().id(), TechnicalUi.decimal(item.share.get(), "Tinta"));
-            inputs = new ChromaInputs(TechnicalUi.decimal(s.ppm.get(), "Croma"), tints);
+            inputs =
+                    new ChromaInputs(
+                            TechnicalUi.decimal(s.ppm.get(), "Croma"), tints, s.grayIncluded.get());
         }
         return new Layer(s.number, s.name.get(), result, inputs);
     }
@@ -406,6 +431,7 @@ public final class RecipeState {
             result.add("LAYER:" + s.number);
             result.add(s.name.get());
             result.add(s.ppm.get());
+            result.add("GRAY_IN_PPM:" + s.grayIncluded.get());
             for (var i : s.items) {
                 result.add("POWDER:" + (i.powder.get() == null ? "" : i.powder.get().id()));
                 result.add(i.mass.get());

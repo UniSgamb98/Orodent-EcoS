@@ -82,7 +82,11 @@ public final class Compositions {
         }
     }
 
-    public record Chroma(BigDecimal ppm, List<ChromaPart> parts) {
+    public record Chroma(BigDecimal ppm, List<ChromaPart> parts, boolean grayIncluded) {
+        public Chroma(BigDecimal ppm, List<ChromaPart> parts) {
+            this(ppm, parts, true);
+        }
+
         public Chroma {
             if (ppm == null || ppm.signum() < 0 || ppm.compareTo(new BigDecimal("2000")) > 0)
                 throw invalid("Il croma deve essere compreso tra 0 e 2000 ppm.");
@@ -103,7 +107,11 @@ public final class Compositions {
     }
 
     /** User inputs are independent of the rounded physical percentages. Null on legacy layers. */
-    public record ChromaInputs(BigDecimal ppm, Map<Long, BigDecimal> tints) {
+    public record ChromaInputs(BigDecimal ppm, Map<Long, BigDecimal> tints, boolean grayIncluded) {
+        public ChromaInputs(BigDecimal ppm, Map<Long, BigDecimal> tints) {
+            this(ppm, tints, true);
+        }
+
         public ChromaInputs {
             ppm = new Chroma(ppm, List.of()).ppm();
             var normalized = new TreeMap<Long, BigDecimal>();

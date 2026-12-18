@@ -35,4 +35,15 @@ final class CompositionChromaSchema {
             }
         }
     }
+
+    static void verifyGrayRule(Connection c) throws SQLException {
+        try (var r =
+                c.getMetaData().getColumns(null, "TON", "COMPOSIZIONE_STRATI", "GRIGIO_NEI_PPM")) {
+            if (!r.next()
+                    || r.getInt("DATA_TYPE") != Types.SMALLINT
+                    || r.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls)
+                throw new SQLException(
+                        "Schema regola grigio incompatibile.", DatabaseSchema.INCOMPATIBLE_SCHEMA);
+        }
+    }
 }

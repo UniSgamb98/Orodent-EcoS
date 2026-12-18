@@ -210,6 +210,11 @@ public final class DatabaseSchema {
                     40,
                     "Preserve entered composition chroma and tint",
                     "/database/migrations/V40__composition_chroma_inputs.sql");
+    private static final SchemaMigration COMPOSITION_GRAY_PPM =
+            new SchemaMigration(
+                    41,
+                    "Per-layer grey powder contribution to ppm",
+                    "/database/migrations/V41__composition_gray_ppm.sql");
     private static final List<SchemaMigration> MIGRATIONS =
             List.of(
                     BASELINE,
@@ -251,7 +256,8 @@ public final class DatabaseSchema {
                     PRODUCT_VERSIONS,
                     DISC_TRACEABILITY,
                     CLARICOM,
-                    COMPOSITION_INPUTS);
+                    COMPOSITION_INPUTS,
+                    COMPOSITION_GRAY_PPM);
     static final String INCOMPATIBLE_SCHEMA = "XEC01";
     private static final List<Column> CUSTOMERS =
             List.of(
@@ -431,6 +437,8 @@ public final class DatabaseSchema {
                 CompositionChromaSchema.verify(connection);
             if (version >= COMPOSITION_INPUTS.version())
                 CompositionChromaSchema.verifyInputs(connection);
+            if (version >= COMPOSITION_GRAY_PPM.version())
+                CompositionChromaSchema.verifyGrayRule(connection);
             if (version >= TON_EQUIPMENT.version()) EquipmentSchema.verify(connection);
             if (version >= TON_MODEL_MOULDS.version()) ModelMouldSchema.verify(connection);
             if (version >= TON_MODEL_DIAMETERS.version()) ModelDiameterSchema.verify(connection);

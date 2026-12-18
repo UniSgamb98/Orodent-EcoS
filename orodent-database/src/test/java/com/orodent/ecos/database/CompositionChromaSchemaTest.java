@@ -38,10 +38,10 @@ class CompositionChromaSchemaTest {
                                         + " VALUES ('P','Prodotto',1,'A2')");
                             q.executeUpdate(
                                     "INSERT INTO TON.POLVERI(codice,nome,colore) VALUES"
-                                        + " ('Y','Gialla','GIALLA')");
+                                            + " ('Y','Gialla','GIALLA')");
                             q.executeUpdate(
                                     "INSERT INTO TON.POLVERI_REVISIONI(polvere_id,numero_versione)"
-                                        + " VALUES (1,1)");
+                                            + " VALUES (1,1)");
                             q.executeUpdate(
                                     "INSERT INTO"
                                         + " TON.COMPOSIZIONI(prodotto_id,numero_versione,stato,approvato_il)"
@@ -78,7 +78,7 @@ class CompositionChromaSchemaTest {
                                 var r =
                                         q.executeQuery(
                                                 "SELECT"
-                                                    + " c.stato,s.ppm_obiettivo,i.percentuale_massa,i.tinta"
+                                                    + " c.stato,s.ppm_obiettivo,i.percentuale_massa,i.tinta,s.grigio_nei_ppm"
                                                     + " FROM TON.COMPOSIZIONI c JOIN"
                                                     + " TON.COMPOSIZIONE_STRATI s ON"
                                                     + " s.composizione_id=c.composizione_id JOIN"
@@ -93,24 +93,32 @@ class CompositionChromaSchemaTest {
                                     new java.math.BigDecimal("99.6667")
                                             .compareTo(r.getBigDecimal(3)));
                             assertNull(r.getBigDecimal(4));
+                            assertEquals(1, r.getInt(5));
                             assertFalse(r.next());
                         }
                         try (var q = c.createStatement()) {
+                            q.executeUpdate("UPDATE TON.COMPOSIZIONE_STRATI SET grigio_nei_ppm=0");
                             assertThrows(
                                     SQLException.class,
                                     () ->
                                             q.executeUpdate(
                                                     "UPDATE TON.COMPOSIZIONE_STRATI SET"
-                                                        + " ppm_obiettivo=2001"));
+                                                        + " grigio_nei_ppm=2"));
+                            assertThrows(
+                                    SQLException.class,
+                                    () ->
+                                            q.executeUpdate(
+                                                    "UPDATE TON.COMPOSIZIONE_STRATI SET"
+                                                            + " ppm_obiettivo=2001"));
                             assertThrows(
                                     SQLException.class,
                                     () ->
                                             q.executeUpdate(
                                                     "UPDATE TON.COMPOSIZIONE_INGREDIENTI SET"
-                                                        + " tinta=101"));
+                                                            + " tinta=101"));
                             q.executeUpdate(
                                     "ALTER TABLE TON.COMPOSIZIONE_STRATI DROP COLUMN"
-                                        + " ppm_obiettivo");
+                                            + " ppm_obiettivo");
                             assertThrows(
                                     SQLException.class, () -> DatabaseSchema.verifyCompatible(c));
                         }

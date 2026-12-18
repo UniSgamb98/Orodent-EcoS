@@ -259,13 +259,17 @@ public final class CompositionChromaUiProbe {
                                 node("ton-composition-layer-heading").localToScene(0, 0).getY(),
                                 node("ton-composition-layer-total").localToScene(0, 0).getY(),
                                 15);
-                        field("ton-composition-ingredient-1-final").setText("47");
+                        field("ton-composition-ingredient-1-final").setText("42,5");
+                        var grayRule = (CheckBox) node("ton-composition-gray-in-ppm");
+                        assertTrue(grayRule.isSelected());
+                        grayRule.fire();
+                        assertFalse(grayRule.isSelected());
                         field("ton-composition-ingredient-4-final").setText("4,5");
                         field("ton-composition-ppm").setText("1060");
                         field("ton-composition-ingredient-2-tint").setText("89");
                         field("ton-composition-ingredient-3-tint").setText("11");
-                        assertEquals("43,2", text("ton-composition-ingredient-2-final"));
-                        assertEquals("5,3", text("ton-composition-ingredient-3-final"));
+                        assertEquals("47,2", text("ton-composition-ingredient-2-final"));
+                        assertEquals("5,8", text("ton-composition-ingredient-3-final"));
                         screenshot("target/composition-chroma-wide.png");
                         button("ton-composition-save").fire();
                         return null;
@@ -274,7 +278,7 @@ public final class CompositionChromaUiProbe {
             var saved = service.load(comp.revision().id()).join();
             assertEquals(
                     0,
-                    new BigDecimal("47")
+                    new BigDecimal("42.5")
                             .compareTo(
                                     saved
                                             .revision()
@@ -310,7 +314,8 @@ public final class CompositionChromaUiProbe {
                         assertEquals("1060", field("ton-composition-ppm").getText());
                         assertEquals("89", field("ton-composition-ingredient-2-tint").getText());
                         assertEquals("11", field("ton-composition-ingredient-3-tint").getText());
-                        assertEquals("43,2", field("ton-composition-ingredient-2-final").getText());
+                        assertEquals("47,2", field("ton-composition-ingredient-2-final").getText());
+                        assertFalse(((CheckBox) node("ton-composition-gray-in-ppm")).isSelected());
                         Platform.runLater(() -> answer());
                         button("ton-composition-approve").fire();
                         return null;
@@ -323,6 +328,7 @@ public final class CompositionChromaUiProbe {
                         assertTrue(field("ton-composition-ingredient-2-tint").isDisabled());
                         assertTrue(field("ton-composition-ingredient-2-final").isDisabled());
                         assertTrue(field("ton-composition-ppm").isDisabled());
+                        assertTrue(node("ton-composition-gray-in-ppm").isDisabled());
                         screenshot("target/composition-chroma-approved.png");
                         stage.setWidth(1050);
                         stage.setHeight(780);
