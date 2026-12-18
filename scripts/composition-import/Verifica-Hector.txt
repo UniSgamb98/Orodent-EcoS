@@ -1,0 +1,28 @@
+VERIFICA IMPORTAZIONE HECTOR
+
+14 composizioni, con esattamente 4 strati ciascuna: 56 strati totali.
+A0, A1, A2, A3, A3.5, A4, B1, B2, B3, C1, C2, C3, D2, D3.
+
+Conferme dell'utente:
+- MSTA0: tinte effettive 82,5% T3Y-015DP e 17,5% T3E-015OP per tutti gli strati.
+- MSTA35: codice EcoS ZSMSTA3.5 e descrizione Hector A3.5.
+
+Grigie incluse nei ppm per A/B e aggiunte separatamente per C/D.
+La polvere grigia è T3Y-015EP anche per A/B: la regola dipende dalla ricetta,
+non dal solo codice della polvere. Tutti i rapporti di tinta sommano al 100%
+e il bilancio teorico di ogni strato chiude esattamente al 100%.
+
+Prova eseguita sul database Derby temporaneo con cataloghi corrispondenti:
+- preparazione e importazione delle 14 composizioni / 56 strati;
+- verifica che l'elenco Composizioni restituisca tutte le 14 schede;
+- rilettura dal database con confronto integrale di quantità, ppm, tinte e regola;
+- riapertura dei dati nel modello dell'editor e confronto integrale;
+- ripetizione dell'importazione: nessuna composizione duplicata.
+Esito: BUILD SUCCESS, test superato, nessun errore.
+
+Per l'anteprima in sviluppo usare il comando nel LEGGIMI.md, porta 1529,
+e il file scripts/composition-import/Hector-recipes.json. Aggiungere --apply
+soltanto per creare le bozze nel proprio database. Le anagrafiche dei prodotti
+e le versioni approvate delle polveri devono essere già presenti.
+Il lotto Era rimane invariato. Nessuna scrittura sul DB aziendale è stata
+eseguita durante la preparazione e non è stata avviata una release GitHub.

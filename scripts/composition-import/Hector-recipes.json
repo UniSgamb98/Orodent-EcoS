@@ -1,0 +1,2108 @@
+{
+  "format": 1,
+  "recipes": [
+    {
+      "line": "Hector",
+      "product": "Hector A0",
+      "sourceProductCode": "MSTA0",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "80",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "63.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "82.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "17.5"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "120",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "72.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "82.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "17.5"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "160",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "81.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "82.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "17.5"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "200",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "90.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "82.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "17.5"
+            }
+          ]
+        }
+      ],
+      "sourceConfirmation": "Utente: tinte effettive 82.5% e 17.5% in tutti e quattro gli strati."
+    },
+    {
+      "line": "Hector",
+      "product": "Hector A1",
+      "sourceProductCode": "MSTA1",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "250",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "54.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "350",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "60.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "450",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "66.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "550",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "72.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector A2",
+      "sourceProductCode": "MSTA2",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "520",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "41.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "620",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "47.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "720",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "53.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "820",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "59.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector A3",
+      "sourceProductCode": "MSTA3",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "600",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "37.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "3.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "700",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "43.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "800",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "49.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "900",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "55.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector A3.5",
+      "sourceProductCode": "MSTA35",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "850",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "24.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "5.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "950",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "30.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "4.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "1050",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "36.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "4.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "1150",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "42.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "4.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "89"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "11"
+            }
+          ]
+        }
+      ],
+      "targetProductCode": "ZSMSTA3.5",
+      "sourceConfirmation": "Utente: codice ZSMSTA3.5, descrizione Hector A3.5."
+    },
+    {
+      "line": "Hector",
+      "product": "Hector A4",
+      "sourceProductCode": "MSTA4",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "1100",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "12.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "12.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "1200",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "18.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "11.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "1300",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "24.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "11.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "1400",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "30.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "11.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector B1",
+      "sourceProductCode": "MSTB1",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "260",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "54.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "3.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "360",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "60.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "460",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "66.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "560",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "72.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "86.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector B2",
+      "sourceProductCode": "MSTB2",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "500",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "42.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "600",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "48.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "700",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "54.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "800",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "60.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector B3",
+      "sourceProductCode": "MSTB3",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "660",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "34.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "33.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "92"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "8"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "760",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "40.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "22.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "92"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "8"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "860",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "46.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "11.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "92"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "8"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "960",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "52.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "92"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector C1",
+      "sourceProductCode": "MSTC1",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "380",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "35.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "16.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "480",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "41.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "580",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "46.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "680",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "51.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector C2",
+      "sourceProductCode": "MSTC2",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "520",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "29.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "90"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "10"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "620",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "35.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "90"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "10"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "720",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "40.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "90"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "10"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "820",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "45.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "90"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector C3",
+      "sourceProductCode": "MSTC3",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "680",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "17.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "19.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "780",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "23.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "18.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "880",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "28.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "18.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "980",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "33.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "18.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "91"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector D2",
+      "sourceProductCode": "MSTD2",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "380",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "34.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "17.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "480",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "40.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "16.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "580",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "45.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "16.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "680",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "50.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "16.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "88"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "Hector",
+      "product": "Hector D3",
+      "sourceProductCode": "MSTD3",
+      "source": "Screenshot Excel linea Hector, quattro strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "add_gray_separately",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "530",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "28.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "15.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "ppm": "630",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "34.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "ppm": "730",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "39.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "ppm": "830",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "44.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST3Y-015EP",
+              "percent": "14.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "87"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "13"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

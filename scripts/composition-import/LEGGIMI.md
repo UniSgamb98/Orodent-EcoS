@@ -5,9 +5,16 @@ Richiede una versione EcoS che contenga `CompositionImportTool` e lo schema V41
 Aggiornare prima l'HOST e avviare EcoS. Lo script non crea database e non esegue
 migrazioni; il collegamento è quello client al server già aperto da EcoS.
 
-La cartella contiene già `Era-recipes.json`: le dieci ricette Era confermate,
-con cinque strati ciascuna. `Riepilogo-Era.csv` permette di consultare i valori
-originali in Excel; `Verifica-preparazione.txt` riassume i controlli locali.
+La cartella contiene due lotti indipendenti:
+
+| File | Composizioni | Strati per composizione | Strati totali |
+| --- | ---: | ---: | ---: |
+| `Era-recipes.json` | 10 | 5 | 50 |
+| `Hector-recipes.json` | 14 | 4 | 56 |
+
+`Riepilogo-Era.csv` e `Riepilogo-Hector.csv` permettono di consultare i valori
+originali in Excel. I file `Verifica-preparazione.txt` e `Verifica-Hector.txt`
+riassumono i controlli locali.
 I dati delle ricette sono inclusi nel progetto su richiesta dell'utente.
 
 ## Prova dalla versione di sviluppo in IntelliJ
@@ -37,6 +44,41 @@ java -cp "orodent-launcher\target\distribution\app\lib\*" com.orodent.ecos.ton.f
 ```
 
 In EcoS aprire **Dati tecnici → Composizioni → Aggiorna**.
+
+## Importazione Hector in sviluppo
+
+Il file Hector contiene **A0, A1, A2, A3, A3.5, A4, B1, B2, B3, C1, C2, C3,
+D2 e D3**, con esattamente quattro strati per composizione. Per A0 sono state
+confermate le tinte originali **82,5% / 17,5%**. `MSTA35` identifica la ricetta
+Excel di **Hector A3.5**, il cui codice EcoS confermato è **ZSMSTA3.5**.
+Il collegamento al catalogo avviene tramite linea e descrizione del prodotto.
+
+La regola del grigio è scelta per ricetta: **incluso nei ppm per A/B**, **aggiunto
+separatamente per C/D**. Anche in Hector A/B la polvere grigia è T3Y-015EP:
+la regola non viene dedotta automaticamente dal suo codice.
+
+Devono esistere la linea **Hector**, le quattordici anagrafiche dei prodotti e le
+revisioni approvate delle polveri. L'importazione aggiunge le composizioni, senza
+creare automaticamente le anagrafiche mancanti. I bilanci teorici di tutti e quattro gli strati sono verificati al 100%; i ppm
+e le tinte restano valori originali.
+
+Dalla radice del progetto, con EcoS di sviluppo aperto:
+
+```powershell
+java -cp "orodent-launcher\target\distribution\app\lib\*" com.orodent.ecos.ton.features.compositions.service.CompositionImportTool --port 1529 --file "scripts\composition-import\Hector-recipes.json"
+```
+
+L'anteprima deve riconoscere **14 ricette e 56 strati**. Per creare le bozze,
+ripetere aggiungendo `--apply`:
+
+```powershell
+java -cp "orodent-launcher\target\distribution\app\lib\*" com.orodent.ecos.ton.features.compositions.service.CompositionImportTool --port 1529 --file "scripts\composition-import\Hector-recipes.json" --apply
+```
+
+Il lotto Hector è distinto dal lotto Era, che rimane invariato. Se il codice
+applicativo è già compilato, aggiungere questo file dati non richiede una nuova
+compilazione. Nell'uso con il pacchetto Windows indicare invece il file con
+`-Recipes .\Hector-recipes.json`.
 
 ## Uso con il pacchetto Windows installato
 
