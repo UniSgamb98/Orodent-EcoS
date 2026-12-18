@@ -1,0 +1,52 @@
+VERIFICA IMPORTAZIONE LUX
+
+5 composizioni con esattamente 5 strati ciascuna: 25 strati totali.
+Prodotti: Lux A1, Lux A2, Lux A3, Lux A3.5, Lux A4.
+Codici delle immagini: UMSA1, UMSA2, UMSA3, UMSA35, UMSA4.
+La descrizione EcoS Lux A3.5 è stata confermata dall'utente.
+Il collegamento effettivo è per linea e descrizione del prodotto: il codice
+sorgente delle immagini non viene usato come codice anagrafico EcoS.
+
+PPM, nell'ordine degli strati 1-5:
+A1:   230, 305, 380, 455, 530
+A2:   380, 455, 530, 605, 680
+A3:   540, 615, 690, 765, 840
+A3.5: 640, 720, 800, 880, 960
+A4:   740, 820, 900, 980, 1060
+
+Regola: grigio T4Y-015EP incluso nei ppm in tutti i 25 strati.
+Quota colorata = ppm / 20 - percentuale di polvere grigia.
+T4E-015OP nel primo strato; T3E-015OP negli strati 2-5.
+T4Y-015OP e T5Y-025OP negli strati 1-3;
+T3Y-015OP e T4Y-015OP negli strati 4-5.
+
+Lux A4 mantiene rapporti di tinta diversi per strato:
+1: 85,5 / 0 / 14,5
+2: 60,5 / 25 / 14,5
+3: 40,5 / 45 / 14,5
+4: 25,5 / 60 / 14,5
+5: 0 / 85,5 / 14,5
+L'ordine è T4Y-015DP, T3Y-015DP e la rosa dello strato.
+
+Controlli sui file JSON e CSV riletti:
+- 150 righe polveri, inclusi gli zeri originali;
+- tutti i rapporti di tinta sommano esattamente al 100%;
+- tutti i bilanci di massa degli strati chiudono esattamente al 100%;
+- tutte le 75 quote colorate calcolate a quattro decimali corrispondono alle
+  immagini quando visualizzate a due decimali, senza correggere gli input;
+- le quote visualizzate nelle immagini sono conservate anche come riferimento
+  sourceDisplayedTintWholePercents e nella colonna Quota_visualizzata_Excel
+  del CSV. L'importatore usa ppm e rapporti originali per il calcolo effettivo.
+
+Prova eseguita sul database Derby temporaneo con cataloghi corrispondenti:
+- preparazione e importazione delle 5 composizioni / 25 strati;
+- presenza delle 5 schede nell'elenco Composizioni;
+- rilettura dal database con confronto integrale di quantità, ppm, tinte e regola;
+- riapertura nel modello dell'editor e confronto integrale;
+- ripetizione dell'importazione: nessuna composizione duplicata.
+Esito: BUILD SUCCESS, test superato, nessun errore.
+
+Per l'anteprima in sviluppo usare il comando nel LEGGIMI.md, porta 1529,
+e il file scripts/composition-import/Lux-recipes.json. Aggiungere --apply
+per creare le bozze nel proprio database. Le anagrafiche dei prodotti e le
+revisioni approvate delle polveri devono essere già presenti.

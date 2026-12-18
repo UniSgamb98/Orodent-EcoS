@@ -1,0 +1,1050 @@
+{
+  "format": 1,
+  "recipes": [
+    {
+      "line": "Lux",
+      "product": "Lux A1",
+      "sourceProductCode": "UMSA1",
+      "source": "Screenshot Excel linea Lux, cinque strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "230",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "13.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "75.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "8.93",
+            "ZST3Y-015DP": "0.00",
+            "ZST4E-015OP": "1.58"
+          }
+        },
+        {
+          "number": 2,
+          "ppm": "305",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "42.75"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "42.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "25.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "9.15",
+            "ZST3Y-015DP": "3.81",
+            "ZST3E-015OP": "2.29"
+          }
+        },
+        {
+          "number": 3,
+          "ppm": "380",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "71.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "45.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "7.60",
+            "ZST3Y-015DP": "8.55",
+            "ZST3E-015OP": "2.85"
+          }
+        },
+        {
+          "number": 4,
+          "ppm": "455",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "18.45"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "58.80"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "65.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "4.55",
+            "ZST3Y-015DP": "14.79",
+            "ZST3E-015OP": "3.41"
+          }
+        },
+        {
+          "number": 5,
+          "ppm": "530",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "43.50"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "30.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "0.00",
+            "ZST3Y-015DP": "22.53",
+            "ZST3E-015OP": "3.98"
+          }
+        }
+      ]
+    },
+    {
+      "line": "Lux",
+      "product": "Lux A2",
+      "sourceProductCode": "UMSA2",
+      "source": "Screenshot Excel linea Lux, cinque strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "380",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "6.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "75.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "14.88",
+            "ZST3Y-015DP": "0.00",
+            "ZST4E-015OP": "2.63"
+          }
+        },
+        {
+          "number": 2,
+          "ppm": "455",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "35.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "42.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "25.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "13.35",
+            "ZST3Y-015DP": "5.56",
+            "ZST3E-015OP": "3.34"
+          }
+        },
+        {
+          "number": 3,
+          "ppm": "530",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "63.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "10.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "45.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "10.40",
+            "ZST3Y-015DP": "11.70",
+            "ZST3E-015OP": "3.90"
+          }
+        },
+        {
+          "number": 4,
+          "ppm": "605",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "17.95"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "51.80"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "65.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "5.95",
+            "ZST3Y-015DP": "19.34",
+            "ZST3E-015OP": "4.46"
+          }
+        },
+        {
+          "number": 5,
+          "ppm": "680",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "43.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "23.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "0.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "0.00",
+            "ZST3Y-015DP": "28.48",
+            "ZST3E-015OP": "5.03"
+          }
+        }
+      ]
+    },
+    {
+      "line": "Lux",
+      "product": "Lux A3",
+      "sourceProductCode": "UMSA3",
+      "source": "Screenshot Excel linea Lux, cinque strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "540",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "73.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "20.83",
+            "ZST3Y-015DP": "0.00",
+            "ZST4E-015OP": "3.68"
+          }
+        },
+        {
+          "number": 2,
+          "ppm": "615",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "24.25"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "25.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "17.55",
+            "ZST3Y-015DP": "7.31",
+            "ZST3E-015OP": "4.39"
+          }
+        },
+        {
+          "number": 3,
+          "ppm": "690",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "53.50"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "12.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "45.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "13.20",
+            "ZST3Y-015DP": "14.85",
+            "ZST3E-015OP": "4.95"
+          }
+        },
+        {
+          "number": 4,
+          "ppm": "765",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "13.45"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "48.30"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "65.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "7.35",
+            "ZST3Y-015DP": "23.89",
+            "ZST3E-015OP": "5.51"
+          }
+        },
+        {
+          "number": 5,
+          "ppm": "840",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "34.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "24.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "1.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "0.00",
+            "ZST3Y-015DP": "34.43",
+            "ZST3E-015OP": "6.08"
+          }
+        }
+      ]
+    },
+    {
+      "line": "Lux",
+      "product": "Lux A3.5",
+      "sourceProductCode": "UMSA35",
+      "source": "Screenshot Excel linea Lux, cinque strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "640",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "68.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "3.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "24.65",
+            "ZST3Y-015DP": "0.00",
+            "ZST4E-015OP": "4.35"
+          }
+        },
+        {
+          "number": 2,
+          "ppm": "720",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "19.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "45.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "25.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "20.40",
+            "ZST3Y-015DP": "8.50",
+            "ZST3E-015OP": "5.10"
+          }
+        },
+        {
+          "number": 3,
+          "ppm": "800",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "45.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "15.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "40.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "45.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "15.20",
+            "ZST3Y-015DP": "17.10",
+            "ZST3E-015OP": "5.70"
+          }
+        },
+        {
+          "number": 4,
+          "ppm": "880",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "6.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "50.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "20.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "65.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "8.40",
+            "ZST3Y-015DP": "27.30",
+            "ZST3E-015OP": "6.30"
+          }
+        },
+        {
+          "number": 5,
+          "ppm": "960",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "26.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "26.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.00"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "15.0"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "0.00",
+            "ZST3Y-015DP": "39.10",
+            "ZST3E-015OP": "6.90"
+          }
+        }
+      ]
+    },
+    {
+      "line": "Lux",
+      "product": "Lux A4",
+      "sourceProductCode": "UMSA4",
+      "source": "Screenshot Excel linea Lux, cinque strati",
+      "powderPrefixToRemove": "ZS",
+      "grayTreatment": "subtract_gray_from_ppm",
+      "grayTreatmentVerifiedFromMassBalance": true,
+      "whiteValuesVerified": true,
+      "tintValuesVerified": true,
+      "productNameVerified": true,
+      "layers": [
+        {
+          "number": 1,
+          "ppm": "740",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "0.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "63.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "3.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "85.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST4E-015OP",
+              "percent": "14.5"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "28.64",
+            "ZST3Y-015DP": "0.00",
+            "ZST4E-015OP": "4.86"
+          }
+        },
+        {
+          "number": 2,
+          "ppm": "820",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "17.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "42.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "60.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "25.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "23.29",
+            "ZST3Y-015DP": "9.63",
+            "ZST3E-015OP": "5.58"
+          }
+        },
+        {
+          "number": 3,
+          "ppm": "900",
+          "white": [
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "40.00"
+            },
+            {
+              "code": "ZST5Y-025OP",
+              "percent": "15.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "40.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "45.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "17.21",
+            "ZST3Y-015DP": "19.13",
+            "ZST3E-015OP": "6.16"
+          }
+        },
+        {
+          "number": 4,
+          "ppm": "980",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "10.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "41.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "25.5"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "60.0"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "11.86",
+            "ZST3Y-015DP": "27.90",
+            "ZST3E-015OP": "6.74"
+          }
+        },
+        {
+          "number": 5,
+          "ppm": "1060",
+          "white": [
+            {
+              "code": "ZST3Y-015OP",
+              "percent": "27.00"
+            },
+            {
+              "code": "ZST4Y-015OP",
+              "percent": "20.00"
+            }
+          ],
+          "gray": [
+            {
+              "code": "ZST4Y-015EP",
+              "percent": "2.50"
+            }
+          ],
+          "tints": [
+            {
+              "code": "ZST4Y-015DP",
+              "percent": "0.0"
+            },
+            {
+              "code": "ZST3Y-015DP",
+              "percent": "85.5"
+            },
+            {
+              "code": "ZST3E-015OP",
+              "percent": "14.5"
+            }
+          ],
+          "sourceDisplayedTintWholePercents": {
+            "ZST4Y-015DP": "0.00",
+            "ZST3Y-015DP": "43.18",
+            "ZST3E-015OP": "7.32"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -5,15 +5,18 @@ Richiede una versione EcoS che contenga `CompositionImportTool` e lo schema V41
 Aggiornare prima l'HOST e avviare EcoS. Lo script non crea database e non esegue
 migrazioni; il collegamento è quello client al server già aperto da EcoS.
 
-La cartella contiene due lotti indipendenti:
+La cartella contiene tre lotti indipendenti:
 
 | File | Composizioni | Strati per composizione | Strati totali |
 | --- | ---: | ---: | ---: |
 | `Era-recipes.json` | 10 | 5 | 50 |
 | `Hector-recipes.json` | 14 | 4 | 56 |
+| `Lux-recipes.json` | 5 | 5 | 25 |
 
-`Riepilogo-Era.csv` e `Riepilogo-Hector.csv` permettono di consultare i valori
-originali in Excel. I file `Verifica-preparazione.txt` e `Verifica-Hector.txt`
+`Riepilogo-Era.csv`, `Riepilogo-Hector.csv` e `Riepilogo-Lux.csv` permettono di
+consultare i valori originali in Excel. Per Lux sono presenti anche le quote
+colorate arrotondate come nelle immagini, accanto alle quote teoriche esatte.
+I file `Verifica-preparazione.txt`, `Verifica-Hector.txt` e `Verifica-Lux.txt`
 riassumono i controlli locali.
 I dati delle ricette sono inclusi nel progetto su richiesta dell'utente.
 
@@ -22,7 +25,7 @@ I dati delle ricette sono inclusi nel progetto su richiesta dell'utente.
 Dopo il pull, i file sono già estratti nella cartella `scripts/composition-import`.
 Avviare EcoS con la configurazione **Orodent-EcoS - Sviluppo** e mantenerlo aperto.
 Il profilo di sviluppo usa la porta **1529**, distinta dalla porta 1528 della
-distribuzione. Il database deve contenere i prodotti Era e le polveri utilizzate.
+distribuzione. Il database deve contenere i prodotti del lotto scelto e le polveri utilizzate.
 
 Se le librerie non sono già state compilate, dalla radice del progetto eseguire:
 
@@ -79,6 +82,42 @@ Il lotto Hector è distinto dal lotto Era, che rimane invariato. Se il codice
 applicativo è già compilato, aggiungere questo file dati non richiede una nuova
 compilazione. Nell'uso con il pacchetto Windows indicare invece il file con
 `-Recipes .\Hector-recipes.json`.
+
+## Importazione Lux in sviluppo
+
+Il file Lux contiene **A1, A2, A3, A3.5 e A4**, con cinque strati per
+composizione: **5 ricette, 25 strati**. La descrizione **Lux A3.5** per la ricetta
+Excel `UMSA35` è stata confermata dall'utente. Il collegamento avviene tramite
+linea **Lux** e descrizioni **Lux A1**, **Lux A2**, **Lux A3**, **Lux A3.5**, **Lux A4**.
+
+La polvere grigia **T4Y-015EP è inclusa nei ppm in tutti gli strati**:
+la quota colorata è `ppm / 20 - percentuale grigia`. Le bianche e la grigia
+mantengono le percentuali delle immagini; il primo strato usa la rosa
+**T4E-015OP**, gli altri **T3E-015OP**. I rapporti di tinta sono quelli di ogni
+singolo strato, comprese le variazioni di Lux A4.
+
+Devono esistere le cinque anagrafiche dei prodotti e le revisioni approvate delle
+polveri. Con EcoS di sviluppo aperto, eseguire l'anteprima dalla radice del progetto:
+
+```powershell
+java -cp "orodent-launcher\target\distribution\app\lib\*" com.orodent.ecos.ton.features.compositions.service.CompositionImportTool --port 1529 --file "scripts\composition-import\Lux-recipes.json"
+```
+
+L'anteprima deve riconoscere **5 ricette e 25 strati**. Per creare le bozze:
+
+```powershell
+java -cp "orodent-launcher\target\distribution\app\lib\*" com.orodent.ecos.ton.features.compositions.service.CompositionImportTool --port 1529 --file "scripts\composition-import\Lux-recipes.json" --apply
+```
+
+Poi aprire **Dati tecnici → Composizioni → Aggiorna**, con filtro **Tutte**.
+I file Lux sono dati: se il codice dell'importatore è già compilato, basta il pull.
+Nel pacchetto Windows lo stesso lotto si seleziona con `-Recipes .\Lux-recipes.json`.
+
+`sourceDisplayedTintWholePercents` conserva nel JSON le percentuali colorate
+arrotondate mostrate dalle immagini: sono riferimenti di verifica, ignorati
+dall'importatore. Le quantità effettive vengono calcolate a quattro decimali da
+ppm, grigie e rapporti di tinta, senza modificare gli input per correggere gli
+arrotondamenti della visualizzazione. Tutti i bilanci chiudono esattamente al 100%.
 
 ## Uso con il pacchetto Windows installato
 
